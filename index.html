@@ -2946,6 +2946,175 @@
         </div>`;
     }
 
+    // 운동 이름별 전용 사진의 근육 지도
+    Object.assign(EXERCISE_MUSCLES, {
+      close_bench:{p:['triceps'],s:['chest','shoulders']},
+      decline_bench:{p:['chest'],s:['triceps','shoulders']},
+      smith_bench:{p:['chest'],s:['shoulders','triceps']},
+      smith_incline:{p:['chest'],s:['shoulders','triceps']},
+      incline_db_fly:{p:['chest'],s:['shoulders']},
+      incline_db_curl:{p:['biceps'],s:['forearms']},
+      db_bench:{p:['chest'],s:['shoulders','triceps']},
+      cable_crossover:{p:['chest'],s:['shoulders']},
+      bench_dips:{p:['triceps'],s:['chest','shoulders']},
+      diamond_pushup:{p:['triceps','chest'],s:['shoulders']},
+      straight_arm_pulldown:{p:['lats'],s:['triceps']},
+      reverse_pulldown:{p:['lats','biceps'],s:['rear_delts']},
+      assisted_pullup:{p:['lats'],s:['biceps','rear_delts']},
+      high_row:{p:['lats'],s:['biceps','rear_delts']},
+      face_pull:{p:['rear_delts','traps'],s:['shoulders']},
+      inverted_row:{p:['lats','traps'],s:['biceps','rear_delts']},
+      chest_supported_row:{p:['lats','traps'],s:['rear_delts','biceps']},
+      iso_row:{p:['lats'],s:['traps','biceps']},
+      one_arm_cable_row:{p:['lats'],s:['biceps','rear_delts']},
+      barbell_row:{p:['lats','traps'],s:['biceps','lower_back','rear_delts']},
+      deadlift:{p:['hamstrings','glutes','lower_back'],s:['quads','traps','forearms']},
+      hammer_curl:{p:['biceps','forearms'],s:[]},
+      cable_curl:{p:['biceps'],s:['forearms']},
+      skullcrusher:{p:['triceps'],s:[]},
+      leg_extension:{p:['quads'],s:[]},
+      leg_curl:{p:['hamstrings'],s:['calves']},
+      hack_squat:{p:['quads'],s:['glutes']},
+      bike:{p:['quads'],s:['hamstrings','calves','glutes']},
+      bulgarian:{p:['quads','glutes'],s:['hamstrings']},
+      step_up:{p:['glutes','quads'],s:['hamstrings','calves']},
+      smith_lunge:{p:['quads','glutes'],s:['hamstrings']},
+      sumo_squat:{p:['glutes','quads'],s:['hamstrings']},
+      glute_bridge:{p:['glutes'],s:['hamstrings']},
+      military_press:{p:['shoulders'],s:['triceps','traps']},
+      machine_shoulder:{p:['shoulders'],s:['triceps']},
+      seated_lateral:{p:['shoulders'],s:['traps']},
+      cable_lateral:{p:['shoulders'],s:['traps']},
+      cable_front_raise:{p:['shoulders'],s:['chest']},
+      russian_twist:{p:['obliques'],s:['abs']},
+      bicycle_crunch:{p:['abs','obliques'],s:[]},
+      cable_crunch:{p:['abs'],s:['obliques']},
+      reverse_crunch:{p:['abs'],s:['obliques']},
+      v_up:{p:['abs'],s:['obliques']},
+      mountain_climber:{p:['abs','quads'],s:['shoulders','obliques']},
+      foam_roll:{p:['quads'],s:['hamstrings','calves']},
+      elliptical:{p:['quads','glutes'],s:['hamstrings','calves','shoulders']},
+      walking:{p:['quads','calves'],s:['glutes','hamstrings']}
+    });
+
+    // 운동 이름 → 전용 사진 (위에서부터 먼저 맞는 규칙 적용, 'svg' = 사진 없이 움직이는 그림)
+    const EXERCISE_PHOTO_RULES = [
+      [/폼\s*롤러|스트레칭/, 'foam_roll'],
+      [/데드\s*버그/, 'dead_bug'],
+      [/마운틴\s*클라이머/, 'mountain_climber'],
+      [/숄더\s*탭|할로우|버피|파이크/, 'svg'],
+      [/사이드\s*플랭크/, 'side_plank'],
+      [/플랭크/, 'plank'],
+      [/러시안/, 'russian_twist'],
+      [/바이시클/, 'bicycle_crunch'],
+      [/케이블\s*크런치/, 'cable_crunch'],
+      [/리버스\s*크런치/, 'reverse_crunch'],
+      [/브이\s*업|V-?Up/i, 'v_up'],
+      [/행잉/, 'hanging_leg_raise'],
+      [/(플로어|라잉)\s*레그\s*레이즈/, 'lying_leg_raise'],
+      [/크런치/, 'crunch'],
+      [/롤\s*아웃/, 'ab_wheel'],
+      [/줄넘기/, 'jump_rope'],
+      [/점핑\s*잭/, 'jumping_jack'],
+      [/배틀\s*로프/, 'battle_rope'],
+      [/로잉/, 'rowing_machine'],
+      [/스텝\s*밀|천국의\s*계단/, 'stair_climber'],
+      [/일립티컬/, 'elliptical'],
+      [/사이클|자전거/, 'bike'],
+      [/워킹|걸음|산책/, 'walking'],
+      [/러닝|조깅|지속주/, 'treadmill'],
+      [/클로즈\s*그립\s*벤치/, 'close_bench'],
+      [/디클라인\s*벤치/, 'decline_bench'],
+      [/디클라인\s*푸[쉬시]\s*업/, 'decline_pushup'],
+      [/다이아몬드/, 'diamond_pushup'],
+      [/푸[쉬시]\s*업/, 'pushup'],
+      [/스미스.*인클라인/, 'smith_incline'],
+      [/스미스.*벤치/, 'smith_bench'],
+      [/스미스.*런지/, 'smith_lunge'],
+      [/인클라인\s*바벨/, 'incline_barbell'],
+      [/인클라인\s*덤벨\s*플라이/, 'incline_db_fly'],
+      [/인클라인\s*덤벨\s*컬/, 'incline_db_curl'],
+      [/인클라인\s*덤벨/, 'incline_db'],
+      [/덤벨\s*벤치/, 'db_bench'],
+      [/벤치\s*프레스/, 'bench_press'],
+      [/체스트\s*프레스/, 'chest_machine'],
+      [/펙\s*덱/, 'pec_deck'],
+      [/크로스\s*오버/, 'cable_crossover'],
+      [/덤벨\s*플라이/, 'db_fly'],
+      [/딥스\s*머신/, 'dip_machine'],
+      [/벤치\s*딥스/, 'bench_dips'],
+      [/딥스/, 'dips'],
+      [/암\s*풀\s*다운/, 'straight_arm_pulldown'],
+      [/리버스\s*그립\s*랫/, 'reverse_pulldown'],
+      [/클로즈\s*그립\s*랫/, 'close_pulldown'],
+      [/풀\s*업|턱걸이/, 'assisted_pullup'],
+      [/와이드\s*풀\s*다운\s*머신/, 'high_row'],
+      [/랫\s*풀\s*다운/, 'lat_pulldown'],
+      [/페이스\s*풀/, 'face_pull'],
+      [/인버티드/, 'inverted_row'],
+      [/체스트\s*서포티드/, 'chest_supported_row'],
+      [/로우\s*로우\s*머신/, 'iso_row'],
+      [/원\s*암\s*시티드/, 'one_arm_cable_row'],
+      [/업라이트/, 'upright_row'],
+      [/T\s*바/i, 'tbar_row'],
+      [/바벨\s*로우/, 'barbell_row'],
+      [/시티드.*로우|케이블\s*로우/, 'seated_row'],
+      [/원\s*암.*로우/, 'one_arm_row'],
+      [/풀\s*오버/, 'db_pullover'],
+      [/백\s*익스텐션/, 'back_extension'],
+      [/루마니안/, 'romanian_dl'],
+      [/데드\s*리프트/, 'deadlift'],
+      [/슈러그/, 'db_shrug'],
+      [/해머\s*컬/, 'hammer_curl'],
+      [/케이블\s*컬/, 'cable_curl'],
+      [/프리처\s*컬\s*머신/, 'preacher_curl_machine'],
+      [/프리처/, 'preacher_curl'],
+      [/컨센트레이션/, 'concentration_curl'],
+      [/(바벨|이지바)\s*컬/, 'barbell_curl'],
+      [/라잉\s*트라이셉스|스컬\s*크러셔/, 'skullcrusher'],
+      [/오버헤드.*트라이셉스/, 'overhead_tri_ext'],
+      [/킥\s*백/, 'kickback'],
+      [/푸[쉬시]\s*다운/, 'cable_pushdown'],
+      [/레그\s*익스텐션/, 'leg_extension'],
+      [/레그\s*컬/, 'leg_curl'],
+      [/해크/, 'hack_squat'],
+      [/레그\s*프레스/, 'leg_press'],
+      [/불가리안/, 'bulgarian'],
+      [/스텝\s*업/, 'step_up'],
+      [/런지/, 'lunge'],
+      [/스모/, 'sumo_squat'],
+      [/고블릿/, 'goblet_squat'],
+      [/스쿼트/, 'squat'],
+      [/글루트\s*브릿지/, 'glute_bridge'],
+      [/힙\s*쓰러스트/, 'hip_thrust'],
+      [/카프/, 'calf_raise'],
+      [/아놀드/, 'arnold_press'],
+      [/오버헤드\s*프레스|밀리터리/, 'military_press'],
+      [/숄더\s*프레스\s*머신/, 'machine_shoulder'],
+      [/숄더\s*프레스/, 'shoulder_press'],
+      [/레터럴\s*레이즈\s*머신/, 'seated_lateral'],
+      [/케이블\s*레터럴/, 'cable_lateral'],
+      [/레터럴/, 'lateral_raise'],
+      [/케이블\s*프론트/, 'cable_front_raise'],
+      [/프론트\s*레이즈/, 'front_raise'],
+      [/리어\s*델트/, 'rear_delt_fly']
+    ];
+
+    function photoKeyForName(name) {
+      const n = String(name || '');
+      for (const [re, key] of EXERCISE_PHOTO_RULES) if (re.test(n)) return key;
+      return null;
+    }
+
+    // 운동 이름에 맞는 사진(없으면 고른 자세 그림)을 돌려줍니다
+    function exerciseVisualHtml(name, guideKey) {
+      const pk = photoKeyForName(name);
+      if (pk === 'svg') return ANIM_SVGS[guideKey] || (exerciseGuideLibrary[guideKey] || {}).svg || '';
+      if (pk) return exercisePhotoHtml(pk);
+      const g = exerciseGuideLibrary[guideKey] || exerciseGuideLibrary.bench_press;
+      return g ? g.svg : '';
+    }
+
     (function applyExercisePhotos() {
       EXERCISE_PHOTO_KEYS.forEach(k => {
         if (exerciseGuideLibrary[k]) exerciseGuideLibrary[k].svg = exercisePhotoHtml(k);
@@ -3891,7 +4060,7 @@
         summary: item.detail || baseGuide.summary,
         steps: (item.customSteps && item.customSteps.length > 0) ? item.customSteps : baseGuide.steps,
         tip: item.customTip || baseGuide.tip,
-        svg: baseGuide.svg
+        svg: exerciseVisualHtml(item.name, gKey)
       };
     }
 
@@ -4096,7 +4265,7 @@
             <div class="flex items-start gap-3">
               <!-- 자세 SVG 미리보기 -->
               <div class="w-24 h-[72px] rounded-xl bg-[#11141c] border border-gray-700 p-0.5 shrink-0 flex items-center justify-center svg-motion">
-                ${baseG.svg}
+                ${exerciseVisualHtml(cand.name, cand.guideKey)}
               </div>
               <div class="flex-1 min-w-0">
                 <div class="flex flex-wrap items-center justify-between gap-1">
@@ -4231,7 +4400,7 @@
 
       document.getElementById('guide-modal-target').innerText = `🎯 타겟: ${guide.target}`;
       document.getElementById('guide-modal-title').innerText = item.name;
-      document.getElementById('guide-modal-svg').innerHTML = guide.svg;
+      document.getElementById('guide-modal-svg').innerHTML = exerciseVisualHtml(item.name, gKey);
       document.getElementById('guide-modal-summary').innerText = `💡 핵심 요약: ${guide.summary}`;
 
       document.getElementById('guide-modal-steps').innerHTML = guide.steps.map((step, idx) => `
