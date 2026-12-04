@@ -4251,7 +4251,13 @@
         const baseG = exerciseGuideLibrary[cand.guideKey] || exerciseGuideLibrary.bench_press;
         const isCurrentSame = currentItem.name.includes(cand.name.split(' ')[0]) && currentItem.guideKey === cand.guideKey;
         const weightBadge = cand.cat === 'weight'
-          ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-[#00e676] font-extrabold text-[10px]">추천 ${cand.recWeight}kg × ${cand.recReps}회 × ${cand.recSets}세트</span>`
+          ? (() => {
+              const last = getLastLift(cand.name);
+              const wLabel = isAssistedExercise(cand.name) ? '도움 ' : '';
+              return last
+                ? `<span class="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-[#29b6f6] font-extrabold text-[10px]">지난번 ${wLabel}${last.weight}kg × ${last.reps}회 × ${cand.recSets}세트</span>`
+                : `<span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-[#00e676] font-extrabold text-[10px]">추천 ${wLabel}${cand.recWeight}kg × ${cand.recReps}회 × ${cand.recSets}세트</span>`;
+            })()
           : (cand.cat === 'abs'
             ? `<span class="px-2 py-0.5 rounded bg-purple-500/15 border border-purple-500/30 text-purple-300 font-extrabold text-[10px]">${cand.recReps}회/초 × ${cand.recSets}세트</span>`
             : `<span class="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[#ffd54f] font-extrabold text-[10px]">타이머 ${Math.round(cand.timerSec / 60)}분</span>`);
@@ -4325,6 +4331,7 @@
         item.baseWeight = cand.recWeight;
         item.reps = cand.recReps;
         item.sets = cand.recSets;
+        applyLastLiftToItem(item);
       }
 
       // 개별 카드 내장 타이머도 새 운동의 권장 시간으로 즉시 재설정
@@ -4521,7 +4528,7 @@
       let totalVol = 0;
       list.forEach(item => {
         if (onlyDone && !item.done) return;
-        if ((item.cat === 'weight' || item.cat === 'abs') && item.weight > 0) {
+        if ((item.cat === 'weight' || item.cat === 'abs') && item.weight > 0 && !isAssistedExercise(item.name)) {
           const w = Number(item.weight) || 0;
           const r = Number(item.reps) || 0;
           const s = Number(item.sets) || 0;
@@ -4609,12 +4616,22 @@
             const r = Number(item.reps) || 12;
             const s = Number(item.sets) || 3;
             const baseW = item.baseWeight !== undefined ? Number(item.baseWeight) : w;
-            const itemVol = Math.round(w * r * s);
+            const assisted = isAssistedExercise(item.name);
+            const itemVol = assisted ? 0 : Math.round(w * r * s);
 
             const comp = getExerciseHistoryComparison(item.name, w, baseW);
             
             let deltaBadge = '';
-            if (comp.diffFromLast !== null) {
+            if (assisted && comp.diffFromLast !== null) {
+              // 도움 무게는 줄어들수록 실력 향상
+              if (comp.diffFromLast < 0) {
+                deltaBadge = `<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/40 text-[#00e676] font-extrabold text-[11px]">▼ 직전보다 도움 ${Math.abs(comp.diffFromLast)}kg 덜 받아요!</span>`;
+              } else if (comp.diffFromLast > 0) {
+                deltaBadge = `<span class="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold text-[11px]">▲ 직전보다 도움 +${comp.diffFromLast}kg</span>`;
+              } else {
+                deltaBadge = `<span class="px-2 py-0.5 rounded-md bg-gray-700/60 text-gray-300 font-bold text-[11px]">➖ 직전 도움 무게(${comp.lastLoggedWeight}kg) 유지</span>`;
+              }
+            } else if (comp.diffFromLast !== null) {
               if (comp.diffFromLast > 0) {
                 deltaBadge = `<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/40 text-[#00e676] font-extrabold text-[11px]">▲ 직전 대비 +${comp.diffFromLast}kg 증량!</span>`;
               } else if (comp.diffFromLast < 0) {
@@ -4625,7 +4642,9 @@
             }
 
             let baseBadge = '';
-            if (comp.diffFromBase > 0) {
+            if (assisted) {
+              baseBadge = `<span class="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold text-[11px]">🤝 도움받는 무게 · 숫자가 줄수록 더 강해진 거예요</span>`;
+            } else if (comp.diffFromBase > 0) {
               baseBadge = `<span class="px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-500/40 text-[#29b6f6] font-extrabold text-[11px]">🔥 추천(${baseW}kg) 대비 +${comp.diffFromBase}kg ▲</span>`;
             } else if (comp.diffFromBase < 0) {
               baseBadge = `<span class="px-2 py-0.5 rounded-md bg-gray-800 text-gray-400 font-semibold text-[11px]">추천(${baseW}kg) 대비 ${comp.diffFromBase}kg</span>`;
@@ -4637,7 +4656,7 @@
               <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
                 ${baseBadge}
                 ${deltaBadge}
-                ${w > 0 ? `<span class="ml-auto text-[11px] font-bold text-gray-400">볼륨 <strong class="text-gray-200">${itemVol.toLocaleString()}kg</strong></span>` : ''}
+                ${(w > 0 && !assisted) ? `<span class="ml-auto text-[11px] font-bold text-gray-400">볼륨 <strong class="text-gray-200">${itemVol.toLocaleString()}kg</strong></span>` : ''}
               </div>
             `;
 
@@ -4645,7 +4664,7 @@
               <div class="mt-2.5 pt-2.5 border-t border-gray-800/90 grid grid-cols-3 gap-2">
                 <!-- 무게(kg) 조절 -->
                 <div class="bg-[#141820] p-1.5 rounded-lg border border-gray-800 flex flex-col items-center">
-                  <span class="text-[10px] text-gray-400 font-bold mb-1">무게 (kg)</span>
+                  <span class="text-[10px] ${assisted ? 'text-amber-300' : 'text-gray-400'} font-bold mb-1">${assisted ? '도움 무게 (kg)' : '무게 (kg)'}</span>
                   <div class="flex items-center justify-between w-full gap-1">
                     <button type="button" onclick="adjustStrengthValue(${item.id}, 'weight', -2.5)" class="w-7 h-7 rounded bg-gray-800 hover:bg-gray-700 text-emerald-400 font-extrabold text-xs flex items-center justify-center active:scale-95">-</button>
                     <input type="number" step="0.5" value="${w}" onchange="setStrengthValue(${item.id}, 'weight', this.value)" class="w-12 bg-transparent text-center font-black text-sm text-white focus:outline-none">
@@ -4901,6 +4920,7 @@
       if ((field === 'reps' || field === 'sets') && nextVal < 1) nextVal = 1;
 
       target[field] = nextVal;
+      if (target.done && field !== 'sets') recordLastLift(target);
       saveData();
     }
 
@@ -4914,6 +4934,7 @@
       if ((field === 'reps' || field === 'sets') && val < 1) val = 1;
 
       target[field] = val;
+      if (target.done && field !== 'sets') recordLastLift(target);
       saveData();
     }
 
@@ -4940,6 +4961,7 @@
       const target = list.find(i => i.id === id);
       if (target) {
         target.done = !target.done;
+        if (target.done) recordLastLift(target);
         syncMainRoutineToDay1Checklist();
         if ((target.cat === 'night' || target.isBedtimeWeight) && target.done) {
           saveBedtimeWeightToDateHistory(getActiveDateIso(), weightConfig.currentWeight);
@@ -5315,6 +5337,8 @@
       const totalVolume = calculateDayVolume(list, true);
       const curBodyW = Number(weightConfig.currentWeight || 80.0);
 
+      itemsToLog.forEach(item => recordLastLift(item, dateStr));
+      saveData();
       const loggedExercises = itemsToLog.map(item => ({
         id: item.id,
         cat: item.cat,
@@ -5442,8 +5466,9 @@
             const w = Number(item.weight) || 0;
             const baseW = item.baseWeight !== undefined ? Number(item.baseWeight) : w;
             const diff = Number((w - baseW).toFixed(1));
-            const diffBadge = diff > 0 ? `<span class="text-[#00e676] font-extrabold">(+${diff}kg▲)</span> ` : '';
-            rightMeta = `${diffBadge}${w > 0 ? w + 'kg × ' : ''}${item.reps}회 × ${item.sets}세트`;
+            const assisted = isAssistedExercise(item.name);
+            const diffBadge = (diff > 0 && !assisted) ? `<span class="text-[#00e676] font-extrabold">(+${diff}kg▲)</span> ` : '';
+            rightMeta = `${diffBadge}${w > 0 ? (assisted ? '도움 ' : '') + w + 'kg × ' : ''}${item.reps}회 × ${item.sets}세트`;
           }
           return `
             <div class="flex justify-between items-center py-0.5 text-gray-200 gap-2">
@@ -5502,8 +5527,9 @@
             const w = Number(item.weight) || 0;
             const baseW = item.baseWeight !== undefined ? Number(item.baseWeight) : w;
             const diff = Number((w - baseW).toFixed(1));
-            const diffStr = diff > 0 ? ` [초기 대비 +${diff}kg 증량▲]` : '';
-            const wStr = w > 0 ? `${w}kg × ` : '';
+            const assisted = isAssistedExercise(item.name);
+            const diffStr = (diff > 0 && !assisted) ? ` [초기 대비 +${diff}kg 증량▲]` : '';
+            const wStr = w > 0 ? `${assisted ? '도움 ' : ''}${w}kg × ` : '';
             lines.push(` ✅ ${item.name}: ${wStr}${item.reps}회 × ${item.sets}세트${diffStr}`);
           } else {
             lines.push(` ✅ ${item.name} (${item.detail})`);
@@ -5646,8 +5672,9 @@
           const w = Number(item.weight) || 0;
           const baseW = item.baseWeight !== undefined ? Number(item.baseWeight) : w;
           const diff = Number((w - baseW).toFixed(1));
-          const diffTag = diff > 0 ? `(+${diff}kg▲) ` : '';
-          rightInfo = `${diffTag}${w > 0 ? w + 'kg × ' : ''}${item.reps}회 × ${item.sets}세트`;
+          const assisted = isAssistedExercise(item.name);
+          const diffTag = (diff > 0 && !assisted) ? `(+${diff}kg▲) ` : '';
+          rightInfo = `${diffTag}${w > 0 ? (assisted ? '도움 ' : '') + w + 'kg × ' : ''}${item.reps}회 × ${item.sets}세트`;
         }
 
         ctx.textAlign = 'right';
@@ -5910,6 +5937,7 @@
         const list = workoutData[day] || [];
         list.forEach(item => {
           if (item.cat !== 'weight') return;
+          if (isAssistedExercise(item.name)) return; // 도움 무게는 증량 그래프에서 제외
 
           const currentW = Number(item.weight) || 0;
           const baseW = item.baseWeight !== undefined ? Number(item.baseWeight) : currentW;
@@ -6019,7 +6047,7 @@
 
         const strengthSummary = (log.exercises || [])
           .filter(e => e.cat === 'weight')
-          .map(e => `${e.name.split(' ')[0]} ${e.weight}kg`)
+          .map(e => `${e.name.split(' ')[0]} ${isAssistedExercise(e.name) ? '도움 ' : ''}${e.weight}kg`)
           .join(' · ');
 
         const item = document.createElement('div');
@@ -6205,6 +6233,80 @@
       return fresh[Math.floor(Math.random() * fresh.length)];
     }
 
+    // =====================================================
+    // ★ 지난번 운동 무게·횟수 기억하기
+    // 운동을 완료하면 그 운동 이름으로 무게·횟수를 저장하고,
+    // 같은 운동이 다시 나오면(운동 변경 · 매주 랜덤 교체 · 다른 요일) 지난번 값으로 맞춰요.
+    // =====================================================
+    const LAST_LIFT_STORAGE = 'myDietLastLift_v1';
+    let lastLiftData = {};
+    try { lastLiftData = JSON.parse(localStorage.getItem(LAST_LIFT_STORAGE)) || {}; } catch (e) { lastLiftData = {}; }
+
+    function liftKey(name) {
+      return String(name || '')
+        .replace(/^\s*\[[^\]]*\]\s*/, '')   // [복근 1] 같은 앞머리 제거
+        .replace(/\s*\(.*$/, '')               // (가슴 메인) 같은 설명 제거
+        .replace(/\s+/g, '')
+        .toLowerCase();
+    }
+    // 어시스트 딥스 · 어시스트 풀업: 무게 = 도움받는 무게 (줄어들수록 실력 향상)
+    function isAssistedExercise(name) {
+      return /어시스트|보조\s*(풀업|딥스|턱걸이)/.test(String(name || ''));
+    }
+    function saveLastLiftData() {
+      try { localStorage.setItem(LAST_LIFT_STORAGE, JSON.stringify(lastLiftData)); } catch (e) {}
+    }
+    function getLastLift(name) {
+      const k = liftKey(name);
+      return k ? lastLiftData[k] || null : null;
+    }
+    // 완료한 운동의 무게·횟수를 기억하고, 아직 안 한 같은 운동(다른 요일 포함)에도 바로 반영
+    function recordLastLift(item, dateStr) {
+      if (!item || (item.cat !== 'weight' && item.cat !== 'abs') || item.reps === undefined) return;
+      const k = liftKey(item.name);
+      if (!k) return;
+      const weight = Number(item.weight) || 0;
+      const reps = Number(item.reps) || 0;
+      lastLiftData[k] = { weight, reps, sets: Number(item.sets) || undefined, date: dateStr || getActiveDateIso() };
+      saveLastLiftData();
+      ALL_DAYS.forEach(day => {
+        (workoutData[day] || []).forEach(other => {
+          if (other === item || other.done) return;
+          if (liftKey(other.name) !== k) return;
+          other.weight = weight;
+          other.reps = reps;
+        });
+      });
+    }
+    // 운동 항목에 지난번 무게·횟수를 적용 (기록이 없으면 그대로)
+    function applyLastLiftToItem(item) {
+      const last = getLastLift(item && item.name);
+      if (!last) return false;
+      item.weight = last.weight;
+      item.reps = last.reps;
+      return true;
+    }
+    function applyLastLiftToAllPending() {
+      ALL_DAYS.forEach(day => {
+        (workoutData[day] || []).forEach(it => {
+          if (!it.done && (it.cat === 'weight' || it.cat === 'abs')) applyLastLiftToItem(it);
+        });
+      });
+    }
+    // 처음 한 번: 지금까지의 운동 기록에서 마지막 무게·횟수를 가져옴
+    (function backfillLastLiftFromHistory() {
+      if (Object.keys(lastLiftData).length > 0) return;
+      Object.keys(workoutHistory || {}).sort().forEach(dateKey => {
+        const entry = workoutHistory[dateKey];
+        (entry && entry.exercises || []).forEach(ex => {
+          if ((ex.cat !== 'weight' && ex.cat !== 'abs') || ex.reps === undefined) return;
+          const k = liftKey(ex.name);
+          if (k) lastLiftData[k] = { weight: Number(ex.weight) || 0, reps: Number(ex.reps) || 0, sets: Number(ex.sets) || undefined, date: dateKey };
+        });
+      });
+      if (Object.keys(lastLiftData).length > 0) saveLastLiftData();
+    })();
+
     function applyCatalogToItemSilently(item, cand) {
       item.name = cand.name;
       item.bodyPart = cand.bodyPart;
@@ -6219,6 +6321,7 @@
       item.baseWeight = cand.recWeight;
       item.reps = cand.recReps;
       item.sets = cand.recSets;
+      applyLastLiftToItem(item);
       if (cardTimers[item.id] && cardTimers[item.id].intervalId) clearInterval(cardTimers[item.id].intervalId);
       const sec = cand.timerSec || getDefaultTimerSeconds(item);
       cardTimers[item.id] = { remainingSec: sec, totalSec: sec, running: false, intervalId: null, cat: item.cat };
@@ -6295,6 +6398,7 @@
       resetAllWeeklyChecks();
       let swapped = 0;
       if (isAutoRandomOn()) swapped = doRandomizeAllExercises();
+      applyLastLiftToAllPending();
       try { localStorage.setItem(WEEK_KEY_STORAGE, key); } catch (e) {}
 
       if (renderNow) {
