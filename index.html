@@ -145,6 +145,46 @@
       animation: gold-pulse 3.5s infinite;
     }
 
+    /* 실제 운동 사진 + 근육 지도 */
+    .exph {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #11141b;
+    }
+    .exph img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .exph .exph-b { animation: exph-swap 2.8s ease-in-out infinite; }
+    @keyframes exph-swap {
+      0%, 38% { opacity: 0; }
+      50%, 88% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    .exph-mmap {
+      position: absolute;
+      left: 3%;
+      bottom: 4%;
+      height: 52%;
+      aspect-ratio: 100 / 96;
+      padding: 2px;
+      border-radius: 6px;
+      background: rgba(15, 18, 24, 0.78);
+      backdrop-filter: blur(2px);
+    }
+    .mmap-svg { width: 100%; height: 100%; display: block; }
+    #guide-modal-svg .exph img { object-fit: contain; }
+    #guide-modal-svg .exph-mmap { height: 40%; }
+    @media (prefers-reduced-motion: reduce) {
+      .exph .exph-b { animation: none; opacity: 0; }
+    }
+
     /* SVG Exercise Animation */
     @keyframes svg-breathe {
       0%, 100% { transform: translateY(0px); }
@@ -794,7 +834,7 @@
         <button onclick="closeGuideModal()" class="w-8 h-8 rounded-full bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center font-bold shrink-0">✕</button>
       </div>
 
-      <div id="guide-modal-svg" class="w-full h-44 bg-[#11141b] border border-gray-800 rounded-2xl flex items-center justify-center p-3 mb-4"></div>
+      <div id="guide-modal-svg" class="w-full h-56 bg-[#11141b] border border-gray-800 rounded-2xl flex items-center justify-center p-1 mb-4"></div>
 
       <div class="space-y-3 text-xs">
         <div class="bg-[#11141b] border border-gray-800 rounded-xl p-3">
@@ -2802,6 +2842,116 @@
       });
     })();
 
+    // =====================================================
+    // ★ 실제 운동 사진 (시작 ↔ 마무리 자세 번갈아 표시) + 타겟 근육 지도
+    // 사진 출처: free-exercise-db (퍼블릭 도메인, Unlicense) · exercises/ 폴더
+    // 근육 지도: p = 주 타겟(진한 초록), s = 보조 근육(연한 초록)
+    // =====================================================
+    const EXERCISE_MUSCLES = {
+      jump_rope:{p:['calves'],s:['quads','shoulders']},
+      bench_press:{p:['chest'],s:['shoulders','triceps']},
+      incline_db:{p:['chest'],s:['shoulders','triceps']},
+      pec_deck:{p:['chest'],s:['shoulders']},
+      dips:{p:['chest','triceps'],s:['shoulders']},
+      chest_machine:{p:['chest'],s:['shoulders','triceps']},
+      cable_pushdown:{p:['triceps'],s:['forearms']},
+      lat_pulldown:{p:['lats'],s:['biceps','rear_delts']},
+      seated_row:{p:['lats','traps'],s:['biceps','rear_delts']},
+      one_arm_row:{p:['lats'],s:['biceps','rear_delts']},
+      barbell_curl:{p:['biceps'],s:['forearms']},
+      squat:{p:['quads','glutes'],s:['hamstrings','abs','lower_back']},
+      leg_press:{p:['quads','glutes'],s:['hamstrings']},
+      shoulder_press:{p:['shoulders'],s:['triceps','traps']},
+      lateral_raise:{p:['shoulders'],s:['traps']},
+      romanian_dl:{p:['hamstrings','glutes'],s:['lower_back']},
+      hanging_leg_raise:{p:['abs'],s:['obliques','forearms']},
+      crunch:{p:['abs'],s:['obliques']},
+      plank:{p:['abs'],s:['obliques','glutes','shoulders']},
+      treadmill:{p:['quads','calves'],s:['hamstrings','glutes']},
+      pushup:{p:['chest'],s:['shoulders','triceps','abs']},
+      lunge:{p:['glutes','quads'],s:['hamstrings','calves']},
+      incline_barbell:{p:['chest'],s:['shoulders','triceps']},
+      db_fly:{p:['chest'],s:['shoulders']},
+      decline_pushup:{p:['chest','shoulders'],s:['triceps','abs']},
+      tbar_row:{p:['lats','traps'],s:['rear_delts','biceps']},
+      close_pulldown:{p:['lats'],s:['biceps']},
+      back_extension:{p:['lower_back'],s:['glutes','hamstrings']},
+      goblet_squat:{p:['quads','glutes'],s:['abs']},
+      hip_thrust:{p:['glutes'],s:['hamstrings','abs']},
+      calf_raise:{p:['calves'],s:[]},
+      front_raise:{p:['shoulders'],s:['chest']},
+      rear_delt_fly:{p:['rear_delts','traps'],s:[]},
+      arnold_press:{p:['shoulders'],s:['triceps']},
+      preacher_curl:{p:['biceps'],s:['forearms']},
+      overhead_tri_ext:{p:['triceps'],s:[]},
+      concentration_curl:{p:['biceps'],s:['forearms']},
+      lying_leg_raise:{p:['abs'],s:['obliques']},
+      side_plank:{p:['obliques'],s:['abs','glutes']},
+      dead_bug:{p:['abs'],s:['obliques']},
+      stair_climber:{p:['glutes','quads'],s:['calves','hamstrings']},
+      rowing_machine:{p:['lats','quads'],s:['hamstrings','biceps','lower_back','traps']},
+      burpee_hiit:{p:['quads','chest'],s:['shoulders','abs','calves','glutes']},
+      db_pullover:{p:['lats','chest'],s:['triceps']},
+      upright_row:{p:['shoulders','traps'],s:['biceps']},
+      db_shrug:{p:['traps'],s:['forearms']},
+      pike_pushup:{p:['shoulders'],s:['triceps','chest']},
+      kickback:{p:['triceps'],s:[]},
+      ab_wheel:{p:['abs'],s:['lats','shoulders','obliques']},
+      battle_rope:{p:['shoulders'],s:['abs','forearms','quads']},
+      jumping_jack:{p:['calves','shoulders'],s:['quads','glutes']},
+      dip_machine:{p:['triceps'],s:['chest','shoulders']},
+      preacher_curl_machine:{p:['biceps'],s:['forearms']}
+    };
+    // 사진이 있는 운동 (exercises/<키>_0.jpg = 시작 자세, _1.jpg = 마무리 자세)
+    const EXERCISE_PHOTO_KEYS = ['jump_rope','bench_press','incline_db','pec_deck','dips','chest_machine','cable_pushdown','lat_pulldown','seated_row','one_arm_row','barbell_curl','squat','leg_press','shoulder_press','lateral_raise','romanian_dl','hanging_leg_raise','crunch','plank','treadmill','pushup','lunge','incline_barbell','db_fly','decline_pushup','tbar_row','close_pulldown','back_extension','goblet_squat','hip_thrust','calf_raise','front_raise','rear_delt_fly','arnold_press','preacher_curl','overhead_tri_ext','concentration_curl','lying_leg_raise','side_plank','dead_bug','stair_climber','rowing_machine','db_pullover','upright_row','db_shrug','kickback','ab_wheel','battle_rope','jumping_jack','dip_machine','preacher_curl_machine'];
+
+    function muscleMapSvg(key) {
+      const m = EXERCISE_MUSCLES[key];
+      if (!m) return '';
+      const fill = (name) => m.p.includes(name) ? '#00e676' : (m.s.includes(name) ? 'rgba(0,230,118,0.45)' : '#3a4150');
+      const pair = (shape) => shape; // 가독성용
+      // 앞모습(왼쪽) · 뒷모습(오른쪽), 각 50x100
+      const front = `
+        <circle cx="25" cy="8" r="5.5" fill="#5b6475"/>
+        <ellipse cx="14" cy="22" rx="4.6" ry="4.2" fill="${fill('shoulders')}"/><ellipse cx="36" cy="22" rx="4.6" ry="4.2" fill="${fill('shoulders')}"/>
+        <path d="M24.4,18.5 L18,18.5 Q14.6,21 15.6,27.5 Q20,30.5 24.4,28.8 Z" fill="${fill('chest')}"/><path d="M25.6,18.5 L32,18.5 Q35.4,21 34.4,27.5 Q30,30.5 25.6,28.8 Z" fill="${fill('chest')}"/>
+        <ellipse cx="11.6" cy="32" rx="2.9" ry="5.8" fill="${fill('biceps')}"/><ellipse cx="38.4" cy="32" rx="2.9" ry="5.8" fill="${fill('biceps')}"/>
+        <ellipse cx="9.6" cy="45" rx="2.5" ry="6.2" fill="${fill('forearms')}"/><ellipse cx="40.4" cy="45" rx="2.5" ry="6.2" fill="${fill('forearms')}"/>
+        <rect x="21.2" y="30.5" width="7.6" height="17" rx="2.2" fill="${fill('abs')}"/>
+        <line x1="21.2" y1="36" x2="28.8" y2="36" stroke="#181c24" stroke-width="0.7"/><line x1="21.2" y1="41.5" x2="28.8" y2="41.5" stroke="#181c24" stroke-width="0.7"/><line x1="25" y1="30.5" x2="25" y2="47.5" stroke="#181c24" stroke-width="0.7"/>
+        <path d="M20.3,30.5 Q16.4,33 16.6,41 Q17.6,46.5 20.3,48 Z" fill="${fill('obliques')}"/><path d="M29.7,30.5 Q33.6,33 33.4,41 Q32.4,46.5 29.7,48 Z" fill="${fill('obliques')}"/>
+        <path d="M17,49 L33,49 L31.5,53.5 L18.5,53.5 Z" fill="#5b6475"/>
+        <ellipse cx="20.2" cy="64" rx="4.4" ry="10.5" fill="${fill('quads')}"/><ellipse cx="29.8" cy="64" rx="4.4" ry="10.5" fill="${fill('quads')}"/>
+        <ellipse cx="20" cy="85" rx="2.9" ry="7.5" fill="${fill('calves')}"/><ellipse cx="30" cy="85" rx="2.9" ry="7.5" fill="${fill('calves')}"/>`;
+      const back = `
+        <circle cx="25" cy="8" r="5.5" fill="#5b6475"/>
+        <path d="M25,13.5 L33.5,19.5 L25,31 L16.5,19.5 Z" fill="${fill('traps')}"/>
+        <ellipse cx="14" cy="22" rx="4.6" ry="4.2" fill="${fill('rear_delts')}"/><ellipse cx="36" cy="22" rx="4.6" ry="4.2" fill="${fill('rear_delts')}"/>
+        <path d="M23.6,24 L16.4,25 Q15.8,34 21.8,41.5 L23.6,36 Z" fill="${fill('lats')}"/><path d="M26.4,24 L33.6,25 Q34.2,34 28.2,41.5 L26.4,36 Z" fill="${fill('lats')}"/>
+        <ellipse cx="11.6" cy="32" rx="2.9" ry="5.8" fill="${fill('triceps')}"/><ellipse cx="38.4" cy="32" rx="2.9" ry="5.8" fill="${fill('triceps')}"/>
+        <ellipse cx="9.6" cy="45" rx="2.5" ry="6.2" fill="${fill('forearms')}"/><ellipse cx="40.4" cy="45" rx="2.5" ry="6.2" fill="${fill('forearms')}"/>
+        <rect x="21.8" y="37" width="6.4" height="11" rx="2" fill="${fill('lower_back')}"/>
+        <ellipse cx="20.6" cy="53.5" rx="4.9" ry="5" fill="${fill('glutes')}"/><ellipse cx="29.4" cy="53.5" rx="4.9" ry="5" fill="${fill('glutes')}"/>
+        <ellipse cx="20.2" cy="67.5" rx="4.2" ry="8.5" fill="${fill('hamstrings')}"/><ellipse cx="29.8" cy="67.5" rx="4.2" ry="8.5" fill="${fill('hamstrings')}"/>
+        <ellipse cx="20" cy="85" rx="3.4" ry="7.2" fill="${fill('calves')}"/><ellipse cx="30" cy="85" rx="3.4" ry="7.2" fill="${fill('calves')}"/>`;
+      return `<svg viewBox="0 0 100 96" class="mmap-svg" aria-hidden="true"><g>${front}</g><g transform="translate(50 0)">${back}</g></svg>`;
+    }
+
+    function exercisePhotoHtml(key) {
+      const a = `exercises/${key}_0.jpg`, b = `exercises/${key}_1.jpg`;
+      return `<div class="exph" data-key="${key}">
+          <img class="exph-a" src="${a}" alt="시작 자세" loading="lazy" decoding="async">
+          <img class="exph-b" src="${b}" alt="마무리 자세" loading="lazy" decoding="async">
+          <div class="exph-mmap">${muscleMapSvg(key)}</div>
+        </div>`;
+    }
+
+    (function applyExercisePhotos() {
+      EXERCISE_PHOTO_KEYS.forEach(k => {
+        if (exerciseGuideLibrary[k]) exerciseGuideLibrary[k].svg = exercisePhotoHtml(k);
+      });
+    })();
+
     function extraGuideOptionsHtml(selectedKey) {
       return Object.keys(EXTRA_GUIDE_LABELS).map(k =>
         `<option value="${k}" ${selectedKey === k ? 'selected' : ''}>${EXTRA_GUIDE_LABELS[k]}</option>`
@@ -3945,7 +4095,7 @@
           <div class="p-3 rounded-2xl border transition ${isCurrentSame ? 'bg-emerald-950/30 border-[#00e676]' : 'bg-[#212631] border-gray-700/80 hover:border-[#29b6f6]'}">
             <div class="flex items-start gap-3">
               <!-- 자세 SVG 미리보기 -->
-              <div class="w-20 h-16 rounded-xl bg-[#11141c] border border-gray-700 p-1.5 shrink-0 flex items-center justify-center svg-motion">
+              <div class="w-24 h-[72px] rounded-xl bg-[#11141c] border border-gray-700 p-0.5 shrink-0 flex items-center justify-center svg-motion">
                 ${baseG.svg}
               </div>
               <div class="flex-1 min-w-0">
@@ -4496,9 +4646,9 @@
           card.innerHTML = `
             <div class="flex items-start gap-3">
               <!-- 운동 자세 SVG 썸네일 일러스트 -->
-              <div onclick="openGuideModal(${item.id})" class="w-20 h-16 sm:w-24 sm:h-20 rounded-xl bg-[#12151c] border border-gray-700/80 p-1.5 shrink-0 cursor-pointer hover:border-[#29b6f6] transition flex flex-col items-center justify-center relative group" title="클릭하여 큰 자세 그림 보기">
+              <div onclick="openGuideModal(${item.id})" class="w-24 h-[72px] sm:w-28 sm:h-[84px] rounded-xl bg-[#12151c] border border-gray-700/80 p-0.5 shrink-0 cursor-pointer hover:border-[#29b6f6] transition flex flex-col items-center justify-center relative group" title="클릭하여 큰 자세 그림 보기">
                 <div class="w-full h-full svg-motion">${guide.svg}</div>
-                <span class="absolute bottom-0.5 right-1 text-[9px] text-sky-400 font-bold opacity-80 group-hover:opacity-100">🔍확대</span>
+                <span class="absolute bottom-1 right-1.5 text-[9px] text-sky-300 font-bold opacity-90 group-hover:opacity-100 bg-black/55 rounded px-1">🔍확대</span>
               </div>
 
               <!-- 운동 제목 + 체크박스 + 한줄 요약 -->
