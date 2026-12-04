@@ -155,6 +155,35 @@
       animation: none;
     }
 
+    /* 앱 업데이트 알림 배너 */
+    #app-update-banner {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      left: 50%;
+      transform: translate(-50%, -150%);
+      z-index: 10000;
+      width: 92%;
+      max-width: 440px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(24, 28, 36, 0.97);
+      border: 1px solid var(--primary);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.65);
+      backdrop-filter: blur(8px);
+      transition: transform 0.35s ease;
+    }
+    #app-update-banner.show { transform: translate(-50%, 0); }
+    #app-update-banner .aub-text { flex: 1; font-size: 0.85rem; line-height: 1.35; }
+    #app-update-banner .aub-text b { color: var(--primary); display: block; font-size: 0.9rem; }
+    #app-update-banner button {
+      background: none; border: none; color: var(--text-sub);
+      font-size: 1.1rem; padding: 4px 6px; cursor: pointer;
+    }
+
     /* Toast Notification */
     #toast-container {
       position: fixed;
@@ -1041,6 +1070,11 @@
 
   <!-- Toast Container -->
   <div id="toast-container"></div>
+  <div id="app-update-banner" role="status" aria-live="polite">
+    <span style="font-size:1.3rem">✨</span>
+    <div class="aub-text"><b>앱이 업데이트되었어요</b><span id="app-update-time"></span></div>
+    <button type="button" id="app-update-close" aria-label="닫기">✕</button>
+  </div>
 
   <script>
     // =====================================================
@@ -6052,6 +6086,68 @@
       window.addEventListener('load', function () {
         navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('SW 등록 실패', e); });
       });
+    }
+
+    // ===== 자동 업데이트 감지 =====
+    // GitHub에 새 index.html이 올라오면 내용이 달라진 걸 알아채서
+    // 앱으로 돌아올 때 자동으로 새로고침하고, "업데이트되었어요" 배너를 띄워요.
+    // (기록·설정 데이터는 그대로 유지돼요)
+    if (isHttp) {
+      var VERSION_KEY = 'myDietAppVersionHash';
+      var UPDATED_AT_KEY = 'myDietAppUpdatedAt';
+      var loadedHash = null;
+      var lastCheck = 0;
+
+      function hashText(t) {
+        var h = 5381;
+        for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+        return (h >>> 0).toString(36) + '-' + t.length.toString(36);
+      }
+      function fetchLatestHash() {
+        return fetch('./index.html?v=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+          .then(hashText);
+      }
+      function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+      var banner = document.getElementById('app-update-banner');
+      var bannerTimer = null;
+      function hideUpdateBanner() { banner.classList.remove('show'); }
+      function showUpdateBanner() {
+        var t = new Date();
+        document.getElementById('app-update-time').textContent =
+          '최신 버전이 적용됐어요 · ' + (t.getMonth() + 1) + '/' + t.getDate() + ' ' +
+          String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+        banner.classList.add('show');
+        clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(hideUpdateBanner, 6000);
+      }
+      document.getElementById('app-update-close').addEventListener('click', hideUpdateBanner);
+
+      // 1) 앱이 열릴 때: 지난번에 본 버전과 다르면 배너 표시
+      window.addEventListener('load', function () {
+        fetchLatestHash().then(function (h) {
+          loadedHash = h;
+          lastCheck = Date.now();
+          var prev = lsGet(VERSION_KEY);
+          if (prev && prev !== h) { lsSet(UPDATED_AT_KEY, String(Date.now())); setTimeout(showUpdateBanner, 600); }
+          lsSet(VERSION_KEY, h);
+        }).catch(function () { /* 오프라인이면 건너뜀 */ });
+      });
+
+      // 2) 앱을 켜둔 채 다른 앱에 갔다가 돌아올 때: 새 버전이 있으면 새로고침
+      function checkForUpdate() {
+        if (!loadedHash || Date.now() - lastCheck < 60 * 1000) return;
+        lastCheck = Date.now();
+        fetchLatestHash().then(function (h) {
+          if (h !== loadedHash) location.reload();
+        }).catch(function () {});
+      }
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') checkForUpdate();
+      });
+      window.addEventListener('focus', checkForUpdate);
     }
 
     // 안드로이드/크롬: 설치 프롬프트 저장

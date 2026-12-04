@@ -1,6 +1,7 @@
 // 마이 다이어트 & 루틴 매니저 - 오프라인 지원 서비스워커
-// 앱을 수정해서 다시 올릴 때는 아래 버전 숫자를 올려주세요 (v1 -> v2).
-const CACHE = 'diet-routine-v1';
+// 앱 파일은 항상 인터넷에서 최신본을 먼저 받아오므로, 수정해서 올릴 때 버전을 바꿀 필요가 없어요.
+// (아래 이름은 저장 방식 자체를 바꿀 때만 올리면 됩니다)
+const CACHE = 'diet-routine-v2';
 
 const APP_SHELL = [
   './',
@@ -41,8 +42,21 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // 같은 주소의 파일 + CDN 파일: 저장본 우선, 없으면 받아서 저장
-  if (url.origin === self.location.origin || CDN_HOSTS.includes(url.hostname)) {
+  // 같은 주소의 파일(앱 아이콘 등): 인터넷 되면 최신본, 안 되면 저장본
+  if (url.origin === self.location.origin) {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+          return res;
+        })
+        .catch(() => caches.match(req, { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  // CDN 파일(Tailwind, 글꼴): 저장본 우선, 없으면 받아서 저장
+  if (CDN_HOSTS.includes(url.hostname)) {
     e.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
         if (res && (res.ok || res.type === 'opaque')) {
