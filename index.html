@@ -2,10 +2,12 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>마이 다이어트 & 루틴 매니저 (Day 1 체크리스트 · 자세 가이드 · 체중/중량 지표)</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 디자인(Tailwind CSS): 미리 만들어 둔 app.css 사용 → 빠르게 열리고 처음부터 오프라인 OK
+       새 Tailwind 클래스를 추가하면 다시 만들어야 해요:
+       npx tailwindcss@3.4.17 -i tailwind.input.css --content index.html -o app.css --minify -->
+  <link rel="stylesheet" href="app.css">
   <!-- Pretendard Font -->
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style>
@@ -143,6 +145,11 @@
     }
     .new-feature-glow {
       animation: gold-pulse 3.5s infinite;
+    }
+
+    /* 아이폰: 입력칸을 누를 때 화면이 저절로 확대되지 않도록 글자 크기 16px */
+    @supports (-webkit-touch-callout: none) {
+      input, select, textarea { font-size: 16px !important; }
     }
 
     /* 실제 운동 사진 + 근육 지도 */
@@ -683,9 +690,6 @@
             <p class="text-xs text-gray-400 mt-0.5">운동을 한 날 vs 안 한 날 출석 현황과 취침 전 체중 변화·근력 증량 추이를 비교합니다.</p>
           </div>
           <div class="flex gap-1.5">
-            <button onclick="loadSampleHistoryData()" class="px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-[#29b6f6] font-extrabold text-xs transition">
-              ✨ 2주 샘플 기록 자동 채우기
-            </button>
             <button onclick="clearAllHistoryData()" class="px-2.5 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-400 font-bold text-xs transition">
               기록 비우기
             </button>
@@ -5053,6 +5057,9 @@
     }
 
     function deleteExercise(id) {
+      const target = (workoutData[currentDay] || []).find(i => i.id === id);
+      if (!target) return;
+      if (!confirm(`[${target.name}]\n이 운동을 ${currentDay}요일 루틴에서 삭제할까요?`)) return;
       workoutData[currentDay] = workoutData[currentDay].filter(i => i.id !== id);
       saveData();
       showToast('🗑️ 항목이 삭제되었습니다.');
@@ -5318,6 +5325,9 @@
       const list = workoutData[currentDay] || [];
       const doneItems = list.filter(i => i.done);
 
+      if (doneItems.length === 0 && list.length > 0) {
+        if (!confirm('체크한 운동이 없어요.\n오늘 운동을 전부 완료한 것으로 저장할까요?\n\n(일부만 했다면 [취소]를 누르고 한 운동만 체크한 뒤 저장하세요)')) return false;
+      }
       const itemsToLog = doneItems.length > 0 ? doneItems : list;
       if (doneItems.length === 0 && list.length > 0) {
         list.forEach(i => i.done = true);
@@ -5365,7 +5375,7 @@
     }
 
     function saveTodayWorkoutAndOpenModal() {
-      saveTodayWorkoutRecord();
+      if (saveTodayWorkoutRecord() === false) return;
       document.getElementById('share-weight').value = Number(weightConfig.currentWeight || 80.0).toFixed(1);
       document.getElementById('share-memo').value = weightConfig.memo || '';
       updateShareCardPreview();
@@ -6067,6 +6077,7 @@
     }
 
     function deleteHistoryDate(dateKey) {
+      if (!confirm(`${dateKey} 기록을 삭제할까요?\n삭제한 기록은 되돌릴 수 없어요.`)) return;
       delete workoutHistory[dateKey];
       saveHistoryData();
       showToast(`🗑️ ${dateKey} 기록이 삭제되었습니다.`);
@@ -6139,6 +6150,7 @@
     }
 
     function clearAllHistoryData() {
+      if (!confirm('모든 날짜의 운동·체중 기록을 지울까요?\n지운 기록은 되돌릴 수 없어요.\n(필요하면 먼저 💾 백업 파일을 저장해 두세요)')) return;
       workoutHistory = {};
       saveHistoryData();
       renderAnalyticsDashboard();

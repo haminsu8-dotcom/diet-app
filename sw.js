@@ -1,19 +1,20 @@
 // 마이 다이어트 & 루틴 매니저 - 오프라인 지원 서비스워커
 // 앱 파일은 항상 인터넷에서 최신본을 먼저 받아오므로, 수정해서 올릴 때 버전을 바꿀 필요가 없어요.
 // (아래 이름은 저장 방식 자체를 바꿀 때만 올리면 됩니다)
-const CACHE = 'diet-routine-v3';
+const CACHE = 'diet-routine-v4';
 
 const APP_SHELL = [
   './',
   './index.html',
+  './app.css',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'
 ];
 
-// 외부 CDN (Tailwind, Pretendard 글꼴) — 한 번 받아두면 인터넷 없이도 동작
-const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net'];
+// 외부 CDN (Pretendard 글꼴) — 한 번 받아두면 인터넷 없이도 동작
+const CDN_HOSTS = ['cdn.jsdelivr.net'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(APP_SHELL)).then(() => self.skipWaiting()));
