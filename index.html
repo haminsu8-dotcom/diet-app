@@ -3922,6 +3922,8 @@
         bodyWeight: `${Number(weightNum).toFixed(1)}kg`,
         bodyWeightNum: Number(Number(weightNum).toFixed(1)),
         memo: existing.memo || weightConfig.memo || '',
+        exTotal: countWorkoutItems(list).total,
+        exDone: countWorkoutItems(list).done,
         exercises: existing.exercises && existing.exercises.length > 0
           ? existing.exercises
           : doneItems.map(item => ({
@@ -5364,6 +5366,8 @@
         bodyWeight: `${curBodyW.toFixed(1)}kg`,
         bodyWeightNum: Number(curBodyW.toFixed(1)),
         memo: weightConfig.memo || '',
+        exTotal: countWorkoutItems(list).total,
+        exDone: countWorkoutItems(list).done,
         exercises: loggedExercises,
         workoutSec: wtDaySeconds(dateStr),
         savedAt: Date.now()
@@ -5746,6 +5750,40 @@
       renderHistoryLogList();
     }
 
+    // =====================================================
+    // ★ 그날 운동을 다 했는지 판단
+    // 운동 항목(아침 줄넘기 · 근력 · 복근 · 유산소)을 하나라도 안 했으면 '미실시'
+    // (식단 관리 · 취침 전 몸무게 체크는 운동 여부에 포함하지 않음)
+    // =====================================================
+    const WORKOUT_CATS = ['morning', 'weight', 'abs', 'cardio'];
+    function countWorkoutItems(list) {
+      const ex = (list || []).filter(i => WORKOUT_CATS.includes(i.cat));
+      return { total: ex.length, done: ex.filter(i => i.done).length };
+    }
+    function getDayWorkoutStatus(iso) {
+      const dayMap = ['일', '월', '화', '수', '목', '금', '토'];
+      const dName = dayMap[new Date(iso + 'T00:00:00').getDay()];
+      const todayIso = formatIsoDate(new Date());
+      const thisMondayIso = formatIsoDate(getMondayOfCurrentWeek(new Date()));
+      const log = workoutHistory[iso];
+      let total = 0, done = 0;
+      if (iso >= thisMondayIso && iso <= todayIso) {
+        // 이번 주: 지금 체크 상태가 그날 기록 (매주 월요일 초기화)
+        const c = countWorkoutItems(workoutData[dName]);
+        total = c.total; done = c.done;
+      } else if (log) {
+        if (log.exTotal !== undefined) {
+          total = log.exTotal; done = log.exDone || 0;
+        } else {
+          // 예전 기록: 저장된 운동 목록 + 그 요일 루틴으로 계산
+          done = (log.exercises || []).filter(e => WORKOUT_CATS.includes(e.cat)).length;
+          total = countWorkoutItems(workoutData[log.day || dName]).total;
+          if (done > total) total = done;
+        }
+      }
+      return { total, done, complete: total > 0 && done >= total };
+    }
+
     function renderWeeklyStampAndKpis() {
       const today = new Date();
       const todayIso = formatIsoDate(today);
@@ -5773,13 +5811,14 @@
         let statusLabel = '';
         let subInfo = '';
 
-        if (log && log.doneCount > 0) {
+        const st = getDayWorkoutStatus(iso);
+        if (log) weeklyVolumeSum += (log.totalVolume || 0);
+        if (!isFuture && st.complete) {
           doneDaysThisWeek++;
-          weeklyVolumeSum += (log.totalVolume || 0);
           cardStyle = 'bg-emerald-500/15 border-emerald-500/60 text-white';
           statusIcon = '🟢';
-          statusLabel = `${log.rate}% 완료`;
-          subInfo = log.bodyWeightNum ? `🌙${log.bodyWeightNum}kg` : '완료';
+          statusLabel = '운동 완료';
+          subInfo = (log && log.bodyWeightNum) ? `🌙${log.bodyWeightNum}kg` : `${st.done}/${st.total}`;
         } else if (isFuture) {
           cardStyle = 'bg-[#14171f] border-gray-800 text-gray-500';
           statusIcon = '⚪';
@@ -5791,8 +5830,8 @@
             ? 'bg-amber-500/10 border-amber-500/50 text-amber-300'
             : 'bg-rose-500/10 border-rose-500/40 text-rose-300';
           statusIcon = isToday ? '⏳' : '🔴';
-          statusLabel = isToday ? '오늘 미저장' : '미실시';
-          subInfo = '-';
+          statusLabel = isToday ? '오늘 미완료' : '미실시';
+          subInfo = st.done > 0 ? `운동 ${st.done}/${st.total}` : '-';
         }
 
         const cell = document.createElement('div');
@@ -5824,7 +5863,8 @@
         const dName = dayMap[d.getDay()];
         const mmdd = `${d.getMonth() + 1}/${d.getDate()}`;
 
-        const hasDone = log && log.doneCount > 0;
+        const st14 = getDayWorkoutStatus(iso);
+        const hasDone = st14.complete;
         const badge = document.createElement('div');
         badge.className = `p-1.5 rounded-lg border text-center text-[10px] cursor-pointer transition ${
           hasDone
@@ -5839,13 +5879,14 @@
         badge.innerHTML = `
           <div>${mmdd}(${dName})</div>
           <div class="font-extrabold mt-0.5 ${hasDone ? 'text-[#00e676]' : 'text-rose-400'}">
-            ${hasDone ? `✔ ${log.bodyWeightNum ? log.bodyWeightNum + 'kg' : log.rate + '%'}` : '✕ 미실시'}
+            ${hasDone ? `✔ ${(log && log.bodyWeightNum) ? log.bodyWeightNum + 'kg' : '완료'}` : '✕ 미실시'}
           </div>
+          ${(!hasDone && st14.done > 0) ? `<div class="text-[9px] text-gray-500 mt-0.5">운동 ${st14.done}/${st14.total}</div>` : ''}
         `;
         recent14Grid.appendChild(badge);
       }
 
-      const totalLoggedDays = Object.values(workoutHistory).filter(h => h && h.doneCount > 0).length;
+      const totalLoggedDays = Object.keys(workoutHistory).filter(k => getDayWorkoutStatus(k).complete).length;
       const curW = Number(weightConfig.currentWeight || 80.0);
       const startW = Number(weightConfig.startWeight || 80.0);
       const diffW = Number((curW - startW).toFixed(1));
