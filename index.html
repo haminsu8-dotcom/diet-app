@@ -152,6 +152,15 @@
       input, select, textarea { font-size: 16px !important; }
     }
 
+    /* 상단 탭 */
+    .nav-tab {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      padding: 8px 2px; border-radius: 12px; font-size: 11px; font-weight: 700; line-height: 1.15;
+      color: #9ca3af; transition: background 0.15s, color 0.15s; word-break: keep-all; text-align: center;
+    }
+    .nav-tab:hover { color: #fff; }
+    .nav-tab.active { color: #000; font-weight: 900; box-shadow: 0 2px 8px rgba(0,0,0,0.35); }
+
     /* 실제 운동 사진 + 근육 지도 */
     .exph {
       position: relative;
@@ -289,184 +298,28 @@
     </header>
 
     <!-- Main Top Navigation Tabs (View Switcher) -->
-    <div class="grid grid-cols-2 gap-2 p-1.5 bg-[#181c24] border border-[#2a303c] rounded-2xl mb-4 shadow-md">
-      <button id="nav-tab-workout" onclick="switchMainView('workout')" class="py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-[#00e676] text-black shadow">
-        <span>🏋️</span> 오늘의 운동 & 체크리스트
+    <div class="grid grid-cols-4 gap-1.5 p-1.5 bg-[#181c24] border border-[#2a303c] rounded-2xl mb-4 shadow-md sticky top-1 z-30">
+      <button id="nav-tab-workout" onclick="switchMainView('workout')" class="nav-tab">
+        <span class="text-base leading-none">🏋️</span><span>오늘의 운동</span>
       </button>
-      <button id="nav-tab-analytics" onclick="switchMainView('analytics')" class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 text-gray-400 hover:text-white">
-        <span>📊</span> 주간 지표 & 증량 비교
-        <span id="log-count-badge" class="px-1.5 py-0.2 rounded-full bg-sky-500/20 text-[#29b6f6] text-[10px] font-extrabold">0</span>
+      <button id="nav-tab-checklist" onclick="switchMainView('checklist')" class="nav-tab">
+        <span class="text-base leading-none">✅</span><span>체크리스트</span>
+      </button>
+      <button id="nav-tab-weight" onclick="switchMainView('weight')" class="nav-tab">
+        <span class="text-base leading-none">⚖️</span><span>몸무게</span>
+      </button>
+      <button id="nav-tab-analytics" onclick="switchMainView('analytics')" class="nav-tab relative">
+        <span class="text-base leading-none">📊</span><span>지표</span>
+        <span id="log-count-badge" class="absolute top-0.5 right-1 px-1.5 rounded-full bg-sky-500/20 text-[#29b6f6] text-[9px] font-extrabold">0</span>
       </button>
     </div>
 
     <!-- ==========================================
-         VIEW 1: 오늘의 운동 & 체크리스트 매니저
+         VIEW 1: 오늘의 운동
          ========================================== -->
     <div id="view-workout">
 
-      <!-- ============================================================
-           ★ 1. [최상단 하이라이트] 내일 다이어트 첫날 (Day 1) 실행 체크리스트 위젯
-           ============================================================ -->
-      <div id="day1-checklist-widget" class="bg-gradient-to-br from-[#142029] via-[#181c24] to-[#141c24] border-2 border-[#00e676] rounded-2xl p-4 mb-4 checklist-highlight-glow">
-        <!-- Widget Header -->
-        <div class="flex items-start justify-between gap-2 pb-3 mb-3 border-b border-gray-800">
-          <div>
-            <div class="flex flex-wrap items-center gap-1.5 mb-1">
-              <span class="px-2 py-0.5 rounded-md bg-[#00e676] text-black font-black text-[10px] tracking-wide">✨ NEW 추가됨</span>
-              <span class="px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-500/40 text-[#29b6f6] font-extrabold text-[10px]">본 루틴 양방향 연동</span>
-            </div>
-            <h2 class="text-base sm:text-lg font-black text-white flex items-center gap-1.5">
-              <span>✅</span> 내일 다이어트 첫날 (Day 1) 실행 체크리스트
-            </h2>
-            <p class="text-[11px] text-gray-300 mt-0.5">
-              체크리스트를 완료하면 아래 요일별 상세 운동 루틴과 달성률이 실시간으로 함께 체크됩니다.
-            </p>
-          </div>
-          <div class="text-right shrink-0">
-            <span id="day1-progress-badge" class="inline-block px-2.5 py-1 rounded-full bg-[#00e676]/20 border border-[#00e676]/50 text-[#00e676] font-black text-xs">
-              0 / 7 완료
-            </span>
-          </div>
-        </div>
 
-        <!-- Checklist Progress Bar -->
-        <div class="mb-3">
-          <div class="w-full h-2.5 bg-gray-800 rounded-full overflow-hidden">
-            <div id="day1-progress-bar" class="h-full bg-gradient-to-r from-[#00e676] via-[#29b6f6] to-[#ffd54f] w-0 transition-all duration-300"></div>
-          </div>
-        </div>
-
-        <!-- Category Filter Tabs -->
-        <div class="flex flex-wrap gap-1.5 mb-3" id="day1-cat-tabs">
-          <button onclick="setDay1ChecklistFilter('ALL')" data-cat="ALL" class="day1-tab-btn px-3 py-1.5 rounded-xl font-extrabold text-xs transition bg-[#00e676] text-black shadow">
-            전체 (7)
-          </button>
-          <button onclick="setDay1ChecklistFilter('아침 루틴')" data-cat="아침 루틴" class="day1-tab-btn px-3 py-1.5 rounded-xl font-bold text-xs transition bg-[#212631] text-gray-300 hover:text-white border border-gray-700">
-            ☀️ 아침 루틴
-          </button>
-          <button onclick="setDay1ChecklistFilter('식단 관리')" data-cat="식단 관리" class="day1-tab-btn px-3 py-1.5 rounded-xl font-bold text-xs transition bg-[#212631] text-gray-300 hover:text-white border border-gray-700">
-            🥗 식단 관리
-          </button>
-          <button onclick="setDay1ChecklistFilter('저녁 웨이트 & 유산소')" data-cat="저녁 웨이트 & 유산소" class="day1-tab-btn px-3 py-1.5 rounded-xl font-bold text-xs transition bg-[#212631] text-gray-300 hover:text-white border border-gray-700">
-            🏋️ 저녁 웨이트 & 유산소
-          </button>
-        </div>
-
-        <!-- Checklist Items Container -->
-        <div id="day1-checklist-items" class="space-y-2 mb-3">
-          <!-- Populated dynamically by JS -->
-        </div>
-
-        <!-- Add Custom Checklist Item Row -->
-        <div class="pt-2.5 border-t border-gray-800/90 flex flex-col sm:flex-row gap-2">
-          <select id="day1-new-cat" class="p-2 rounded-xl bg-[#12151c] border border-gray-700 text-xs text-gray-200 font-bold focus:outline-none focus:border-[#00e676]">
-            <option value="아침 루틴">☀️ 아침 루틴</option>
-            <option value="식단 관리">🥗 식단 관리</option>
-            <option value="저녁 웨이트 & 유산소" selected>🏋️ 저녁 웨이트 & 유산소</option>
-          </select>
-          <input type="text" id="day1-new-label" placeholder="나만의 일일 체크 항목 추가 (예: 손목 보호대 가방에 챙기기)" class="flex-1 p-2 rounded-xl bg-[#12151c] border border-gray-700 text-xs text-white focus:outline-none focus:border-[#00e676]">
-          <button onclick="addCustomDay1ChecklistItem()" class="px-3.5 py-2 rounded-xl bg-[#29b6f6] hover:bg-sky-400 text-black font-extrabold text-xs shrink-0 transition">
-            + 항목 추가
-          </button>
-        </div>
-      </div>
-
-      <!-- ============================================================
-           ★ 2. [상단 고정 카드] 매일 저녁 잠들기 전 오늘의 몸무게 체크
-           ============================================================ -->
-      <div id="bedtime-weight-card" class="bg-gradient-to-br from-[#211d13] via-[#181c24] to-[#141822] border-2 border-[#ffd54f] rounded-2xl p-4 mb-4 new-feature-glow">
-        <div class="flex items-start justify-between gap-2 pb-3 mb-3 border-b border-amber-400/25">
-          <label class="flex items-start gap-3 cursor-pointer select-none flex-1">
-            <input type="checkbox" id="top-bedtime-checkbox" class="gold-checkbox mt-0.5" onchange="toggleBedtimeWeightChecklist(this.checked)">
-            <div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-md bg-[#ffd54f] text-black font-black text-[10px] tracking-wide">✨ NEW 필수 루틴</span>
-                <span class="text-sm sm:text-base font-black text-[#ffd54f]">🌙 매일 저녁 잠들기 전 오늘의 몸무게 체크</span>
-              </div>
-              <p class="text-xs text-gray-300 mt-1">
-                잠들기 전 측정한 오늘의 체중을 조절하고 아래 기록 완료 버튼을 눌러주세요!
-              </p>
-            </div>
-          </label>
-          <span id="bedtime-done-pill" class="px-2.5 py-1 rounded-full bg-gray-800 text-gray-400 font-extrabold text-[11px] shrink-0">
-            미체크
-          </span>
-        </div>
-
-        <!-- Weight Control & Comparison Box -->
-        <div class="bg-[#11141b]/90 border border-gray-800 rounded-xl p-3 mb-3">
-          <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
-            <span class="text-xs font-extrabold text-gray-300">⚖️ 오늘 밤 측정 몸무게 (kg)</span>
-            <div id="bedtime-diff-badges" class="flex flex-wrap gap-1.5">
-              <!-- Populated dynamically -->
-            </div>
-          </div>
-
-          <!-- Quick Step Adjuster Buttons + Direct Number Input -->
-          <div class="flex items-center justify-between gap-1.5 my-2">
-            <button type="button" onclick="adjustBedtimeWeight(-0.5)" class="px-2.5 py-2.5 rounded-xl bg-[#212631] hover:bg-gray-700 border border-gray-700 text-amber-300 font-extrabold text-xs sm:text-sm active:scale-95 transition">
-              -0.5
-            </button>
-            <button type="button" onclick="adjustBedtimeWeight(-0.1)" class="px-2.5 py-2.5 rounded-xl bg-[#212631] hover:bg-gray-700 border border-gray-700 text-amber-300 font-extrabold text-xs sm:text-sm active:scale-95 transition">
-              -0.1
-            </button>
-
-            <div class="flex-1 flex items-center justify-center bg-[#181c24] border-2 border-[#ffd54f]/70 rounded-xl py-1.5 px-2">
-              <input type="number" step="0.1" id="bedtime-weight-input" value="80.0" oninput="onBedtimeWeightDirectInput(this.value, false)" onchange="onBedtimeWeightDirectInput(this.value, true)" class="w-24 bg-transparent text-center font-black text-2xl sm:text-3xl text-white focus:outline-none">
-              <span class="text-sm font-extrabold text-[#ffd54f] ml-0.5">kg</span>
-            </div>
-
-            <button type="button" onclick="adjustBedtimeWeight(0.1)" class="px-2.5 py-2.5 rounded-xl bg-[#212631] hover:bg-gray-700 border border-gray-700 text-sky-300 font-extrabold text-xs sm:text-sm active:scale-95 transition">
-              +0.1
-            </button>
-            <button type="button" onclick="adjustBedtimeWeight(0.5)" class="px-2.5 py-2.5 rounded-xl bg-[#212631] hover:bg-gray-700 border border-gray-700 text-sky-300 font-extrabold text-xs sm:text-sm active:scale-95 transition">
-              +0.5
-            </button>
-          </div>
-
-          <!-- Start Weight & Target Weight Mini Settings + Progress Bar -->
-          <div class="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-gray-800/80 text-xs">
-            <div class="flex items-center justify-between bg-[#181c24] px-2.5 py-1.5 rounded-lg border border-gray-800">
-              <span class="text-gray-400">시작 체중:</span>
-              <div class="flex items-center">
-                <input type="number" step="0.1" id="start-weight-input" value="80.0" oninput="updateWeightGoalSettings(false)" onchange="updateWeightGoalSettings(true)" class="w-14 bg-transparent text-right font-extrabold text-gray-200 focus:outline-none">
-                <span class="text-gray-400 ml-0.5">kg</span>
-              </div>
-            </div>
-            <div class="flex items-center justify-between bg-[#181c24] px-2.5 py-1.5 rounded-lg border border-gray-800">
-              <span class="text-gray-400">목표 체중:</span>
-              <div class="flex items-center">
-                <input type="number" step="0.1" id="target-weight-input" value="72.0" oninput="updateWeightGoalSettings(false)" onchange="updateWeightGoalSettings(true)" class="w-14 bg-transparent text-right font-extrabold text-[#00e676] focus:outline-none">
-                <span class="text-[#00e676] ml-0.5">kg</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Goal Achievement Bar -->
-          <div class="mt-2.5">
-            <div class="flex justify-between text-[11px] font-bold mb-1">
-              <span class="text-gray-400">🎯 목표 감량 달성률</span>
-              <span id="weight-goal-progress-text" class="text-[#00e676]">목표까지 8.0kg 남음 (0%)</span>
-            </div>
-            <div class="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
-              <div id="weight-goal-progress-bar" class="h-full bg-gradient-to-r from-[#ffd54f] to-[#00e676] w-0 transition-all duration-300"></div>
-            </div>
-          </div>
-        </div>
-
-        <button onclick="recordBedtimeWeightAndCheck()" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#ffd54f] to-[#00e676] hover:opacity-95 text-black font-black text-sm shadow-lg active:scale-[0.99] transition flex items-center justify-center gap-2">
-          <span>⚖️ 오늘 취침 전 몸무게 기록 & 체크 완료</span>
-        </button>
-
-        <!-- Recent Recorded Weights Strip Inside Card -->
-        <div class="mt-3 pt-2.5 border-t border-amber-400/20">
-          <div class="flex justify-between items-center mb-1.5">
-            <span class="text-[11px] font-bold text-gray-400">📉 최근 기록된 취침 전 몸무게 추이</span>
-            <button onclick="switchMainView('analytics')" class="text-[11px] font-bold text-[#29b6f6] hover:underline">전체 그래프 보기 →</button>
-          </div>
-          <div id="recent-weight-mini-strip" class="flex gap-1.5 overflow-x-auto pb-1"></div>
-        </div>
-      </div>
 
       <!-- Active Date & Total Volume Summary Bar -->
       <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 mb-4 shadow-lg">
@@ -677,7 +530,190 @@
     </div><!-- /END VIEW 1 -->
 
     <!-- ==========================================
-         VIEW 2: 주간 운동 지표 & 체중/중량 성장 비교 대시보드
+         VIEW 2: 체크리스트
+         ========================================== -->
+    <div id="view-checklist" class="hidden pb-10">
+      <div id="day1-checklist-widget" class="bg-gradient-to-br from-[#142029] via-[#181c24] to-[#141c24] border-2 border-[#00e676] rounded-2xl p-4 mb-4">
+        <!-- Widget Header -->
+        <div class="flex items-start justify-between gap-2 pb-3 mb-3 border-b border-gray-800">
+          <div>
+            <h2 class="text-base sm:text-lg font-black text-white flex items-center gap-1.5">
+              <span>✅</span> 오늘의 체크리스트
+            </h2>
+            <p class="text-[11px] text-gray-300 mt-0.5">
+              물 마시기 · 식단 같은 하루 습관을 체크해요. 운동 항목은 [오늘의 운동] 탭과 함께 체크돼요.
+            </p>
+          </div>
+          <div class="text-right shrink-0">
+            <span id="day1-progress-badge" class="inline-block px-2.5 py-1 rounded-full bg-[#00e676]/20 border border-[#00e676]/50 text-[#00e676] font-black text-xs">
+              0 / 7 완료
+            </span>
+          </div>
+        </div>
+
+        <!-- Checklist Progress Bar -->
+        <div class="mb-3">
+          <div class="w-full h-2.5 bg-gray-800 rounded-full overflow-hidden">
+            <div id="day1-progress-bar" class="h-full bg-gradient-to-r from-[#00e676] via-[#29b6f6] to-[#ffd54f] w-0 transition-all duration-300"></div>
+          </div>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div class="flex flex-wrap gap-1.5 mb-3" id="day1-cat-tabs">
+          <button onclick="setDay1ChecklistFilter('ALL')" data-cat="ALL" class="day1-tab-btn px-3 py-1.5 rounded-xl font-extrabold text-xs transition bg-[#00e676] text-black shadow">
+            전체 (7)
+          </button>
+          <button onclick="setDay1ChecklistFilter('아침 루틴')" data-cat="아침 루틴" class="day1-tab-btn px-3 py-1.5 rounded-xl font-bold text-xs transition bg-[#212631] text-gray-300 hover:text-white border border-gray-700">
+            ☀️ 아침 루틴
+          </button>
+          <button onclick="setDay1ChecklistFilter('식단 관리')" data-cat="식단 관리" class="day1-tab-btn px-3 py-1.5 rounded-xl font-bold text-xs transition bg-[#212631] text-gray-300 hover:text-white border border-gray-700">
+            🥗 식단 관리
+          </button>
+          <button onclick="setDay1ChecklistFilter('저녁 웨이트 & 유산소')" data-cat="저녁 웨이트 & 유산소" class="day1-tab-btn px-3 py-1.5 rounded-xl font-bold text-xs transition bg-[#212631] text-gray-300 hover:text-white border border-gray-700">
+            🏋️ 저녁 웨이트 & 유산소
+          </button>
+        </div>
+
+        <!-- Checklist Items Container -->
+        <div id="day1-checklist-items" class="space-y-2 mb-3">
+          <!-- Populated dynamically by JS -->
+        </div>
+
+        <!-- Add Custom Checklist Item Row -->
+        <div class="pt-2.5 border-t border-gray-800/90 flex flex-col sm:flex-row gap-2">
+          <select id="day1-new-cat" class="p-2 rounded-xl bg-[#12151c] border border-gray-700 text-xs text-gray-200 font-bold focus:outline-none focus:border-[#00e676]">
+            <option value="아침 루틴">☀️ 아침 루틴</option>
+            <option value="식단 관리">🥗 식단 관리</option>
+            <option value="저녁 웨이트 & 유산소" selected>🏋️ 저녁 웨이트 & 유산소</option>
+          </select>
+          <input type="text" id="day1-new-label" placeholder="나만의 일일 체크 항목 추가 (예: 손목 보호대 가방에 챙기기)" class="flex-1 p-2 rounded-xl bg-[#12151c] border border-gray-700 text-xs text-white focus:outline-none focus:border-[#00e676]">
+          <button onclick="addCustomDay1ChecklistItem()" class="px-3.5 py-2 rounded-xl bg-[#29b6f6] hover:bg-sky-400 text-black font-extrabold text-xs shrink-0 transition">
+            + 항목 추가
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         VIEW 3: 몸무게 측정 & 변화
+         ========================================== -->
+    <div id="view-weight" class="hidden space-y-4 pb-10">
+      <div id="bedtime-weight-card" class="bg-gradient-to-br from-[#211d13] via-[#181c24] to-[#141822] border-2 border-[#ffd54f] rounded-2xl p-4 mb-4 new-feature-glow">
+        <div class="flex items-start justify-between gap-2 pb-3 mb-3 border-b border-amber-400/25">
+          <label class="flex items-start gap-3 cursor-pointer select-none flex-1">
+            <input type="checkbox" id="top-bedtime-checkbox" class="gold-checkbox mt-0.5" onchange="toggleBedtimeWeightChecklist(this.checked)">
+            <div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-sm sm:text-base font-black text-[#ffd54f]">🌙 매일 저녁 잠들기 전 오늘의 몸무게 체크</span>
+              </div>
+              <p class="text-xs text-gray-300 mt-1">
+                잠들기 전 측정한 오늘의 체중을 조절하고 아래 기록 완료 버튼을 눌러주세요!
+              </p>
+            </div>
+          </label>
+          <span id="bedtime-done-pill" class="px-2.5 py-1 rounded-full bg-gray-800 text-gray-400 font-extrabold text-[11px] shrink-0">
+            미체크
+          </span>
+        </div>
+
+        <!-- Weight Control & Comparison Box -->
+        <div class="bg-[#11141b]/90 border border-gray-800 rounded-xl p-3 mb-3">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+            <span class="text-xs font-extrabold text-gray-300">⚖️ 오늘 밤 측정 몸무게 (kg)</span>
+            <div id="bedtime-diff-badges" class="flex flex-wrap gap-1.5">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Quick Step Adjuster Buttons + Direct Number Input -->
+          <div class="flex items-center justify-between gap-1.5 my-2">
+            <button type="button" onclick="adjustBedtimeWeight(-0.5)" class="shrink-0 px-2 py-2.5 rounded-xl bg-[#212631] hover:bg-gray-700 border border-gray-700 text-amber-300 font-extrabold text-xs sm:text-sm active:scale-95 transition">
+              -0.5
+            </button>
+            <button type="button" onclick="adjustBedtimeWeight(-0.1)" class="shrink-0 px-2 py-2.5 rounded-xl bg-[#212631] hover:bg-gray-700 border border-gray-700 text-amber-300 font-extrabold text-xs sm:text-sm active:scale-95 transition">
+              -0.1
+            </button>
+
+            <div class="flex-1 min-w-0 flex items-center justify-center bg-[#181c24] border-2 border-[#ffd54f]/70 rounded-xl py-1.5 px-1.5">
+              <input type="number" step="0.1" id="bedtime-weight-input" value="80.0" oninput="onBedtimeWeightDirectInput(this.value, false)" onchange="onBedtimeWeightDirectInput(this.value, true)" class="w-full min-w-0 bg-transparent text-center font-black text-2xl sm:text-3xl text-white focus:outline-none">
+              <span class="text-sm font-extrabold text-[#ffd54f] ml-0.5">kg</span>
+            </div>
+
+            <button type="button" onclick="adjustBedtimeWeight(0.1)" class="shrink-0 px-2 py-2.5 rounded-xl bg-[#212631] hover:bg-gray-700 border border-gray-700 text-sky-300 font-extrabold text-xs sm:text-sm active:scale-95 transition">
+              +0.1
+            </button>
+            <button type="button" onclick="adjustBedtimeWeight(0.5)" class="shrink-0 px-2 py-2.5 rounded-xl bg-[#212631] hover:bg-gray-700 border border-gray-700 text-sky-300 font-extrabold text-xs sm:text-sm active:scale-95 transition">
+              +0.5
+            </button>
+          </div>
+
+          <!-- Start Weight & Target Weight Mini Settings + Progress Bar -->
+          <div class="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-gray-800/80 text-xs">
+            <div class="flex items-center justify-between bg-[#181c24] px-2.5 py-1.5 rounded-lg border border-gray-800">
+              <span class="text-gray-400">시작 체중:</span>
+              <div class="flex items-center">
+                <input type="number" step="0.1" id="start-weight-input" value="80.0" oninput="updateWeightGoalSettings(false)" onchange="updateWeightGoalSettings(true)" class="w-14 bg-transparent text-right font-extrabold text-gray-200 focus:outline-none">
+                <span class="text-gray-400 ml-0.5">kg</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between bg-[#181c24] px-2.5 py-1.5 rounded-lg border border-gray-800">
+              <span class="text-gray-400">목표 체중:</span>
+              <div class="flex items-center">
+                <input type="number" step="0.1" id="target-weight-input" value="72.0" oninput="updateWeightGoalSettings(false)" onchange="updateWeightGoalSettings(true)" class="w-14 bg-transparent text-right font-extrabold text-[#00e676] focus:outline-none">
+                <span class="text-[#00e676] ml-0.5">kg</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Goal Achievement Bar -->
+          <div class="mt-2.5">
+            <div class="flex justify-between text-[11px] font-bold mb-1">
+              <span class="text-gray-400">🎯 목표 감량 달성률</span>
+              <span id="weight-goal-progress-text" class="text-[#00e676]">목표까지 8.0kg 남음 (0%)</span>
+            </div>
+            <div class="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+              <div id="weight-goal-progress-bar" class="h-full bg-gradient-to-r from-[#ffd54f] to-[#00e676] w-0 transition-all duration-300"></div>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="recordBedtimeWeightAndCheck()" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#ffd54f] to-[#00e676] hover:opacity-95 text-black font-black text-sm shadow-lg active:scale-[0.99] transition flex items-center justify-center gap-2">
+          <span>⚖️ 오늘 취침 전 몸무게 기록 & 체크 완료</span>
+        </button>
+
+        <!-- Recent Recorded Weights Strip Inside Card -->
+        <div class="mt-3 pt-2.5 border-t border-amber-400/20">
+          <div class="flex justify-between items-center mb-1.5">
+            <span class="text-[11px] font-bold text-gray-400">📉 최근 기록된 취침 전 몸무게 추이</span>
+            <button onclick="document.getElementById('weight-chart-container').scrollIntoView({behavior:'smooth', block:'center'})" class="text-[11px] font-bold text-[#29b6f6] hover:underline">전체 그래프 보기 ↓</button>
+          </div>
+          <div id="recent-weight-mini-strip" class="flex gap-1.5 overflow-x-auto pb-1"></div>
+        </div>
+      </div>
+      <!-- 몸무게 변화 요약 -->
+      <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 shadow-lg">
+        <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5 mb-3"><span>📉</span> 몸무게 변화 요약</h3>
+        <div id="weight-change-summary" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <div class="bg-[#181c24] border-2 border-[#ffd54f]/60 rounded-2xl p-4 shadow-lg">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-3 pb-2 border-b border-gray-800">
+          <div>
+            <h3 class="text-sm font-extrabold text-[#ffd54f] flex items-center gap-1.5">
+              <span>🌙</span> 몸무게 변화 그래프
+            </h3>
+            <p class="text-[11px] text-gray-400 mt-0.5">취침 전 기록한 몸무게가 시작 체중 및 직전 측정일 대비 어떻게 변했는지 보여줍니다.</p>
+          </div>
+          <span id="weight-trend-summary-badge" class="px-2.5 py-1 rounded-lg bg-[#ffd54f]/20 text-[#ffd54f] font-extrabold text-xs">
+            시작 대비 0.0kg
+          </span>
+        </div>
+        <div id="weight-chart-container" class="space-y-2"></div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         VIEW 4: 주간 운동 지표 & 체중/중량 성장 비교 대시보드
          ========================================== -->
     <div id="view-analytics" class="hidden space-y-5 pb-10">
       
@@ -749,21 +785,6 @@
         </div>
       </div>
 
-      <!-- 2. Bedtime Body Weight Trend Chart -->
-      <div class="bg-[#181c24] border-2 border-[#ffd54f]/60 rounded-2xl p-4 shadow-lg">
-        <div class="flex flex-wrap justify-between items-center gap-2 mb-3 pb-2 border-b border-gray-800">
-          <div>
-            <h3 class="text-sm font-extrabold text-[#ffd54f] flex items-center gap-1.5">
-              <span>🌙</span> 매일 저녁 잠들기 전 몸무게 변화 추이
-            </h3>
-            <p class="text-[11px] text-gray-400 mt-0.5">취침 전 기록한 몸무게가 시작 체중 및 직전 측정일 대비 어떻게 변했는지 보여줍니다.</p>
-          </div>
-          <span id="weight-trend-summary-badge" class="px-2.5 py-1 rounded-lg bg-[#ffd54f]/20 text-[#ffd54f] font-extrabold text-xs">
-            시작 대비 0.0kg
-          </span>
-        </div>
-        <div id="weight-chart-container" class="space-y-2"></div>
-      </div>
 
       <!-- 3. Weight Progression Comparison -->
       <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 shadow-lg">
@@ -811,7 +832,7 @@
       <button onclick="saveTodayWorkoutAndOpenModal()" class="flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#00e676] via-[#29b6f6] to-[#ffd54f] hover:opacity-95 text-black font-black text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition transform active:scale-[0.99]">
         <span>🎉 오늘의 운동 완료 저장 & 오운완 공유하기</span>
       </button>
-      <button onclick="switchMainView(currentView === 'workout' ? 'analytics' : 'workout')" class="py-3.5 px-3.5 rounded-2xl bg-[#212631] hover:bg-gray-700 border border-gray-700 text-white font-extrabold text-xs sm:text-sm shrink-0 transition flex items-center gap-1">
+      <button onclick="switchMainView(currentView === 'analytics' ? 'workout' : 'analytics')" class="py-3.5 px-3.5 rounded-2xl bg-[#212631] hover:bg-gray-700 border border-gray-700 text-white font-extrabold text-xs sm:text-sm shrink-0 transition flex items-center gap-1">
         <span>📊 지표보기</span>
       </button>
     </div>
@@ -3243,6 +3264,8 @@
     };
 
     let currentDay = '월';
+    // 운동 항목 종류 (식단 · 취침 전 몸무게는 제외)
+    const WORKOUT_CATS = ['morning', 'weight', 'abs', 'cardio'];
     let currentView = 'workout';
     let day1FilterCat = 'ALL';
     let expandedGuideIds = {};
@@ -3693,7 +3716,7 @@
       const allDone = day1ChecklistData.every(d => d.checked);
       if (target.checked && allDone) {
         playAlarmSound();
-        showToast('🎉 내일 다이어트 첫날 (Day 1) 실행 체크리스트를 100% 달성했습니다!');
+        showToast('🎉 오늘의 체크리스트를 100% 달성했습니다!');
       }
     }
 
@@ -3943,6 +3966,45 @@
       saveHistoryData();
     }
 
+    // ★ 몸무게 변화 요약 (몸무게 탭)
+    function renderWeightChangeSummary() {
+      const el = document.getElementById('weight-change-summary');
+      if (!el) return;
+      const activeDate = getActiveDateIso();
+      const curW = Number(weightConfig.currentWeight || 0);
+      const startW = Number(weightConfig.startWeight || curW);
+      const targetW = Number(weightConfig.targetWeight || curW);
+      const entries = Object.keys(workoutHistory).sort()
+        .filter(k => workoutHistory[k] && workoutHistory[k].bodyWeightNum)
+        .map(k => ({ date: k, w: Number(workoutHistory[k].bodyWeightNum) }));
+      const before = entries.filter(e => e.date < activeDate);
+      const prev = before.length ? before[before.length - 1] : null;
+      const weekAgoIso = (() => { const d = new Date(activeDate + 'T00:00:00'); d.setDate(d.getDate() - 7); return formatIsoDate(d); })();
+      const weekBase = entries.filter(e => e.date <= weekAgoIso).pop() || null;
+      const allW = entries.map(e => e.w).concat(curW ? [curW] : []);
+      const minW = allW.length ? Math.min(...allW) : null;
+      const fmt = (v) => (v > 0 ? '+' : '') + v.toFixed(1) + 'kg';
+      const tone = (v) => v < 0 ? 'text-[#00e676]' : (v > 0 ? 'text-rose-400' : 'text-gray-300');
+      const tile = (label, value, sub, cls) => `
+        <div class="bg-[#141820] border border-gray-800 rounded-xl p-2.5">
+          <div class="text-[10px] font-bold text-gray-400">${label}</div>
+          <div class="text-base font-black mt-0.5 ${cls || 'text-white'}">${value}</div>
+          <div class="text-[10px] text-gray-500 mt-0.5">${sub}</div>
+        </div>`;
+      const dPrev = prev ? Number((curW - prev.w).toFixed(1)) : null;
+      const dWeek = weekBase ? Number((curW - weekBase.w).toFixed(1)) : null;
+      const dStart = Number((curW - startW).toFixed(1));
+      const toGoal = Number((curW - targetW).toFixed(1));
+      el.innerHTML = [
+        tile('직전 기록 대비', dPrev === null ? '-' : fmt(dPrev), prev ? `${prev.date.slice(5).replace('-', '/')} ${prev.w.toFixed(1)}kg` : '이전 기록 없음', dPrev === null ? '' : tone(dPrev)),
+        tile('1주 전 대비', dWeek === null ? '-' : fmt(dWeek), weekBase ? `${weekBase.date.slice(5).replace('-', '/')} ${weekBase.w.toFixed(1)}kg` : '1주 전 기록 없음', dWeek === null ? '' : tone(dWeek)),
+        tile('시작 대비', fmt(dStart), `시작 ${startW.toFixed(1)}kg`, tone(dStart)),
+        tile('목표까지', toGoal > 0 ? `${toGoal.toFixed(1)}kg` : '달성! 🎉', `목표 ${targetW.toFixed(1)}kg`, toGoal > 0 ? 'text-[#ffd54f]' : 'text-[#00e676]'),
+        tile('최저 몸무게', minW === null ? '-' : `${minW.toFixed(1)}kg`, '지금까지 기록 중', 'text-[#29b6f6]'),
+        tile('기록한 날', `${entries.length}일`, '취침 전 측정 횟수', 'text-white')
+      ].join('');
+    }
+
     function renderBedtimeWeightCard(skipInputOverwrite = false) {
       const activeDate = getActiveDateIso();
       const nightItem = getBedtimeChecklistItem(currentDay);
@@ -4047,6 +4109,8 @@
           }).join('');
         }
       }
+      renderWeightChangeSummary();
+      if (typeof currentView !== "undefined" && currentView === "weight") renderBedtimeWeightTrendChart();
     }
 
     // =====================================================
@@ -4429,28 +4493,33 @@
     }
 
     // 메인 상단 탭 전환
+    const MAIN_VIEWS = {
+      workout:   { tab: 'nav-tab-workout',   view: 'view-workout',   color: '#00e676' },
+      checklist: { tab: 'nav-tab-checklist', view: 'view-checklist', color: '#00e676' },
+      weight:    { tab: 'nav-tab-weight',    view: 'view-weight',    color: '#ffd54f' },
+      analytics: { tab: 'nav-tab-analytics', view: 'view-analytics', color: '#29b6f6' }
+    };
     function switchMainView(viewName) {
+      if (!MAIN_VIEWS[viewName]) viewName = 'workout';
       currentView = viewName;
-      const viewWorkout = document.getElementById('view-workout');
-      const viewAnalytics = document.getElementById('view-analytics');
-      const tabWorkout = document.getElementById('nav-tab-workout');
-      const tabAnalytics = document.getElementById('nav-tab-analytics');
-
+      Object.entries(MAIN_VIEWS).forEach(([name, cfg]) => {
+        const on = name === viewName;
+        document.getElementById(cfg.view).classList.toggle('hidden', !on);
+        const tab = document.getElementById(cfg.tab);
+        tab.classList.toggle('active', on);
+        tab.style.background = on ? cfg.color : '';
+      });
       if (viewName === 'workout') {
-        viewWorkout.classList.remove('hidden');
-        viewAnalytics.classList.add('hidden');
-        tabWorkout.className = 'py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-[#00e676] text-black shadow';
-        tabAnalytics.className = 'py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 text-gray-400 hover:text-white';
-        renderDay1ChecklistWidget();
-        renderBedtimeWeightCard();
         renderRoutine();
+      } else if (viewName === 'checklist') {
+        renderDay1ChecklistWidget();
+      } else if (viewName === 'weight') {
+        renderBedtimeWeightCard();
+        renderBedtimeWeightTrendChart();
       } else {
-        viewWorkout.classList.add('hidden');
-        viewAnalytics.classList.remove('hidden');
-        tabAnalytics.className = 'py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 bg-[#29b6f6] text-black shadow';
-        tabWorkout.className = 'py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 text-gray-400 hover:text-white';
         renderAnalyticsDashboard();
       }
+      window.scrollTo({ top: 0 });
     }
 
     function onDatePickerChange() {
@@ -4543,7 +4612,8 @@
       container.innerHTML = '';
       const list = workoutData[currentDay] || [];
 
-      const categories = ['morning', 'diet', 'weight', 'abs', 'cardio', 'night'];
+      // 식단은 [체크리스트] 탭, 취침 전 몸무게는 [몸무게] 탭에서 관리
+      const categories = ['morning', 'weight', 'abs', 'cardio'];
       categories.forEach(cat => {
         const items = list.filter(item => item.cat === cat);
         if (items.length === 0) return;
@@ -4888,9 +4958,10 @@
         container.appendChild(section);
       });
 
-      // 진행률 및 총 볼륨 업데이트
-      const total = list.length;
-      const doneCount = list.filter(i => i.done).length;
+      // 진행률(운동 항목만) 및 총 볼륨 업데이트
+      const exList = list.filter(i => WORKOUT_CATS.includes(i.cat));
+      const total = exList.length;
+      const doneCount = exList.filter(i => i.done).length;
       const percent = total === 0 ? 0 : Math.round((doneCount / total) * 100);
       document.getElementById('progress-text').innerText = `${percent}% (${doneCount}/${total})`;
       document.getElementById('progress-bar').style.width = `${percent}%`;
@@ -5755,7 +5826,6 @@
     // 운동 항목(아침 줄넘기 · 근력 · 복근 · 유산소)을 하나라도 안 했으면 '미실시'
     // (식단 관리 · 취침 전 몸무게 체크는 운동 여부에 포함하지 않음)
     // =====================================================
-    const WORKOUT_CATS = ['morning', 'weight', 'abs', 'cardio'];
     function countWorkoutItems(list) {
       const ex = (list || []).filter(i => WORKOUT_CATS.includes(i.cat));
       return { total: ex.length, done: ex.filter(i => i.done).length };
