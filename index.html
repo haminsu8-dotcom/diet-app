@@ -154,12 +154,13 @@
 
     /* 상단 탭 */
     .nav-tab {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-      padding: 8px 2px; border-radius: 12px; font-size: 11px; font-weight: 700; line-height: 1.15;
+      display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 6px; border-radius: 9px; font-size: 12.5px; font-weight: 700; line-height: 1.2;
       color: #9ca3af; transition: background 0.15s, color 0.15s; word-break: keep-all; text-align: center;
     }
     .nav-tab:hover { color: #fff; }
-    .nav-tab.active { color: #000; font-weight: 900; box-shadow: 0 2px 8px rgba(0,0,0,0.35); }
+    .nav-tab.active { color: #000; font-weight: 800; }
+    .nav-tab.active #log-count-badge { background: rgba(0,0,0,0.15); color: #000; }
 
     /* 실제 운동 사진 + 근육 지도 */
     .exph {
@@ -298,19 +299,19 @@
     </header>
 
     <!-- Main Top Navigation Tabs (View Switcher) -->
-    <div class="grid grid-cols-4 gap-1.5 p-1.5 bg-[#181c24] border border-[#2a303c] rounded-2xl mb-4 shadow-md sticky top-1 z-30">
+    <div class="grid grid-cols-2 gap-1 p-1 bg-[#181c24] border border-[#2a303c] rounded-xl mb-4 shadow-md sticky top-1 z-30">
       <button id="nav-tab-workout" onclick="switchMainView('workout')" class="nav-tab">
-        <span class="text-base leading-none">🏋️</span><span>오늘의 운동</span>
+        <span class="text-sm leading-none">🏋️</span><span>오늘의 운동</span>
       </button>
       <button id="nav-tab-checklist" onclick="switchMainView('checklist')" class="nav-tab">
-        <span class="text-base leading-none">✅</span><span>체크리스트</span>
+        <span class="text-sm leading-none">✅</span><span>체크리스트</span>
       </button>
       <button id="nav-tab-weight" onclick="switchMainView('weight')" class="nav-tab">
-        <span class="text-base leading-none">⚖️</span><span>몸무게</span>
+        <span class="text-sm leading-none">⚖️</span><span>몸무게</span>
       </button>
       <button id="nav-tab-analytics" onclick="switchMainView('analytics')" class="nav-tab relative">
-        <span class="text-base leading-none">📊</span><span>지표</span>
-        <span id="log-count-badge" class="absolute top-0.5 right-1 px-1.5 rounded-full bg-sky-500/20 text-[#29b6f6] text-[9px] font-extrabold">0</span>
+        <span class="text-sm leading-none">📊</span><span>지표</span>
+        <span id="log-count-badge" class="px-1.5 rounded-full bg-sky-500/20 text-[#29b6f6] text-[10px] font-extrabold">0</span>
       </button>
     </div>
 
