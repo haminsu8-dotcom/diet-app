@@ -318,7 +318,7 @@
     <!-- ==========================================
          VIEW 1: 오늘의 운동
          ========================================== -->
-    <div id="view-workout">
+    <div id="view-workout" class="hidden">
 
 
 
@@ -533,7 +533,7 @@
     <!-- ==========================================
          VIEW 2: 체크리스트
          ========================================== -->
-    <div id="view-checklist" class="hidden pb-10">
+    <div id="view-checklist" class="pb-10">
       <div id="day1-checklist-widget" class="bg-gradient-to-br from-[#142029] via-[#181c24] to-[#141c24] border-2 border-[#00e676] rounded-2xl p-4 mb-4">
         <!-- Widget Header -->
         <div class="flex items-start justify-between gap-2 pb-3 mb-3 border-b border-gray-800">
@@ -3267,7 +3267,7 @@
     let currentDay = '월';
     // 운동 항목 종류 (식단 · 취침 전 몸무게는 제외)
     const WORKOUT_CATS = ['morning', 'weight', 'abs', 'cardio'];
-    let currentView = 'workout';
+    let currentView = 'checklist';
     let day1FilterCat = 'ALL';
     let expandedGuideIds = {};
 
@@ -6596,6 +6596,7 @@
       renderBedtimeWeightCard();
       updateLogCountBadge();
       renderWorkoutTimeCard();
+      switchMainView('checklist'); // 앱을 열면 체크리스트부터
     };
   </script>
   <!-- PWA 설치 안내 모달 -->
