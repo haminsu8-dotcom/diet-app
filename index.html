@@ -442,7 +442,7 @@
                 <option value="morning">☀️ 아침 공복 유산소 (무선줄넘기)</option>
                 <option value="cardio">🏃 저녁 마무리 유산소 (러닝머신)</option>
                 <option value="diet">🥗 오늘의 다이어트 식단 체크</option>
-                <option value="night">🌙 취침 전 루틴 / 몸무게 체크</option>
+                <option value="night">☀️ 기상 후 몸무게 체크</option>
               </select>
             </div>
             <div>
@@ -605,10 +605,10 @@
             <input type="checkbox" id="top-bedtime-checkbox" class="gold-checkbox mt-0.5" onchange="toggleBedtimeWeightChecklist(this.checked)">
             <div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-sm sm:text-base font-black text-[#ffd54f]">🌙 매일 저녁 잠들기 전 오늘의 몸무게 체크</span>
+                <span class="text-sm sm:text-base font-black text-[#ffd54f]">☀️ 매일 아침 기상 후 오늘의 몸무게 체크</span>
               </div>
               <p class="text-xs text-gray-300 mt-1">
-                잠들기 전 측정한 오늘의 체중을 조절하고 아래 기록 완료 버튼을 눌러주세요!
+                아침에 일어나 측정한 오늘의 체중을 조절하고 아래 기록 완료 버튼을 눌러주세요!
               </p>
             </div>
           </label>
@@ -620,7 +620,7 @@
         <!-- Weight Control & Comparison Box -->
         <div class="bg-[#11141b]/90 border border-gray-800 rounded-xl p-3 mb-3">
           <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
-            <span class="text-xs font-extrabold text-gray-300">⚖️ 오늘 밤 측정 몸무게 (kg)</span>
+            <span class="text-xs font-extrabold text-gray-300">⚖️ 오늘 아침 측정 몸무게 (kg)</span>
             <div id="bedtime-diff-badges" class="flex flex-wrap gap-1.5">
               <!-- Populated dynamically -->
             </div>
@@ -679,13 +679,13 @@
         </div>
 
         <button onclick="recordBedtimeWeightAndCheck()" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#ffd54f] to-[#00e676] hover:opacity-95 text-black font-black text-sm shadow-lg active:scale-[0.99] transition flex items-center justify-center gap-2">
-          <span>⚖️ 오늘 취침 전 몸무게 기록 & 체크 완료</span>
+          <span>⚖️ 오늘 기상 후 몸무게 기록 & 체크 완료</span>
         </button>
 
         <!-- Recent Recorded Weights Strip Inside Card -->
         <div class="mt-3 pt-2.5 border-t border-amber-400/20">
           <div class="flex justify-between items-center mb-1.5">
-            <span class="text-[11px] font-bold text-gray-400">📉 최근 기록된 취침 전 몸무게 추이</span>
+            <span class="text-[11px] font-bold text-gray-400">📉 최근 기록된 기상 후 몸무게 추이</span>
             <button onclick="document.getElementById('weight-chart-container').scrollIntoView({behavior:'smooth', block:'center'})" class="text-[11px] font-bold text-[#29b6f6] hover:underline">전체 그래프 보기 ↓</button>
           </div>
           <div id="recent-weight-mini-strip" class="flex gap-1.5 overflow-x-auto pb-1"></div>
@@ -701,9 +701,9 @@
         <div class="flex flex-wrap justify-between items-center gap-2 mb-3 pb-2 border-b border-gray-800">
           <div>
             <h3 class="text-sm font-extrabold text-[#ffd54f] flex items-center gap-1.5">
-              <span>🌙</span> 몸무게 변화 그래프
+              <span>☀️</span> 몸무게 변화 그래프
             </h3>
-            <p class="text-[11px] text-gray-400 mt-0.5">취침 전 기록한 몸무게가 시작 체중 및 직전 측정일 대비 어떻게 변했는지 보여줍니다.</p>
+            <p class="text-[11px] text-gray-400 mt-0.5">기상 후 기록한 몸무게가 시작 체중 및 직전 측정일 대비 어떻게 변했는지 보여줍니다.</p>
           </div>
           <span id="weight-trend-summary-badge" class="px-2.5 py-1 rounded-lg bg-[#ffd54f]/20 text-[#ffd54f] font-extrabold text-xs">
             시작 대비 0.0kg
@@ -724,7 +724,7 @@
           <div>
             <span class="text-[11px] font-extrabold text-[#00e676] uppercase tracking-wider">Weekly & Weight Analytics</span>
             <h2 class="text-base sm:text-lg font-black text-white mt-0.5">주간 운동 출석 & 체중·중량 성장 리포트</h2>
-            <p class="text-xs text-gray-400 mt-0.5">운동을 한 날 vs 안 한 날 출석 현황과 취침 전 체중 변화·근력 증량 추이를 비교합니다.</p>
+            <p class="text-xs text-gray-400 mt-0.5">운동을 한 날 vs 안 한 날 출석 현황과 기상 후 체중 변화·근력 증량 추이를 비교합니다.</p>
           </div>
           <div class="flex gap-1.5">
             <button onclick="clearAllHistoryData()" class="px-2.5 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-400 font-bold text-xs transition">
@@ -742,7 +742,7 @@
           <span id="kpi-weekly-status" class="text-[11px] text-gray-400">운동 한 날 0 · 안 한 날 0</span>
         </div>
         <div class="bg-[#181c24] border border-[#ffd54f]/40 rounded-2xl p-3.5">
-          <span class="text-[11px] text-[#ffd54f] font-bold">🌙 취침 전 체중 변화</span>
+          <span class="text-[11px] text-[#ffd54f] font-bold">☀️ 기상 후 체중 변화</span>
           <div id="kpi-weight-change" class="text-xl font-black text-[#ffd54f] mt-1">0.0 kg</div>
           <span id="kpi-weight-sub" class="text-[11px] text-gray-400">시작 80.0kg → 현재 80.0kg</span>
         </div>
@@ -816,7 +816,7 @@
       <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 shadow-lg">
         <div class="flex justify-between items-center mb-3 pb-2 border-b border-gray-800">
           <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
-            <span>📝</span> 일자별 운동 완료 & 취침 전 몸무게 히스토리
+            <span>📝</span> 일자별 운동 완료 & 기상 후 몸무게 히스토리
           </h3>
           <span id="history-total-count" class="text-xs font-bold text-gray-400">총 0건</span>
         </div>
@@ -920,7 +920,7 @@
             <option value="jump_rope">縄 아침 무선줄넘기 유산소</option>
             <option value="treadmill">🏃 러닝머신 인터벌 / 경사도 워킹 / 사이클</option>
             <option value="diet_guide">🥗 다이어트 식단 가이드</option>
-            <option value="bedtime_weight">🌙 취침 전 몸무게 체크</option>
+            <option value="bedtime_weight">☀️ 기상 후 몸무게 체크</option>
           </select>
         </div>
         <div>
@@ -1016,7 +1016,7 @@
 
       <div class="grid grid-cols-3 gap-2 mb-4 bg-[#11141b] p-3 rounded-2xl border border-[#2a303c]">
         <div class="col-span-1">
-          <label class="text-[11px] text-[#ffd54f] font-bold block mb-1">🌙 취침 전 체중(kg)</label>
+          <label class="text-[11px] text-[#ffd54f] font-bold block mb-1">☀️ 기상 후 체중(kg)</label>
           <input type="number" step="0.1" id="share-weight" oninput="onShareMetaInput()" placeholder="80.0" class="w-full p-2 rounded-lg bg-[#212631] border border-amber-400/50 text-white font-extrabold text-xs focus:outline-none focus:border-[#ffd54f]">
         </div>
         <div class="col-span-2">
@@ -1030,7 +1030,7 @@
         <div class="flex justify-between items-start border-b border-gray-800 pb-3 mb-3">
           <div>
             <span class="inline-block px-2 py-0.5 rounded bg-[#00e676]/20 text-[#00e676] font-extrabold text-[10px] mb-1">
-              #오운완 #Day1체크리스트 #취침전체중
+              #오운완 #Day1체크리스트 #기상후체중
             </span>
             <h3 id="card-title" class="text-base font-black text-white">월요일 루틴 완료 리포트</h3>
             <p id="card-date" class="text-xs text-gray-400">2026. 11. 08</p>
@@ -1044,7 +1044,7 @@
 
         <div id="card-meta-box" class="mb-3 p-2.5 rounded-xl bg-black/30 border border-gray-800/80 text-xs text-gray-200 flex flex-col gap-1">
           <div id="card-day1-row" class="font-extrabold text-[#00e676]">✅ 데일리 핵심 체크리스트: <span>7/7 달성</span></div>
-          <div id="card-weight-row" class="font-extrabold text-[#ffd54f]">🌙 취침 전 몸무게: <span>80.0kg</span></div>
+          <div id="card-weight-row" class="font-extrabold text-[#ffd54f]">☀️ 기상 후 몸무게: <span>80.0kg</span></div>
           <div id="card-memo-row" class="italic text-gray-300">💬 "오늘도 나와의 약속 지키기 성공! 🔥"</div>
         </div>
 
@@ -1529,13 +1529,13 @@
       },
       bedtime_weight: {
         target: '일일 체중 피드백 · 수분 및 부종 체크',
-        summary: '매일 밤 같은 시간대(잠들기 전) 몸무게를 측정해 하루의 식단과 운동 밸런스를 점검합니다.',
+        summary: '매일 아침 같은 시간대(기상 직후) 몸무게를 측정해 전날의 식단과 운동 밸런스를 점검합니다.',
         steps: [
-          '잠들기 전 화장실을 다녀온 뒤 가벼운 복장으로 체중계에 올라갑니다.',
+          '아침에 일어나 화장실을 다녀온 뒤, 먹거나 마시기 전에 가벼운 복장으로 체중계에 올라갑니다.',
           '상단 황금색 체중 카드에서 오늘의 몸무게(kg)를 맞추고 [기록 & 체크 완료]를 누릅니다.',
           '일희일비하지 않고 주간 평균 체중이 우하향하는지 지표 탭에서 흐름을 확인합니다.'
         ],
-        tip: '🌙 팁: 근력운동 초반에는 근육 내 수분 저장으로 체중이 살짝 유지될 수 있으니 눈바디와 중량 성장을 함께 보세요!',
+        tip: '☀️ 팁: 근력운동 초반에는 근육 내 수분 저장으로 체중이 살짝 유지될 수 있으니 눈바디와 중량 성장을 함께 보세요!',
         svg: `<svg viewBox="0 0 120 90" class="w-full h-full">
           <rect x="30" y="20" width="60" height="54" rx="12" fill="#1f2937" stroke="#ffd54f" stroke-width="3"/>
           <rect x="42" y="28" width="36" height="14" rx="4" fill="#111827"/>
@@ -3180,7 +3180,7 @@
         { id: 7, cat: 'abs', guideKey: 'hanging_leg_raise', name: '[복근 1] 행잉 레그레이즈', detail: '하복부 집중 · 다리 반동 없이 골반을 가슴 쪽으로 말아 올리기', weight: 0, baseWeight: 0, reps: 15, sets: 3, done: false },
         { id: 8, cat: 'abs', guideKey: 'crunch', name: '[복근 2] 기본 크런치', detail: '상복부 집중 · 날개뼈만 바닥에서 떨어지도록 복부 쥐어짜기', weight: 0, baseWeight: 0, reps: 20, sets: 3, done: false },
         { id: 9, cat: 'cardio', guideKey: 'treadmill', name: '러닝머신 인터벌 러닝 (60분)', detail: '5분 워밍업 + [3분 러닝(속도 8~9) + 2분 워킹(속도 5.5)]×10세트 + 5분 쿨다운', done: false },
-        { id: 10, cat: 'night', guideKey: 'bedtime_weight', name: '취침 전 오늘의 몸무게 체크', detail: '잠들기 전 체중 측정 후 상단 카드에서 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
+        { id: 10, cat: 'night', guideKey: 'bedtime_weight', name: '기상 후 오늘의 몸무게 체크', detail: '아침 체중을 재고 상단 카드에서 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
       ],
       '화': [
         { id: 101, cat: 'morning', guideKey: 'jump_rope', name: '아침 공복 무선줄넘기', detail: '15분 (일정한 호흡과 페달링 유지)', done: false },
@@ -3192,7 +3192,7 @@
         { id: 107, cat: 'abs', guideKey: 'hanging_leg_raise', name: '[복근 1] 리버스 크런치', detail: '바닥에 누워 골반을 말아 올리며 아랫배 집중 수축', weight: 0, baseWeight: 0, reps: 15, sets: 3, done: false },
         { id: 108, cat: 'abs', guideKey: 'plank', name: '[복근 2] 엘보우 플랭크 (초)', detail: '1세트당 60초 버티기 · 배꼽을 등 쪽으로 당겨 코어 일직선 유지', weight: 0, baseWeight: 0, reps: 60, sets: 3, done: false },
         { id: 109, cat: 'cardio', guideKey: 'treadmill', name: '러닝머신 경사도 워킹 & 조깅 (60분)', detail: '60분 (인클라인 경사도 4~6% 빠른 걸음 + 가벼운 조깅 병행)', done: false },
-        { id: 110, cat: 'night', guideKey: 'bedtime_weight', name: '취침 전 오늘의 몸무게 체크', detail: '잠들기 전 체중 측정 후 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
+        { id: 110, cat: 'night', guideKey: 'bedtime_weight', name: '기상 후 오늘의 몸무게 체크', detail: '아침 체중을 재고 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
       ],
       '수': [
         { id: 201, cat: 'morning', guideKey: 'jump_rope', name: '아침 공복 무선줄넘기', detail: '15분 (가벼운 발목 탄력 점프)', done: false },
@@ -3204,7 +3204,7 @@
         { id: 207, cat: 'abs', guideKey: 'crunch', name: '[복근 1] 바이시클 크런치', detail: '외복사근(옆구리) 자극 · 반대쪽 팔꿈치와 무릎 교차 터치', weight: 0, baseWeight: 0, reps: 20, sets: 3, done: false },
         { id: 208, cat: 'abs', guideKey: 'hanging_leg_raise', name: '[복근 2] 플로어 레그레이즈', detail: '허리가 바닥에서 뜨지 않게 복압을 유지하며 다리 내리기', weight: 0, baseWeight: 0, reps: 15, sets: 3, done: false },
         { id: 209, cat: 'cardio', guideKey: 'treadmill', name: '러닝머신 지속주/빠른 걸음 (60분)', detail: '60분 (하체 운동 날이므로 무릎 부담 없는 속도로 진행)', done: false },
-        { id: 210, cat: 'night', guideKey: 'bedtime_weight', name: '취침 전 오늘의 몸무게 체크', detail: '잠들기 전 체중 측정 후 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
+        { id: 210, cat: 'night', guideKey: 'bedtime_weight', name: '기상 후 오늘의 몸무게 체크', detail: '아침 체중을 재고 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
       ],
       '목': [
         { id: 301, cat: 'morning', guideKey: 'jump_rope', name: '아침 공복 무선줄넘기', detail: '20분 (목요일부터 5분 증량하여 유산소 강화)', done: false },
@@ -3216,7 +3216,7 @@
         { id: 307, cat: 'abs', guideKey: 'crunch', name: '[복근 1] 기본 크런치', detail: '호흡을 끝까지 뱉으며 상복부 수축 집중', weight: 0, baseWeight: 0, reps: 20, sets: 3, done: false },
         { id: 308, cat: 'abs', guideKey: 'crunch', name: '[복근 2] 러시안 트위스트', detail: '복사근 자극 · 상체를 살짝 기울여 좌우로 몸통 비틀기', weight: 0, baseWeight: 0, reps: 20, sets: 3, done: false },
         { id: 309, cat: 'cardio', guideKey: 'treadmill', name: '러닝머신 인터벌 러닝 (60분)', detail: '60분 (3분 달리기 + 2분 빠른 걸음 × 10세트)', done: false },
-        { id: 310, cat: 'night', guideKey: 'bedtime_weight', name: '취침 전 오늘의 몸무게 체크', detail: '잠들기 전 체중 측정 후 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
+        { id: 310, cat: 'night', guideKey: 'bedtime_weight', name: '기상 후 오늘의 몸무게 체크', detail: '아침 체중을 재고 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
       ],
       '금': [
         { id: 401, cat: 'morning', guideKey: 'jump_rope', name: '아침 공복 무선줄넘기', detail: '20분 (공복 체지방 집중 연소)', done: false },
@@ -3228,7 +3228,7 @@
         { id: 407, cat: 'abs', guideKey: 'hanging_leg_raise', name: '[복근 1] 행잉 레그레이즈', detail: '하복부 집중 · 내려올 때 버티면서 천천히 이완', weight: 0, baseWeight: 0, reps: 15, sets: 3, done: false },
         { id: 408, cat: 'abs', guideKey: 'plank', name: '[복근 2] 마운틴 클라이머 (회)', detail: '코어 고정 후 무릎을 가슴 쪽으로 리듬감 있게 당기기', weight: 0, baseWeight: 0, reps: 30, sets: 3, done: false },
         { id: 409, cat: 'cardio', guideKey: 'treadmill', name: '러닝머신 인터벌 러닝 (60분)', detail: '60분 (불금 체지방 연소 마무리)', done: false },
-        { id: 410, cat: 'night', guideKey: 'bedtime_weight', name: '취침 전 오늘의 몸무게 체크', detail: '잠들기 전 체중 측정 후 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
+        { id: 410, cat: 'night', guideKey: 'bedtime_weight', name: '기상 후 오늘의 몸무게 체크', detail: '아침 체중을 재고 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
       ],
       '토': [
         { id: 501, cat: 'morning', guideKey: 'jump_rope', name: '아침 공복 무선줄넘기', detail: '20분 (주말 상쾌한 공복 유산소)', done: false },
@@ -3240,14 +3240,14 @@
         { id: 507, cat: 'abs', guideKey: 'hanging_leg_raise', name: '[복근 1] 브이업 (V-Up)', detail: '상체와 하체를 동시에 들어 올리며 상·하복부 통합 자극', weight: 0, baseWeight: 0, reps: 15, sets: 3, done: false },
         { id: 508, cat: 'abs', guideKey: 'plank', name: '[복근 2] 엘보우 플랭크 (초)', detail: '60초 유지 · 복부와 둔근에 강한 긴장 유지', weight: 0, baseWeight: 0, reps: 60, sets: 3, done: false },
         { id: 509, cat: 'cardio', guideKey: 'treadmill', name: '러닝머신 60분 지속주', detail: '60분 (일정 페이스로 심폐지구력 및 체지방 연소)', done: false },
-        { id: 510, cat: 'night', guideKey: 'bedtime_weight', name: '취침 전 오늘의 몸무게 체크', detail: '잠들기 전 체중 측정 후 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
+        { id: 510, cat: 'night', guideKey: 'bedtime_weight', name: '기상 후 오늘의 몸무게 체크', detail: '아침 체중을 재고 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
       ],
       '일': [
         { id: 601, cat: 'morning', guideKey: 'plank', name: '기상 후 전신 폼롤러 & 스트레칭', detail: '15분 (한 주간 쌓인 근피로 회복 및 관절 가동성 확보)', done: false },
         { id: 602, cat: 'diet', guideKey: 'diet_guide', name: '클린 식단 & 수분 보충', detail: '다음 주 루틴을 위한 영양 밸런스 유지', done: false },
         { id: 603, cat: 'abs', guideKey: 'plank', name: '[코어 회복] 데드버그 & 버드독', detail: '허리를 바닥에 밀착하고 팔다리를 교차로 뻗으며 코어 안정화', weight: 0, baseWeight: 0, reps: 15, sets: 3, done: false },
         { id: 604, cat: 'cardio', guideKey: 'treadmill', name: '가벼운 산책 또는 회복 워킹', detail: '30~40분 여유롭게 걸으며 혈액순환 촉진', done: false },
-        { id: 605, cat: 'night', guideKey: 'bedtime_weight', name: '취침 전 오늘의 몸무게 체크', detail: '일요일 밤 체중 측정으로 한 주 감량 성과 최종 확인!', isBedtimeWeight: true, done: false }
+        { id: 605, cat: 'night', guideKey: 'bedtime_weight', name: '기상 후 오늘의 몸무게 체크', detail: '일요일 아침 체중 측정으로 한 주 감량 성과 최종 확인!', isBedtimeWeight: true, done: false }
       ]
     };
 
@@ -3257,7 +3257,7 @@
       weight: { title: '🏋️ 저녁 메인 근력 운동 (자세 가이드 & 추천 무게/횟수)', color: '#00e676' },
       abs: { title: '🍫 매일 필수! 복근 운동 2가지', color: '#ba68c8' },
       cardio: { title: '🏃 저녁 마무리 러닝머신 1시간', color: '#ff8a65' },
-      night: { title: '🌙 매일 저녁 잠들기 전 오늘의 몸무게 체크', color: '#ffd54f' }
+      night: { title: '☀️ 매일 아침 기상 후 오늘의 몸무게 체크', color: '#ffd54f' }
     };
 
     const dayTargetTitles = {
@@ -3271,7 +3271,7 @@
     };
 
     let currentDay = '월';
-    // 운동 항목 종류 (식단 · 취침 전 몸무게는 제외)
+    // 운동 항목 종류 (식단 · 기상 후 몸무게는 제외)
     const WORKOUT_CATS = ['morning', 'weight', 'abs', 'cardio'];
     let currentView = 'checklist';
     let day1FilterCat = 'ALL';
@@ -3327,13 +3327,18 @@
           id: 900 + idx,
           cat: 'night',
           guideKey: 'bedtime_weight',
-          name: '취침 전 오늘의 몸무게 체크',
-          detail: '잠들기 전 체중 측정 후 오늘의 몸무게 기록',
+          name: '기상 후 오늘의 몸무게 체크',
+          detail: '아침 체중을 재고 오늘의 몸무게 기록',
           isBedtimeWeight: true,
           done: false
         });
       }
       workoutData[day].forEach(item => {
+        // 몸무게 체크 시간: 취침 전 → 기상 후 (저장된 항목 이름도 바꿔줌)
+        if (item.cat === 'night' || item.isBedtimeWeight) {
+          if (typeof item.name === 'string') item.name = item.name.replace(/취침\s*전/g, '기상 후');
+          if (typeof item.detail === 'string') item.detail = item.detail.replace(/잠들기\s*전\s*체중\s*측정\s*후/g, '아침 체중을 재고').replace(/잠들기\s*전/g, '기상 후').replace(/일요일\s*밤/g, '일요일 아침');
+        }
         if (!item.guideKey) {
           item.guideKey = inferGuideKeyFromName(item.name, item.cat);
         }
@@ -3803,7 +3808,7 @@
     }
 
     // =====================================================
-    // ★ 취침 전 몸무게 관리 로직
+    // ★ 기상 후 몸무게 관리 로직
     // =====================================================
     function getBedtimeChecklistItem(day = currentDay) {
       const list = workoutData[day] || [];
@@ -3916,7 +3921,7 @@
       }
       if (checkedState) {
         saveBedtimeWeightToDateHistory(getActiveDateIso(), weightConfig.currentWeight);
-        showToast(`🌙 오늘 취침 전 몸무게(${weightConfig.currentWeight.toFixed(1)}kg) 체크 완료!`);
+        showToast(`☀️ 오늘 기상 후 몸무게(${weightConfig.currentWeight.toFixed(1)}kg) 체크 완료!`);
       } else {
         saveData();
       }
@@ -3930,7 +3935,7 @@
       const activeDate = getActiveDateIso();
       saveBedtimeWeightToDateHistory(activeDate, weightConfig.currentWeight);
       playAlarmSound();
-      showToast(`⚖️ ${activeDate} 취침 전 몸무게 ${weightConfig.currentWeight.toFixed(1)}kg 기록 & 체크 완료!`);
+      showToast(`⚖️ ${activeDate} 기상 후 몸무게 ${weightConfig.currentWeight.toFixed(1)}kg 기록 & 체크 완료!`);
     }
 
     function saveBedtimeWeightToDateHistory(dateStr, weightNum) {
@@ -4008,7 +4013,7 @@
         tile('시작 대비', fmt(dStart), `시작 ${startW.toFixed(1)}kg`, tone(dStart)),
         tile('목표까지', toGoal > 0 ? `${toGoal.toFixed(1)}kg` : '달성! 🎉', `목표 ${targetW.toFixed(1)}kg`, toGoal > 0 ? 'text-[#ffd54f]' : 'text-[#00e676]'),
         tile('최저 몸무게', minW === null ? '-' : `${minW.toFixed(1)}kg`, '지금까지 기록 중', 'text-[#29b6f6]'),
-        tile('기록한 날', `${entries.length}일`, '취침 전 측정 횟수', 'text-white')
+        tile('기록한 날', `${entries.length}일`, '기상 후 측정 횟수', 'text-white')
       ].join('');
     }
 
@@ -4033,7 +4038,7 @@
       const bottomSummaryEl = document.getElementById('bottom-bedtime-weight-summary');
       if (bottomSummaryEl) {
         const diffS = Number((curW - startW).toFixed(1));
-        bottomSummaryEl.innerHTML = `🌙 현재 설정 몸무게: <strong class="text-white">${curW.toFixed(1)} kg</strong> <span class="${diffS <= 0 ? 'text-[#00e676]' : 'text-rose-400'}">(${diffS <= 0 ? diffS : '+' + diffS}kg)</span>`;
+        bottomSummaryEl.innerHTML = `☀️ 현재 설정 몸무게: <strong class="text-white">${curW.toFixed(1)} kg</strong> <span class="${diffS <= 0 ? 'text-[#00e676]' : 'text-rose-400'}">(${diffS <= 0 ? diffS : '+' + diffS}kg)</span>`;
       }
 
       const topCheckbox = document.getElementById('top-bedtime-checkbox');
@@ -4046,7 +4051,7 @@
           pill.innerText = `✔ ${curW.toFixed(1)}kg 완료`;
         } else {
           pill.className = 'px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-[#ffd54f] font-extrabold text-[11px] shrink-0';
-          pill.innerText = '오늘 밤 체크 대기';
+          pill.innerText = '오늘 아침 체크 대기';
         }
       }
 
@@ -4098,7 +4103,7 @@
           .slice(-7);
 
         if (weightEntries.length === 0) {
-          stripEl.innerHTML = `<div class="text-[11px] text-gray-500 py-1">아직 저장된 체중 기록이 없습니다. 위 [오늘 취침 전 몸무게 기록 & 체크 완료] 버튼을 눌러 첫 기록을 남겨보세요!</div>`;
+          stripEl.innerHTML = `<div class="text-[11px] text-gray-500 py-1">아직 저장된 체중 기록이 없습니다. 위 [오늘 기상 후 몸무게 기록 & 체크 완료] 버튼을 눌러 첫 기록을 남겨보세요!</div>`;
         } else {
           stripEl.innerHTML = weightEntries.map((dKey, idx) => {
             const wNum = Number(workoutHistory[dKey].bodyWeightNum).toFixed(1);
@@ -4619,7 +4624,7 @@
       container.innerHTML = '';
       const list = workoutData[currentDay] || [];
 
-      // 식단은 [체크리스트] 탭, 취침 전 몸무게는 [몸무게] 탭에서 관리
+      // 식단은 [체크리스트] 탭, 기상 후 몸무게는 [몸무게] 탭에서 관리
       const categories = ['morning', 'weight', 'abs', 'cardio'];
       categories.forEach(cat => {
         const items = list.filter(item => item.cat === cat);
@@ -4669,7 +4674,7 @@
               <div class="mt-3 pt-3 border-t border-amber-400/25 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <span id="bottom-bedtime-weight-summary" class="px-2.5 py-1 rounded-lg bg-[#ffd54f]/15 border border-[#ffd54f]/40 text-[#ffd54f] font-extrabold text-xs">
-                    🌙 현재 설정 몸무게: <strong class="text-white">${curW} kg</strong> <span class="${diffStart <= 0 ? 'text-[#00e676]' : 'text-rose-400'}">(${diffStart <= 0 ? diffStart : '+' + diffStart}kg)</span>
+                    ☀️ 현재 설정 몸무게: <strong class="text-white">${curW} kg</strong> <span class="${diffStart <= 0 ? 'text-[#00e676]' : 'text-rose-400'}">(${diffStart <= 0 ? diffStart : '+' + diffStart}kg)</span>
                   </span>
                   <button type="button" onclick="recordBedtimeWeightAndCheck()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#ffd54f] to-[#00e676] text-black font-black text-xs shadow hover:opacity-95">
                     ⚖️ 체중 기록 & 체크 완료
@@ -5049,7 +5054,7 @@
         const doneCount = list.filter(i => i.done).length;
         if (target.done && doneCount === list.length) {
           playAlarmSound();
-          showToast('🎉 오늘의 모든 운동과 취침 전 몸무게 체크를 완료했습니다!');
+          showToast('🎉 오늘의 모든 운동과 기상 후 몸무게 체크를 완료했습니다!');
         }
       }
     }
@@ -5462,7 +5467,7 @@
       document.getElementById('share-memo').value = weightConfig.memo || '';
       updateShareCardPreview();
       document.getElementById('share-modal').classList.remove('hidden');
-      showToast('💾 오늘의 운동과 취침 전 몸무게 기록이 저장되었습니다!');
+      showToast('💾 오늘의 운동과 기상 후 몸무게 기록이 저장되었습니다!');
     }
 
     function onShareMetaInput() {
@@ -5530,7 +5535,7 @@
       const memoRow = document.getElementById('card-memo-row');
       memoRow.innerText = memoVal
         ? `💬 "${memoVal}"`
-        : `💬 "오늘도 운동 & 취침 전 몸무게 체크 완료! 내일도 화이팅 🔥"`;
+        : `💬 "오늘도 운동 & 기상 후 몸무게 체크 완료! 내일도 화이팅 🔥"`;
 
       const listEl = document.getElementById('card-exercise-list');
       listEl.innerHTML = '';
@@ -5591,13 +5596,13 @@
       const startW = Number(weightConfig.startWeight || 80.0);
       const diffW = Number((curW - startW).toFixed(1));
       const diffWStr = diffW < 0 ? ` (시작 대비 ${diffW}kg 감량!)` : '';
-      const memoVal = document.getElementById('share-memo').value.trim() || '오늘도 운동 & 취침 전 몸무게 체크 완료! 🔥';
+      const memoVal = document.getElementById('share-memo').value.trim() || '오늘도 운동 & 기상 후 몸무게 체크 완료! 🔥';
 
       let lines = [];
       lines.push(`🔥 [오운완] ${getFormattedDateFromIso(dateStr)} ${currentDay}요일 루틴 완료!`);
       lines.push(`📊 달성률: ${percent}% (${doneCount}/${total} 완료) | 🏋️ 총 볼륨: ${totalVol.toLocaleString()}kg`);
       lines.push(`✅ Day 1 데일리 체크리스트: ${d1Done}/${d1Total} 달성`);
-      lines.push(`🌙 취침 전 몸무게: ${curW.toFixed(1)}kg${diffWStr}`);
+      lines.push(`☀️ 기상 후 몸무게: ${curW.toFixed(1)}kg${diffWStr}`);
       lines.push(`💬 한줄 다짐: "${memoVal}"`);
       lines.push(`────────────────────`);
 
@@ -5623,7 +5628,7 @@
         });
       });
 
-      lines.push(`\n#오운완 #다이어트기록 #Day1체크리스트 #취침전몸무게 #무선줄넘기 #러닝머신1시간`);
+      lines.push(`\n#오운완 #다이어트기록 #Day1체크리스트 #기상후몸무게 #무선줄넘기 #러닝머신1시간`);
       return lines.join('\n');
     }
 
@@ -5700,7 +5705,7 @@
       roundRect(ctx, 56, 60, 360, 36, 18, true, false);
       ctx.fillStyle = '#00e676';
       ctx.font = 'bold 17px Pretendard, sans-serif';
-      ctx.fillText('🔥 #오운완 #Day1체크리스트 #취침전몸무게', 74, 84);
+      ctx.fillText('🔥 #오운완 #Day1체크리스트 #기상후몸무게', 74, 84);
 
       ctx.fillStyle = '#ffffff';
       ctx.font = '900 36px Pretendard, sans-serif';
@@ -5729,7 +5734,7 @@
 
       ctx.fillStyle = '#ffd54f';
       ctx.font = 'bold 19px Pretendard, sans-serif';
-      ctx.fillText(`🌙 취침 전 몸무게: ${curW.toFixed(1)}kg${diffWStr}  |  🏋️ 볼륨: ${totalVol.toLocaleString()}kg`, 76, 262);
+      ctx.fillText(`☀️ 기상 후 몸무게: ${curW.toFixed(1)}kg${diffWStr}  |  🏋️ 볼륨: ${totalVol.toLocaleString()}kg`, 76, 262);
 
       ctx.fillStyle = '#f3f4f6';
       ctx.font = 'italic 19px Pretendard, sans-serif';
@@ -5831,7 +5836,7 @@
     // =====================================================
     // ★ 그날 운동을 다 했는지 판단
     // 운동 항목(아침 줄넘기 · 근력 · 복근 · 유산소)을 하나라도 안 했으면 '미실시'
-    // (식단 관리 · 취침 전 몸무게 체크는 운동 여부에 포함하지 않음)
+    // (식단 관리 · 기상 후 몸무게 체크는 운동 여부에 포함하지 않음)
     // =====================================================
     function countWorkoutItems(list) {
       const ex = (list || []).filter(i => WORKOUT_CATS.includes(i.cat));
@@ -5895,7 +5900,7 @@
           cardStyle = 'bg-emerald-500/15 border-emerald-500/60 text-white';
           statusIcon = '🟢';
           statusLabel = '운동 완료';
-          subInfo = (log && log.bodyWeightNum) ? `🌙${log.bodyWeightNum}kg` : `${st.done}/${st.total}`;
+          subInfo = (log && log.bodyWeightNum) ? `☀️${log.bodyWeightNum}kg` : `${st.done}/${st.total}`;
         } else if (isFuture) {
           cardStyle = 'bg-[#14171f] border-gray-800 text-gray-500';
           statusIcon = '⚪';
@@ -6002,7 +6007,7 @@
       if (weightLogs.length === 0) {
         container.innerHTML = `
           <div class="text-center py-6 text-xs text-gray-400">
-            아직 기록된 취침 전 몸무게 데이터가 없습니다.<br>
+            아직 기록된 기상 후 몸무게 데이터가 없습니다.<br>
             상단의 <strong>[✨ 2주 샘플 기록 채우기]</strong>를 누르거나 첫 번째 탭에서 오늘의 몸무게를 기록해 보세요!
           </div>
         `;
@@ -6181,7 +6186,7 @@
               <span class="text-xs font-extrabold text-white">달성률 ${log.rate}% (${log.doneCount}/${log.totalCount})</span>
             </div>
             <div class="flex items-center gap-2">
-              ${log.bodyWeightNum ? `<span class="px-2 py-0.5 rounded bg-amber-400/20 text-[#ffd54f] font-extrabold text-xs">🌙 ${log.bodyWeightNum}kg</span>` : ''}
+              ${log.bodyWeightNum ? `<span class="px-2 py-0.5 rounded bg-amber-400/20 text-[#ffd54f] font-extrabold text-xs">☀️ ${log.bodyWeightNum}kg</span>` : ''}
               ${log.workoutSec ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-[#00e676] font-extrabold text-xs">⏱ ${wtFmtMin(log.workoutSec)}</span>` : ''}
               <span class="text-xs font-bold text-[#29b6f6]">볼륨 ${(log.totalVolume || 0).toLocaleString()}kg</span>
               <button onclick="deleteHistoryDate('${log.date}')" class="text-gray-500 hover:text-rose-400 text-xs px-1" title="기록 삭제">✕</button>
@@ -6201,7 +6206,7 @@
       showToast(`🗑️ ${dateKey} 기록이 삭제되었습니다.`);
     }
 
-    // 샘플 2주 기록 + 취침 전 체중 감량(80.0kg -> 78.2kg) + 근력 +5kg 증량 시뮬레이션
+    // 샘플 2주 기록 + 기상 후 체중 감량(80.0kg -> 78.2kg) + 근력 +5kg 증량 시뮬레이션
     function loadSampleHistoryData() {
       const today = new Date();
       const dayMap = ['일', '월', '화', '수', '목', '금', '토'];
@@ -6244,7 +6249,7 @@
           totalVolume: Math.round(vol),
           bodyWeight: `${simulatedWeight.toFixed(1)}kg`,
           bodyWeightNum: simulatedWeight,
-          memo: i <= 3 ? `취침 전 체중 ${simulatedWeight}kg 체크 완료! 중량 +2.5kg 증량🔥` : '초기 추천 무게로 자세 집중 & 체중 체크 완료!',
+          memo: i <= 3 ? `기상 후 체중 ${simulatedWeight}kg 체크 완료! 중량 +2.5kg 증량🔥` : '초기 추천 무게로 자세 집중 & 체중 체크 완료!',
           exercises: exLogged,
           savedAt: Date.now()
         };
@@ -6264,7 +6269,7 @@
       saveData();
       saveHistoryData();
       renderAnalyticsDashboard();
-      showToast('✨ 최근 2주간 운동 출석, 취침 전 체중 감량(80.0→78.2kg), 중량 +5kg 샘플 기록이 적용되었습니다!');
+      showToast('✨ 최근 2주간 운동 출석, 기상 후 체중 감량(80.0→78.2kg), 중량 +5kg 샘플 기록이 적용되었습니다!');
     }
 
     function clearAllHistoryData() {
