@@ -337,7 +337,7 @@
 
         <div class="flex justify-between items-center mb-2">
           <div class="flex items-center gap-2">
-            <span id="current-day-badge" class="px-2.5 py-0.5 rounded-md bg-[#00e676] text-black font-extrabold text-xs">월요일</span>
+            <span id="current-day-badge" class="px-2.5 py-0.5 rounded-md bg-[#00e676] text-black font-extrabold text-xs whitespace-nowrap shrink-0">월요일</span>
             <span class="text-sm font-bold text-gray-200" id="current-day-target">가슴 & 삼두 집중 루틴</span>
           </div>
           <span id="progress-text" class="text-sm font-extrabold text-[#00e676]">0% (0/10)</span>
@@ -396,6 +396,9 @@
       <!-- ============================================================
            ★ 3 & 4. 요일별 운동 루틴 (운동 자세 SVG 그림 + 하는 법 가이드 + 추천 무게/횟수 조절)
            ============================================================ -->
+      <!-- 운동 분할 (2·3·4·5분할) -->
+      <div id="split-card" class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5 mb-4 shadow-lg"></div>
+
       <!-- 주간 자동 초기화 & 추천운동 랜덤 교체 -->
       <div id="weekly-auto-card" class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5 mb-4 shadow-lg">
         <div class="flex items-start justify-between gap-3">
@@ -3770,7 +3773,7 @@
       if (dDiet) dDiet.checked = checkCatAllDone('diet');
 
       const dWeight = day1ChecklistData.find(d => d.syncType === 'weight');
-      if (dWeight) dWeight.checked = checkCatAllDone('weight');
+      if (dWeight) dWeight.checked = list.some(i => i.cat === 'weight') ? checkCatAllDone('weight') : true; // 근력 휴식일은 자동 완료
 
       const dAbs = day1ChecklistData.find(d => d.syncType === 'abs');
       if (dAbs) dAbs.checked = checkCatAllDone('abs');
@@ -4557,9 +4560,9 @@
       document.querySelectorAll('.day-btn').forEach(btn => {
         const isSelected = btn.getAttribute('data-day') === day;
         if (isSelected) {
-          btn.className = 'day-btn py-2.5 rounded-xl font-extrabold text-sm border transition bg-[#00e676] text-black border-[#00e676] shadow-md';
+          btn.className = 'day-btn py-2 px-0.5 rounded-xl font-extrabold text-sm border transition bg-[#00e676] text-black border-[#00e676] shadow-md min-w-0';
         } else {
-          btn.className = 'day-btn py-2.5 rounded-xl font-bold text-sm border transition bg-[#181c24] text-gray-400 border-[#2a303c] hover:text-white';
+          btn.className = 'day-btn py-2 px-0.5 rounded-xl font-bold text-sm border transition bg-[#181c24] text-gray-400 border-[#2a303c] hover:text-white min-w-0';
         }
       });
       document.getElementById('current-day-badge').innerText = `${day}요일`;
@@ -6459,6 +6462,7 @@
     // 모든 요일의 근력/복근 운동을 같은 부위 추천운동으로 랜덤 교체 (반환: 교체한 개수)
     function doRandomizeAllExercises() {
       try { localStorage.setItem(ROUTINE_BACKUP_STORAGE, JSON.stringify(workoutData)); } catch (e) {}
+      try { localStorage.removeItem('myDietSplitBackup_v1'); } catch (e) {}
       let count = 0;
       ALL_DAYS.forEach(day => {
         const list = workoutData[day] || [];
@@ -6491,6 +6495,17 @@
       if (!raw) { showToast('⚠️ 복구할 직전 루틴이 없어요.'); return; }
       if (!confirm('랜덤 교체 직전의 루틴으로 되돌릴까요?')) return;
       try { workoutData = JSON.parse(raw); } catch (e) { showToast('⚠️ 복구에 실패했어요.'); return; }
+      // 분할을 바꾼 직후라면 분할 설정도 함께 되돌림
+      let prevSplit = null;
+      try { prevSplit = localStorage.getItem('myDietSplitBackup_v1'); localStorage.removeItem('myDietSplitBackup_v1'); } catch (e) {}
+      if (prevSplit && SPLIT_PLANS[prevSplit]) {
+        try { localStorage.setItem(SPLIT_STORAGE, prevSplit); } catch (e) {}
+        applySplitTitles(prevSplit);
+        splitPreviewKey = null;
+        renderSplitDayLabels();
+        renderSplitCard();
+        selectDay(currentDay);
+      }
       syncMainRoutineToDay1Checklist();
       saveData();
       showToast('↩️ 랜덤 교체 직전 루틴으로 복구했어요.');
@@ -6516,6 +6531,246 @@
       });
       if (changed) { try { localStorage.setItem('myDietRoutine_v6', JSON.stringify(workoutData)); } catch (e) {} }
     }
+
+    // =====================================================
+    // ★ 운동 분할 바꾸기 (2분할 · 3분할 · 4분할 · 5분할)
+    // 요일마다 근력 운동 부위를 정하고, 지금 하던 운동을 먼저 그대로 옮긴 뒤
+    // 모자라는 자리만 같은 부위 추천운동으로 채워요. (무게·횟수는 지난번 기록 유지)
+    // =====================================================
+    const SPLIT_STORAGE = 'myDietSplit_v1';
+    const REST_TITLE = '근력 휴식 · 유산소 & 복근 데이';
+    const SPLIT_PLANS = {
+      '2': {
+        label: '2분할', sub: '상체 / 하체',
+        desc: '상체와 하체를 번갈아 주 3번씩. 한 부위를 자주 자극해서 초보·다이어트에 좋아요.',
+        days: {
+          '월': { short: '상체', title: '상체 (가슴·등·어깨·팔) + 러닝 1시간', slots: ['가슴', '등', '어깨', '이두', '삼두'] },
+          '화': { short: '하체', title: '하체 집중 + 러닝 1시간', slots: ['하체', '하체', '하체', '하체'] },
+          '수': { short: '상체', title: '상체 (가슴·등·어깨·팔) + 러닝 1시간', slots: ['가슴', '등', '어깨', '이두', '삼두'] },
+          '목': { short: '하체', title: '하체 집중 + 러닝 1시간', slots: ['하체', '하체', '하체', '하체'] },
+          '금': { short: '상체', title: '상체 (가슴·등·어깨·팔) + 러닝 1시간', slots: ['가슴', '등', '어깨', '이두', '삼두'] },
+          '토': { short: '하체', title: '하체 집중 + 러닝 1시간', slots: ['하체', '하체', '하체', '하체'] },
+          '일': { short: '휴식', title: '적극적 휴식 & 폼롤러 스트레칭', slots: [] }
+        }
+      },
+      '3': {
+        label: '3분할', sub: '가슴 / 등 / 하체',
+        desc: '가슴·삼두 → 등·이두 → 하체·어깨를 주 2번씩. 지금 쓰고 있는 기본 루틴이에요.',
+        days: {
+          '월': { short: '가슴', title: '가슴 & 삼두 집중 + 러닝 1시간', slots: ['가슴', '가슴', '가슴', '삼두'] },
+          '화': { short: '등', title: '등 & 이두 집중 + 러닝 1시간', slots: ['등', '등', '등', '이두'] },
+          '수': { short: '하체', title: '하체 & 어깨 집중 + 러닝 1시간', slots: ['하체', '하체', '어깨', '어깨'] },
+          '목': { short: '가슴', title: '가슴 & 삼두 볼륨 + 러닝 1시간', slots: ['가슴', '가슴', '가슴', '삼두'] },
+          '금': { short: '등', title: '등 & 후면사슬 + 러닝 1시간', slots: ['등', '등', '등', '이두'] },
+          '토': { short: '하체', title: '하체 & 코어 강화 + 러닝 1시간', slots: ['하체', '하체', '어깨', '어깨'] },
+          '일': { short: '휴식', title: '적극적 휴식 & 폼롤러 스트레칭', slots: [] }
+        }
+      },
+      '4': {
+        label: '4분할', sub: '가슴 / 등 / 하체 / 어깨',
+        desc: '부위마다 주 1번, 대신 한 부위를 4종목으로 깊게. 수·토는 근력 쉬고 유산소·복근만.',
+        days: {
+          '월': { short: '가슴', title: '가슴 & 삼두 집중 + 러닝 1시간', slots: ['가슴', '가슴', '가슴', '삼두'] },
+          '화': { short: '등', title: '등 & 이두 집중 + 러닝 1시간', slots: ['등', '등', '등', '이두'] },
+          '수': { short: '유산소', title: REST_TITLE, slots: [] },
+          '목': { short: '하체', title: '하체 집중 + 러닝 1시간', slots: ['하체', '하체', '하체', '하체'] },
+          '금': { short: '어깨', title: '어깨 집중 + 러닝 1시간', slots: ['어깨', '어깨', '어깨', '어깨'] },
+          '토': { short: '유산소', title: REST_TITLE, slots: [] },
+          '일': { short: '휴식', title: '적극적 휴식 & 폼롤러 스트레칭', slots: [] }
+        }
+      },
+      '5': {
+        label: '5분할', sub: '가슴 / 등 / 하체 / 어깨 / 팔',
+        desc: '하루 한 부위만 집중하는 보디빌딩식. 부위마다 주 1번, 토요일은 유산소·복근만.',
+        days: {
+          '월': { short: '가슴', title: '가슴 집중 + 러닝 1시간', slots: ['가슴', '가슴', '가슴', '가슴'] },
+          '화': { short: '등', title: '등 집중 + 러닝 1시간', slots: ['등', '등', '등', '등'] },
+          '수': { short: '하체', title: '하체 집중 + 러닝 1시간', slots: ['하체', '하체', '하체', '하체'] },
+          '목': { short: '어깨', title: '어깨 집중 + 러닝 1시간', slots: ['어깨', '어깨', '어깨', '어깨'] },
+          '금': { short: '팔', title: '팔 (이두 & 삼두) 집중 + 러닝 1시간', slots: ['이두', '이두', '삼두', '삼두'] },
+          '토': { short: '유산소', title: REST_TITLE, slots: [] },
+          '일': { short: '휴식', title: '적극적 휴식 & 폼롤러 스트레칭', slots: [] }
+        }
+      }
+    };
+    let splitPreviewKey = null;
+
+    function getCurrentSplit() {
+      let v = null;
+      try { v = localStorage.getItem(SPLIT_STORAGE); } catch (e) {}
+      return SPLIT_PLANS[v] ? v : '3';
+    }
+    function applySplitTitles(key) {
+      const plan = SPLIT_PLANS[key];
+      if (!plan) return;
+      ALL_DAYS.forEach(d => { dayTargetTitles[d] = plan.days[d].title; });
+    }
+    function renderSplitDayLabels() {
+      const plan = SPLIT_PLANS[getCurrentSplit()];
+      document.querySelectorAll('.day-btn').forEach(btn => {
+        const d = btn.getAttribute('data-day');
+        const info = plan.days[d];
+        btn.innerHTML = `<div class="leading-none">${d}</div><div class="text-[9px] font-bold opacity-75 leading-none mt-1 truncate">${info ? info.short : ''}</div>`;
+      });
+    }
+
+    // 운동이 어느 자리(가슴·등·하체·어깨·이두·삼두)에 맞는지
+    function armTypeOf(name, guideKey) {
+      const k = String(name || '') + ' ' + String(guideKey || '');
+      if (/삼두|트라이셉스|푸쉬다운|pushdown|tri_ext|킥백|딥스/.test(k)) return '삼두';
+      if (/이두|컬|curl/.test(k)) return '이두';
+      return null;
+    }
+    function slotOfItem(item) {
+      const part = inferPartStrict(item);
+      if (!part || part === '복근') return null;
+      if (part === '팔') return armTypeOf(item.name, item.guideKey) || '삼두';
+      return part;
+    }
+    function catalogForSlot(slot) {
+      if (slot === '이두' || slot === '삼두') {
+        return EXERCISE_CATALOG.filter(c => c.cat === 'weight' && c.bodyPart === '팔' && armTypeOf(c.name, c.guideKey) === slot);
+      }
+      return EXERCISE_CATALOG.filter(c => c.cat === 'weight' && c.bodyPart === slot);
+    }
+
+    // 분할 계획대로 요일별 근력 운동 목록을 새로 짬
+    function buildSplitRoutine(key) {
+      const plan = SPLIT_PLANS[key];
+      const data = JSON.parse(JSON.stringify(workoutData));
+      // 지금 루틴에 있는 근력 운동을 자리별로 모아둠 (같은 이름은 한 번만)
+      const pool = {};
+      const seen = new Set();
+      ALL_DAYS.forEach(day => {
+        (data[day] || []).forEach(it => {
+          if (it.cat !== 'weight') return;
+          const slot = slotOfItem(it);
+          const lk = liftKey(it.name);
+          if (!slot || seen.has(lk)) return;
+          seen.add(lk);
+          (pool[slot] = pool[slot] || []).push({ item: it, fromDay: day });
+        });
+      });
+      let maxId = 0;
+      ALL_DAYS.forEach(day => (data[day] || []).forEach(it => { if (typeof it.id === 'number' && it.id > maxId) maxId = it.id; }));
+      const usedNames = new Set();
+      const newTimers = [];
+
+      ALL_DAYS.forEach(day => {
+        const list = data[day] || [];
+        const slots = plan.days[day].slots;
+        const keepCustom = list.filter(it => it.cat === 'weight' && !slotOfItem(it)); // 부위를 알 수 없는 직접 추가 운동은 그대로
+        const picked = [];
+        const dayNames = new Set();
+        slots.forEach(slot => {
+          const arr = pool[slot] || [];
+          // 같은 요일에 있던 운동 → 다른 요일에 있던 운동 순서로 먼저 옮김
+          let idx = arr.findIndex(p => p.fromDay === day);
+          if (idx < 0) idx = arr.findIndex(() => true);
+          if (idx >= 0) {
+            const p = arr.splice(idx, 1)[0];
+            const it = p.item;
+            if (p.fromDay !== day) { it.done = false; it.completedSets = 0; }
+            picked.push(it);
+            usedNames.add(it.name); dayNames.add(it.name);
+            return;
+          }
+          // 모자라면 같은 부위 추천운동 중에서 아직 안 쓴 것
+          const cands = catalogForSlot(slot);
+          let fresh = cands.filter(c => !usedNames.has(c.name) && !seen.has(liftKey(c.name)));
+          if (!fresh.length) fresh = cands.filter(c => !dayNames.has(c.name));
+          if (!fresh.length) return;
+          const cand = fresh[Math.floor(Math.random() * fresh.length)];
+          const it = { id: ++maxId, cat: 'weight', done: false };
+          newTimers.push([it, cand]);
+          picked.push(it);
+          usedNames.add(cand.name); dayNames.add(cand.name);
+        });
+        const weights = picked.concat(keepCustom);
+        // 근력 운동 자리: 원래 근력 운동이 있던 곳, 없으면 복근 앞
+        const others = list.filter(it => it.cat !== 'weight');
+        let at = list.findIndex(it => it.cat === 'weight');
+        if (at < 0) {
+          const firstAbs = others.findIndex(it => it.cat === 'abs' || it.cat === 'cardio' || it.cat === 'night');
+          at = firstAbs < 0 ? others.length : firstAbs;
+        } else {
+          at = list.slice(0, at).filter(it => it.cat !== 'weight').length;
+        }
+        data[day] = others.slice(0, at).concat(weights, others.slice(at));
+      });
+      return { data, newTimers };
+    }
+
+    function applySplit(key) {
+      const plan = SPLIT_PLANS[key];
+      if (!plan) return;
+      if (key === getCurrentSplit()) { showToast(`이미 ${plan.label}로 운동 중이에요.`); return; }
+      if (!confirm(`운동을 ${plan.label} (${plan.sub})로 바꿀까요?\n\n· 지금 하던 운동은 최대한 그대로 옮기고, 모자라는 자리만 같은 부위 추천운동으로 채워요.\n· 무게·횟수는 지난번 기록이 그대로 이어져요.\n· [↩️ 직전 루틴으로 복구]로 되돌릴 수 있어요.`)) return;
+      try { localStorage.setItem(ROUTINE_BACKUP_STORAGE, JSON.stringify(workoutData)); } catch (e) {}
+      const prevSplit = getCurrentSplit();
+      try { localStorage.setItem('myDietSplitBackup_v1', prevSplit); } catch (e) {}
+      const { data, newTimers } = buildSplitRoutine(key);
+      workoutData = data;
+      newTimers.forEach(([it, cand]) => applyCatalogToItemSilently(it, cand));
+      try { localStorage.setItem(SPLIT_STORAGE, key); } catch (e) {}
+      applySplitTitles(key);
+      splitPreviewKey = null;
+      renderSplitDayLabels();
+      saveData();
+      selectDay(currentDay);
+      renderSplitCard();
+      showToast(`🗂️ ${plan.label} 루틴으로 바꿨어요!`);
+    }
+
+    function previewSplit(key) {
+      splitPreviewKey = key === getCurrentSplit() ? null : key;
+      renderSplitCard();
+    }
+
+    function renderSplitCard() {
+      const box = document.getElementById('split-card');
+      if (!box) return;
+      const cur = getCurrentSplit();
+      const show = splitPreviewKey || cur;
+      const plan = SPLIT_PLANS[show];
+      const btns = Object.keys(SPLIT_PLANS).map(k => {
+        const p = SPLIT_PLANS[k];
+        const isCur = k === cur, isShow = k === show;
+        const cls = isShow
+          ? 'bg-[#00e676] text-black border-[#00e676]'
+          : 'bg-[#212631] text-gray-300 border-gray-700';
+        return `<button type="button" onclick="previewSplit('${k}')" class="relative py-2 rounded-xl border text-xs font-extrabold transition active:scale-95 ${cls}">
+            ${p.label}${isCur ? `<span class="block text-[9px] font-bold ${isShow ? 'text-black/70' : 'text-[#00e676]'} leading-none mt-0.5">지금</span>` : `<span class="block text-[9px] leading-none mt-0.5 opacity-0">-</span>`}
+          </button>`;
+      }).join('');
+      const today = ALL_DAYS[(new Date().getDay() + 6) % 7];
+      const rows = ALL_DAYS.map(d => {
+        const info = plan.days[d];
+        const rest = info.slots.length === 0;
+        const parts = rest ? (d === '일' ? '휴식' : '유산소 · 복근만') : info.title.replace(/\s*\+\s*러닝 1시간$/, '');
+        return `<div class="flex items-center gap-2 py-1 ${d === today ? 'text-white' : ''}">
+            <span class="w-6 h-6 shrink-0 rounded-md flex items-center justify-center text-[11px] font-black ${rest ? 'bg-gray-800 text-gray-500' : 'bg-[#00e676]/15 text-[#00e676]'}">${d}</span>
+            <span class="text-xs font-bold ${rest ? 'text-gray-500' : 'text-gray-200'} min-w-0 truncate">${parts}</span>
+            ${rest ? '' : `<span class="ml-auto text-[10px] text-gray-500 shrink-0">${info.slots.length}종목</span>`}
+          </div>`;
+      }).join('');
+      const action = show === cur
+        ? `<div class="text-[11px] text-gray-500 text-center mt-2">다른 분할을 누르면 요일별 계획을 미리 볼 수 있어요.</div>`
+        : `<button type="button" onclick="applySplit('${show}')" class="w-full mt-2.5 py-2.5 rounded-xl bg-[#00e676] text-black text-xs font-extrabold active:scale-95 transition">✅ ${plan.label}로 바꾸기</button>`;
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-sm font-extrabold text-[#00e676]">🗂️ 운동 분할</div>
+          <span class="text-[11px] text-gray-400">지금 <strong class="text-white">${SPLIT_PLANS[cur].label}</strong></span>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 mt-2.5">${btns}</div>
+        <div class="mt-2.5 p-2.5 rounded-xl bg-[#12161f] border border-[#2a303c]">
+          <div class="text-[11px] text-gray-400 leading-relaxed mb-1.5"><strong class="text-gray-200">${plan.label} · ${plan.sub}</strong><br>${plan.desc}</div>
+          ${rows}
+        </div>
+        ${action}`;
+    }
+
+    applySplitTitles(getCurrentSplit());
 
     // 새 주가 시작됐는지 확인 → 체크 초기화(+랜덤 교체)
     function checkWeeklyRollover(renderNow) {
@@ -6598,6 +6853,8 @@
       populateNewExercisePresetDropdown();
       migrateDipMachineToTriceps();
       checkWeeklyRollover(false);
+      renderSplitDayLabels();
+      renderSplitCard();
       renderWeeklyAutoCard();
 
       const dayMap = ['일', '월', '화', '수', '목', '금', '토'];
