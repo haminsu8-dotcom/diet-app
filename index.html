@@ -3789,14 +3789,21 @@
         item.done = true;
         syncMainRoutineToDay1Checklist();
         saveData();
-        showTimerDoneModal(item, Math.round(st.totalSec / 60), wasAway ? endAt : null);
+        // 마무리 유산소(러닝)가 오늘 운동의 마지막 → 운동 시간도 러닝이 끝난 시각으로 자동 종료·기록
+        let session = null;
+        if (item.cat === 'cardio' && wtSession && endAt > wtSession.startTs) {
+          const startTs = wtSession.startTs;
+          const sec = stopWorkoutSession(endAt, true);
+          if (sec) session = { startTs, endTs: startTs + sec * 1000, sec };
+        }
+        showTimerDoneModal(item, Math.round(st.totalSec / 60), wasAway ? endAt : null, session);
       } else {
         showToast(wasAway
           ? `⏰ [${item.name}] 휴식 타이머가 ${wtClock(endAt)}에 끝났어요. 다음 세트를 시작하세요.`
           : `⏰ [${item.name}] 세트 휴식/운동 타이머가 완료되었습니다! 다음 세트를 시작하세요.`);
       }
     }
-    function showTimerDoneModal(item, minutes, awayEndAt) {
+    function showTimerDoneModal(item, minutes, awayEndAt, session) {
       let box = document.getElementById('timer-done-modal');
       if (!box) {
         box = document.createElement('div');
@@ -3814,6 +3821,10 @@
           <p class="text-sm text-gray-300 mt-2 leading-relaxed">${escapeHtml(nm)} ${minutes}분이 끝났어요.<br>수고했어요! 💪</p>
           ${awayEndAt ? `<p class="text-[11px] text-gray-500 mt-1.5">다른 화면에 있는 동안 ${wtClock(awayEndAt)}에 끝났어요</p>` : ''}
           <p class="text-xs text-[#00e676] font-bold mt-2.5">✅ 완료로 체크했어요</p>
+          ${session ? `<div class="mt-3 p-2.5 rounded-xl bg-[#12161f] border border-[#2a303c]">
+              <div class="text-[11px] text-gray-400">⏱️ 오늘 운동 시간도 종료하고 기록했어요</div>
+              <div class="text-base font-black text-white mt-0.5">${wtFmtMin(session.sec)} <span class="text-xs font-bold text-gray-400">(${wtClock(session.startTs)} ~ ${wtClock(session.endTs)})</span></div>
+            </div>` : ''}
           <button type="button" onclick="closeTimerDoneModal()" class="w-full mt-4 py-3 rounded-xl bg-[#00e676] text-black font-extrabold active:scale-95 transition">확인</button>
         </div>`;
       box.classList.remove('hidden');
@@ -5671,9 +5682,10 @@
       showToast('🏋️ 운동 시작! 시간 측정이 시작되었습니다.');
     }
 
-    function stopWorkoutSession() {
-      if (!wtSession) return;
-      const endTs = Date.now();
+    // endTsArg: 끝난 시각을 직접 줄 때 (러닝 타이머가 끝난 시각 = 오늘 운동 끝)
+    function stopWorkoutSession(endTsArg, quiet) {
+      if (!wtSession) return 0;
+      const endTs = endTsArg && endTsArg > wtSession.startTs ? Math.min(endTsArg, Date.now()) : Date.now();
       const sec = Math.round((endTs - wtSession.startTs) / 1000);
       const dateKey = formatIsoDate(new Date(wtSession.startTs));
       if (sec >= 10) {
@@ -5684,14 +5696,15 @@
           workoutHistory[dateKey].workoutSec = wtDaySeconds(dateKey);
           saveHistoryData();
         }
-        showToast(`✅ 운동 종료! 이번 운동시간 ${wtFmtMin(sec)} 기록 완료`);
-      } else {
+        if (!quiet) showToast(`✅ 운동 종료! 이번 운동시간 ${wtFmtMin(sec)} 기록 완료`);
+      } else if (!quiet) {
         showToast('운동 시간이 너무 짧아 기록하지 않았습니다.');
       }
       wtSession = null;
       try { localStorage.removeItem('myDietWorkoutSession_v1'); } catch (e) {}
       clearInterval(wtTicker); wtTicker = null;
       renderWorkoutTimeCard();
+      return sec >= 10 ? sec : 0;
     }
 
     function cancelWorkoutSession() {
