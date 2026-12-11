@@ -3648,7 +3648,8 @@
 
       const phaseEl = document.getElementById(`card-timer-phase-${id}`);
       if (phaseEl && st.cat === 'cardio') {
-        phaseEl.innerText = getTreadmillPhaseInfo(st.remainingSec, st.totalSec, (workoutData[currentDay] || []).find(i => i.id === id));
+        const pf = findItemAnyDay(id, currentDay);
+        phaseEl.innerText = getTreadmillPhaseInfo(st.remainingSec, st.totalSec, pf && pf.item);
       }
       renderFloatingTimer();
     }
@@ -3662,14 +3663,18 @@
     function renderFloatingTimer() {
       const box = document.getElementById('floating-timer');
       if (!box) return;
-      const list = workoutData[currentDay] || [];
-      let item = list.find(i => i.id === lastActiveTimerId);
+      // 켜 둔 타이머는 다른 탭(체크리스트·몸무게·지표)에서도 계속 보여줌
+      let f = lastActiveTimerId !== null ? findItemAnyDay(lastActiveTimerId, currentDay) : null;
+      let item = f && f.item;
       let st = item && cardTimers[item.id];
       if (!timerIsActive(st)) {
-        item = list.find(i => cardTimers[i.id] && cardTimers[i.id].running);
+        const k = Object.keys(cardTimers).find(x => cardTimers[x] && cardTimers[x].running);
+        f = k ? findItemAnyDay(Number(k), cardTimers[k].day) : null;
+        item = f && f.item;
         st = item && cardTimers[item.id];
       }
-      if (!item || !timerIsActive(st) || currentView !== 'workout') {
+      if (st && st.running) st.remainingSec = timerRemaining(st);
+      if (!item || !timerIsActive(st)) {
         box.classList.add('hidden');
         floatingTimerKey = '';
         return;
@@ -3678,8 +3683,10 @@
       if (bar) box.style.bottom = (bar.offsetHeight + 6) + 'px';
       box.classList.remove('hidden');
       const isRest = item.cat === 'weight' || item.cat === 'abs';
+      const rk = runKind(item);
+      const phase = rk && st.running ? runPhaseText(rk, getRunProfile().level, st.totalSec, st.remainingSec).replace(/\s*\([^)]*남음\)$/, '') : '';
       const label = !st.running ? '일시정지' : (isRest ? '세트 휴식' : '진행 중');
-      const key = item.id + '|' + st.running;
+      const key = item.id + '|' + st.running + '|' + phase;
       const pct = st.totalSec > 0 ? Math.max(0, Math.min(100, Math.round(((st.totalSec - st.remainingSec) / st.totalSec) * 100))) : 0;
       if (key !== floatingTimerKey) {
         floatingTimerKey = key;
@@ -3689,7 +3696,7 @@
           <div class="max-w-xl mx-auto bg-[#11141c]/95 backdrop-blur-md border ${st.running ? 'border-[#ffd54f]/60' : 'border-gray-600'} rounded-2xl px-3 py-2 shadow-2xl">
             <div class="flex items-center gap-1.5">
               <button type="button" onclick="jumpToRoutineCard(${item.id})" class="flex-1 min-w-0 text-left">
-                <div class="text-[10px] text-gray-400 font-bold truncate">⏱️ ${label} · ${escapeHtml(mainName)}</div>
+                <div class="text-[10px] ${phase ? 'text-[#ffd54f]' : 'text-gray-400'} font-bold truncate">${phase ? escapeHtml(phase) : `⏱️ ${label} · ${escapeHtml(mainName)}`}</div>
                 <div id="ft-time" class="text-xl font-black ${st.running ? 'text-[#ffd54f]' : 'text-gray-300'} tabular-nums leading-tight">${formatTimerMMSS(st.remainingSec)}</div>
               </button>
               <button type="button" onclick="adjustCardTimerSeconds(${item.id}, 10)" class="${sb} px-2.5 bg-gray-800 text-gray-200">+10초</button>
@@ -3706,66 +3713,179 @@
       }
     }
     function jumpToRoutineCard(id) {
+      const f = findItemAnyDay(id, currentDay);
+      if (currentView !== 'workout') switchMainView('workout');
+      if (f && f.day !== currentDay) selectDay(f.day);
       openRoutineCardId = id;
       renderRoutine();
       const el = document.getElementById(`ex-card-${id}`);
       if (el) window.scrollBy({ top: el.getBoundingClientRect().top - 90, behavior: 'smooth' });
     }
 
+    // ── 운동 타이머: 끝나는 시각(endAt)을 기준으로 계산 ──
+    // 다른 화면·다른 앱에 갔다 와도, 앱이 다시 열려도 시간은 계속 흘러감
+    const ACTIVE_TIMERS_STORAGE = 'myDietActiveTimers_v1';
+    function findItemAnyDay(id, preferDay) {
+      const days = preferDay ? [preferDay].concat(ALL_DAYS.filter(d => d !== preferDay)) : ALL_DAYS;
+      for (const d of days) {
+        const it = (workoutData[d] || []).find(i => i.id === id);
+        if (it) return { item: it, day: d };
+      }
+      return null;
+    }
+    function timerRemaining(st) {
+      if (!st) return 0;
+      if (st.running && st.endAt) return Math.max(0, Math.ceil((st.endAt - Date.now()) / 1000));
+      return st.remainingSec;
+    }
+    function persistActiveTimers() {
+      const out = {};
+      Object.keys(cardTimers).forEach(k => {
+        const st = cardTimers[k];
+        if (!st || !(st.running || (st.remainingSec > 0 && st.remainingSec < st.totalSec))) return;
+        const f = findItemAnyDay(Number(k), st.day);
+        if (!f) return;
+        out[k] = { running: !!st.running, endAt: st.endAt || null, remainingSec: st.remainingSec, totalSec: st.totalSec, day: f.day, name: f.item.name, cat: f.item.cat };
+      });
+      try {
+        if (Object.keys(out).length) localStorage.setItem(ACTIVE_TIMERS_STORAGE, JSON.stringify(out));
+        else localStorage.removeItem(ACTIVE_TIMERS_STORAGE);
+      } catch (e) {}
+    }
+    function stopTimerTicker(st) {
+      if (st && st.intervalId) { clearInterval(st.intervalId); st.intervalId = null; }
+    }
+    function tickCardTimer(id, away) {
+      const st = cardTimers[id];
+      if (!st || !st.running) return;
+      st.remainingSec = timerRemaining(st);
+      updateCardTimerDOM(id);
+      if (st.remainingSec <= 0) finishCardTimer(id, away);
+    }
+    function startTimerTicker(id) {
+      const st = cardTimers[id];
+      if (!st) return;
+      stopTimerTicker(st);
+      st.intervalId = setInterval(() => tickCardTimer(id, document.visibilityState !== 'visible'), 1000);
+    }
+    function finishCardTimer(id, away) {
+      const st = cardTimers[id];
+      if (!st) return;
+      const endAt = st.endAt || Date.now();
+      stopTimerTicker(st);
+      st.running = false;
+      st.endAt = null;
+      st.remainingSec = 0;
+      persistActiveTimers();
+      const f = findItemAnyDay(id, st.day);
+      updateCardTimerDOM(id);
+      playAlarmSound();
+      try { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 500]); } catch (e) {}
+      if (!f) return;
+      const item = f.item;
+      // 끝난 지 1분 넘게 지났으면 다른 앱에 있다가 돌아온 것
+      const wasAway = away || (Date.now() - endAt > 60000);
+      if (item.cat === 'morning' || item.cat === 'cardio') {
+        item.done = true;
+        syncMainRoutineToDay1Checklist();
+        saveData();
+        showTimerDoneModal(item, Math.round(st.totalSec / 60), wasAway ? endAt : null);
+      } else {
+        showToast(wasAway
+          ? `⏰ [${item.name}] 휴식 타이머가 ${wtClock(endAt)}에 끝났어요. 다음 세트를 시작하세요.`
+          : `⏰ [${item.name}] 세트 휴식/운동 타이머가 완료되었습니다! 다음 세트를 시작하세요.`);
+      }
+    }
+    function showTimerDoneModal(item, minutes, awayEndAt) {
+      let box = document.getElementById('timer-done-modal');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'timer-done-modal';
+        box.className = 'fixed inset-0 z-[95] flex items-center justify-center bg-black/70 p-4';
+        document.body.appendChild(box);
+      }
+      const isRun = !!runKind(item);
+      const title = isRun ? '러닝 종료!' : (item.cat === 'morning' ? '아침 유산소 종료!' : '유산소 종료!');
+      const nm = String(item.name || '').replace(/\s*\([^)]*\)\s*$/, '');
+      box.innerHTML = `
+        <div class="w-full max-w-sm rounded-2xl bg-[#181c24] border border-[#00e676]/50 p-5 text-center shadow-2xl">
+          <div class="text-5xl">🏁</div>
+          <h3 class="text-xl font-black text-white mt-2">${title}</h3>
+          <p class="text-sm text-gray-300 mt-2 leading-relaxed">${escapeHtml(nm)} ${minutes}분이 끝났어요.<br>수고했어요! 💪</p>
+          ${awayEndAt ? `<p class="text-[11px] text-gray-500 mt-1.5">다른 화면에 있는 동안 ${wtClock(awayEndAt)}에 끝났어요</p>` : ''}
+          <p class="text-xs text-[#00e676] font-bold mt-2.5">✅ 완료로 체크했어요</p>
+          <button type="button" onclick="closeTimerDoneModal()" class="w-full mt-4 py-3 rounded-xl bg-[#00e676] text-black font-extrabold active:scale-95 transition">확인</button>
+        </div>`;
+      box.classList.remove('hidden');
+    }
+    function closeTimerDoneModal() {
+      const box = document.getElementById('timer-done-modal');
+      if (box) box.classList.add('hidden');
+    }
+    // 화면이 다시 보이면(다른 앱에서 돌아오면) 흘러간 시간을 바로 반영
+    function syncRunningTimers() {
+      Object.keys(cardTimers).forEach(k => {
+        const st = cardTimers[k];
+        if (st && st.running) tickCardTimer(Number(k), true);
+      });
+      renderFloatingTimer();
+    }
+    // 앱이 다시 열렸을 때 켜져 있던 타이머 되살리기
+    function restoreActiveTimers() {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(ACTIVE_TIMERS_STORAGE)); } catch (e) {}
+      if (!saved) return;
+      Object.keys(saved).forEach(k => {
+        const r = saved[k];
+        const id = Number(k);
+        const f = findItemAnyDay(id, r.day);
+        if (!f || f.item.name !== r.name) return;
+        cardTimers[id] = {
+          remainingSec: r.running ? Math.max(0, Math.ceil((r.endAt - Date.now()) / 1000)) : r.remainingSec,
+          totalSec: r.totalSec, running: !!r.running, endAt: r.running ? r.endAt : null,
+          intervalId: null, cat: f.item.cat, day: f.day
+        };
+        lastActiveTimerId = id;
+        if (r.running) {
+          if (cardTimers[id].remainingSec <= 0) finishCardTimer(id, true);
+          else startTimerTicker(id);
+        }
+      });
+      persistActiveTimers();
+    }
+
     function toggleCardTimer(id) {
-      const list = workoutData[currentDay] || [];
-      const item = list.find(i => i.id === id);
-      if (!item) return;
-      const st = ensureCardTimerState(item);
+      const f = findItemAnyDay(id, currentDay);
+      if (!f) return;
+      const st = ensureCardTimerState(f.item);
+      st.day = f.day;
 
       if (st.running) {
-        clearInterval(st.intervalId);
-        st.intervalId = null;
+        st.remainingSec = timerRemaining(st);
+        stopTimerTicker(st);
         st.running = false;
-        updateCardTimerDOM(id);
+        st.endAt = null;
       } else {
-        if (st.remainingSec <= 0) {
-          st.remainingSec = st.totalSec;
-        }
+        if (st.remainingSec <= 0) st.remainingSec = st.totalSec;
         lastActiveTimerId = id;
         st.running = true;
-        updateCardTimerDOM(id);
-        st.intervalId = setInterval(() => {
-          if (st.remainingSec > 0) {
-            st.remainingSec--;
-            updateCardTimerDOM(id);
-          } else {
-            clearInterval(st.intervalId);
-            st.intervalId = null;
-            st.running = false;
-            updateCardTimerDOM(id);
-            playAlarmSound();
-            if (item.cat === 'morning' || item.cat === 'cardio') {
-              item.done = true;
-              syncMainRoutineToDay1Checklist();
-              saveData();
-              showToast(`🎉 [${item.name}] 타이머 완료! 자동으로 완료 체크되었습니다.`);
-            } else {
-              showToast(`⏰ [${item.name}] 세트 휴식/운동 타이머가 완료되었습니다! 다음 세트를 시작하세요.`);
-            }
-          }
-        }, 1000);
+        st.endAt = Date.now() + st.remainingSec * 1000;
+        startTimerTicker(id);
       }
+      persistActiveTimers();
+      updateCardTimerDOM(id);
     }
 
     function setCardTimerPreset(id, seconds, autoStart = false) {
-      const list = workoutData[currentDay] || [];
-      const item = list.find(i => i.id === id);
-      if (!item) return;
-      const st = ensureCardTimerState(item);
-
-      if (st.intervalId) {
-        clearInterval(st.intervalId);
-        st.intervalId = null;
-      }
+      const f = findItemAnyDay(id, currentDay);
+      if (!f) return;
+      const st = ensureCardTimerState(f.item);
+      stopTimerTicker(st);
       st.running = false;
+      st.endAt = null;
       st.totalSec = seconds;
       st.remainingSec = seconds;
+      persistActiveTimers();
       updateCardTimerDOM(id);
 
       if (autoStart) {
@@ -3774,29 +3894,27 @@
     }
 
     function adjustCardTimerSeconds(id, deltaSec) {
-      const list = workoutData[currentDay] || [];
-      const item = list.find(i => i.id === id);
-      if (!item) return;
-      const st = ensureCardTimerState(item);
+      const f = findItemAnyDay(id, currentDay);
+      if (!f) return;
+      const st = ensureCardTimerState(f.item);
 
-      const nextSec = Math.max(5, st.remainingSec + deltaSec);
+      const nextSec = Math.max(5, timerRemaining(st) + deltaSec);
       st.remainingSec = nextSec;
+      if (st.running) st.endAt = Date.now() + nextSec * 1000;
       if (nextSec > st.totalSec) st.totalSec = nextSec;
+      persistActiveTimers();
       updateCardTimerDOM(id);
     }
 
     function resetCardTimer(id) {
-      const list = workoutData[currentDay] || [];
-      const item = list.find(i => i.id === id);
-      if (!item) return;
-      const st = ensureCardTimerState(item);
-
-      if (st.intervalId) {
-        clearInterval(st.intervalId);
-        st.intervalId = null;
-      }
+      const f = findItemAnyDay(id, currentDay);
+      if (!f) return;
+      const st = ensureCardTimerState(f.item);
+      stopTimerTicker(st);
       st.running = false;
+      st.endAt = null;
       st.remainingSec = st.totalSec;
+      persistActiveTimers();
       updateCardTimerDOM(id);
     }
 
@@ -4848,6 +4966,7 @@
     function renderRoutine() {
       const container = document.getElementById('routine-container');
       container.innerHTML = '';
+      Object.values(cardTimers).forEach(t => { if (t && t.running) t.remainingSec = timerRemaining(t); });
       const list = workoutData[currentDay] || [];
 
       // 식단은 [체크리스트] 탭, 기상 후 몸무게는 [몸무게] 탭에서 관리
@@ -7847,8 +7966,10 @@
 
     // 앱을 켜둔 채로 주가 바뀌는 경우도 처리
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') checkWeeklyRollover(true);
+      if (document.visibilityState === 'visible') { syncRunningTimers(); checkWeeklyRollover(true); }
     });
+    window.addEventListener('pageshow', () => syncRunningTimers());
+    window.addEventListener('focus', () => syncRunningTimers());
 
     // =====================================================
     // ★ 처음 시작 화면 (처음 설치한 사람만) + 앱 시작일
@@ -8063,6 +8184,8 @@
       renderBackupStatus();
       checkBackupReminder();
       switchMainView('checklist'); // 앱을 열면 체크리스트부터
+      restoreActiveTimers();
+      renderFloatingTimer();
       showOnboardingIfNeeded();
       try {
         if (sessionStorage.getItem('myDietObDone')) {
