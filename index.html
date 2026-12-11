@@ -790,7 +790,7 @@
         <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5">
           <span class="text-[11px] text-gray-400 font-semibold">총 누적 운동일</span>
           <div id="kpi-total-days" class="text-xl font-black text-purple-400 mt-1">0일</div>
-          <span class="text-[11px] text-gray-400">오운완 기록 저장 기준</span>
+          <span class="text-[11px] text-gray-400">저장된 기록 중 운동 50% 이상</span>
         </div>
       </div>
 
@@ -6273,7 +6273,8 @@
         recent14Grid.appendChild(badge);
       }
 
-      const totalLoggedDays = Object.keys(workoutHistory).filter(k => getDayWorkoutStatus(k).complete).length;
+      // 운동 50% 이상 한 날(완료 + 진행)을 운동한 날로 셈
+      const totalLoggedDays = Object.keys(workoutHistory).filter(k => getDayWorkoutStatus(k).level !== 'miss').length;
       const curW = Number(weightConfig.currentWeight || 80.0);
       const startW = Number(weightConfig.startWeight || 80.0);
       const diffW = Number((curW - startW).toFixed(1));
