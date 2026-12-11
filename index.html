@@ -808,7 +808,9 @@
           </span>
         </div>
 
-        <div id="weekly-stamp-grid" class="grid grid-cols-7 gap-1.5 mb-4"></div>
+        <div id="weekly-stamp-grid" class="grid grid-cols-7 gap-1.5 mb-1.5"></div>
+        <p class="text-[10px] text-gray-500 mb-3">🔴 미실시 칸을 누르면 체크 안 된 운동을 볼 수 있어요.</p>
+        <div id="day-status-detail" class="hidden mb-4 p-3 rounded-xl bg-[#12161f] border border-rose-500/30"></div>
 
         <div class="pt-3 border-t border-gray-800">
           <div class="flex justify-between items-center mb-2">
@@ -3335,26 +3337,57 @@
     const DAY_STATUS_STORAGE = 'myDietDayStatus_v1';
     let dayStatusSnap = {};
     try { dayStatusSnap = JSON.parse(localStorage.getItem(DAY_STATUS_STORAGE)) || {}; } catch (e) { dayStatusSnap = {}; }
-    function freezeWeekStatus(srcData) {
-      if (!srcData) return;
-      const dayMap = ['일', '월', '화', '수', '목', '금', '토'];
-      const todayIso = formatIsoDate(new Date());
-      const monday = getMondayOfCurrentWeek(new Date());
-      for (let i = 0; i < 7; i++) {
-        const d = new Date(monday); d.setDate(monday.getDate() + i);
-        const iso = formatIsoDate(d);
-        if (iso > todayIso) break;
-        const ex = (srcData[dayMap[d.getDay()]] || []).filter(it => WORKOUT_CATS.includes(it.cat));
-        const c = { total: ex.length, done: ex.filter(it => it.done).length };
-        if (c.done === 0 || c.total === 0) continue;
-        const prev = dayStatusSnap[iso];
-        if (!prev || c.done / c.total >= prev.done / prev.total) dayStatusSnap[iso] = c;
-      }
-      // 60일 지난 보관 기록은 정리
+    const WEEK_DAY_ORDER = ['월', '화', '수', '목', '금', '토', '일'];
+    function isoForWeekDay(dayName) {
+      const idx = WEEK_DAY_ORDER.indexOf(dayName);
+      if (idx < 0) return null;
+      const m = getMondayOfCurrentWeek(new Date());
+      const d = new Date(m); d.setDate(m.getDate() + idx);
+      return formatIsoDate(d);
+    }
+    function liveDayStatus(list) {
+      const ex = (list || []).filter(it => WORKOUT_CATS.includes(it.cat));
+      return {
+        total: ex.length,
+        done: ex.filter(it => it.done).length,
+        names: ex.map(it => it.name),
+        miss: ex.filter(it => !it.done).map(it => it.name)
+      };
+    }
+    function statusRatio(o) { return o && o.total > 0 ? o.done / o.total : -1; }
+    // 그날(이번 주, 오늘까지) 체크 상태를 기록해 둠.
+    // 운동 목록이 그대로면 체크/해제를 그대로 반영하고, 분할 변경·랜덤 교체·운동 변경으로 목록이 바뀌었으면
+    // 더 많이 한 경우에만 갱신 → 이미 한 날의 기록이 나중에 루틴을 바꿔도 줄어들지 않음
+    function rememberDayStatus(dayName, srcData) {
+      const iso = isoForWeekDay(dayName);
+      if (!iso || iso > formatIsoDate(new Date())) return;
+      const live = liveDayStatus((srcData || workoutData)[dayName]);
+      if (live.total === 0) return;
+      const prev = dayStatusSnap[iso];
+      const sameList = prev && prev.names && !prev.manual && prev.names.join('|') === live.names.join('|');
+      if (!prev || sameList || statusRatio(live) > statusRatio(prev)) dayStatusSnap[iso] = live;
+    }
+    function persistDayStatus() {
       const cut = new Date(); cut.setDate(cut.getDate() - 60);
       const cutIso = formatIsoDate(cut);
       Object.keys(dayStatusSnap).forEach(k => { if (k < cutIso) delete dayStatusSnap[k]; });
       try { localStorage.setItem(DAY_STATUS_STORAGE, JSON.stringify(dayStatusSnap)); } catch (e) {}
+    }
+    // 루틴을 통째로 바꾸기 직전에 이번 주 모든 날의 상태를 기록
+    function freezeWeekStatus(srcData) {
+      if (!srcData) return;
+      WEEK_DAY_ORDER.forEach(d => rememberDayStatus(d, srcData));
+      persistDayStatus();
+    }
+    // 저장할 때마다: 오늘 + 지금 보고 있는 요일(이번 주 날짜를 보고 있을 때)
+    function rememberCurrentStatus() {
+      try {
+        const dm = ['일', '월', '화', '수', '목', '금', '토'];
+        rememberDayStatus(dm[new Date().getDay()]);
+        // 이번 주 날짜를 보고 있을 때만: 요일 탭으로 지난 요일(이번 주)을 고친 것도 기록
+        if (getActiveDateIso() >= formatIsoDate(getMondayOfCurrentWeek(new Date()))) rememberDayStatus(currentDay);
+        persistDayStatus();
+      } catch (e) {}
     }
     let currentView = 'checklist';
     let day1FilterCat = 'ALL';
@@ -3476,6 +3509,7 @@
 
     function saveData() {
       localStorage.setItem('myDietRoutine_v6', JSON.stringify(workoutData));
+      rememberCurrentStatus();
       localStorage.setItem('myDietDay1Checklist_v6', JSON.stringify(day1ChecklistData));
       renderDay1ChecklistWidget();
       renderRoutine();
@@ -6019,6 +6053,7 @@
 
     function renderAnalyticsDashboard() {
       renderWeeklyStampAndKpis();
+      renderDayStatusDetail();
       renderBedtimeWeightTrendChart();
       renderWeightProgressionTable();
       renderHistoryLogList();
@@ -6039,16 +6074,19 @@
       const todayIso = formatIsoDate(new Date());
       const thisMondayIso = formatIsoDate(getMondayOfCurrentWeek(new Date()));
       const log = workoutHistory[iso];
-      let total = 0, done = 0;
+      let total = 0, done = 0, miss = null, manual = false;
       if (iso >= thisMondayIso && iso <= todayIso) {
         // 이번 주: 지금 체크 상태가 그날 기록 (매주 월요일 초기화)
-        const c = countWorkoutItems(workoutData[dName]);
-        total = c.total; done = c.done;
-        // 분할 변경·랜덤 교체 전에 해둔 기록이나 저장한 기록이 더 많이 했으면 그걸 사용
-        const saved = log && log.exTotal !== undefined ? { total: log.exTotal, done: log.exDone || 0 } : null;
-        [dayStatusSnap[iso], saved].forEach(o => {
-          if (o && o.total > 0 && o.done / o.total > (total > 0 ? done / total : -1)) { total = o.total; done = o.done; }
-        });
+        // 지난 날은 그날 기록해 둔 상태를 그대로 사용 (루틴을 바꿔도 변하지 않음), 오늘은 지금 체크 상태
+        const live = liveDayStatus(workoutData[dName]);
+        const snap = dayStatusSnap[iso];
+        // 지난 날 + 그날 기록(운동 이름까지 있는 기록)이 있으면 그 기록 그대로, 아니면 더 많이 한 쪽
+        let base = (iso < todayIso && snap && snap.names) ? snap : (statusRatio(snap) > statusRatio(live) ? snap : live);
+        const saved = log && log.exTotal !== undefined ? { total: log.exTotal, done: log.exDone || 0, miss: [] } : null;
+        if (statusRatio(saved) > statusRatio(base)) base = saved;
+        total = base.total; done = base.done;
+        miss = base.miss || null;
+        manual = !!base.manual;
       } else if (log) {
         if (log.exTotal !== undefined) {
           total = log.exTotal; done = log.exDone || 0;
@@ -6059,7 +6097,62 @@
           if (done > total) total = done;
         }
       }
-      return { total, done, complete: total > 0 && done >= total };
+      if (iso < thisMondayIso) {
+        // 지난 주: 저장한 기록과 그날 기억해 둔 체크 상태 중 더 많이 한 쪽
+        const snap = dayStatusSnap[iso];
+        if (snap && statusRatio(snap) > (total > 0 ? done / total : -1)) {
+          total = snap.total; done = snap.done; miss = snap.miss || null; manual = !!snap.manual;
+        }
+      }
+      return { total, done, miss, manual, complete: total > 0 && done >= total };
+    }
+
+    // 지표 탭: 지난 날 미실시 카드를 누르면 빠진 운동을 보여주고, 그날 다 했으면 완료로 고칠 수 있게
+    let dayDetailIso = null;
+    function showDayStatusDetail(iso) {
+      dayDetailIso = dayDetailIso === iso ? null : iso;
+      renderDayStatusDetail();
+    }
+    function renderDayStatusDetail() {
+      const box = document.getElementById('day-status-detail');
+      if (!box) return;
+      if (!dayDetailIso) { box.innerHTML = ''; box.classList.add('hidden'); return; }
+      const iso = dayDetailIso;
+      const st = getDayWorkoutStatus(iso);
+      const d = new Date(iso + 'T00:00:00');
+      const dn = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+      const missHtml = st.miss && st.miss.length
+        ? st.miss.map(n => `<span class="inline-block px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-200 text-[11px] font-bold mr-1 mb-1">${escapeHtml(String(n).replace(/\s*\(.*$/, ''))}</span>`).join('')
+        : '<span class="text-[11px] text-gray-500">어떤 운동이 빠졌는지는 기록이 없어요 (이 기능이 생기기 전 기록)</span>';
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="text-xs font-extrabold text-white">${dn} ${d.getMonth() + 1}/${d.getDate()} · 운동 ${st.done}/${st.total} 완료</span>
+          <button type="button" onclick="showDayStatusDetail('${iso}')" class="text-gray-500 text-xs px-1">✕</button>
+        </div>
+        <div class="text-[11px] text-gray-400 mb-1">체크 안 된 운동</div>
+        <div class="mb-2">${missHtml}</div>
+        <p class="text-[11px] text-gray-400 mb-2">운동을 다 했는데 체크만 빠뜨렸다면 아래 버튼으로 완료로 바꿀 수 있어요.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="markDayComplete('${iso}')" class="py-2 rounded-xl bg-[#00e676] text-black font-extrabold text-xs active:scale-95">✅ 그날 다 했어요</button>
+          <button type="button" onclick="openDayRoutine('${iso}')" class="py-2 rounded-xl bg-[#212631] border border-gray-700 text-gray-200 font-bold text-xs active:scale-95">📋 그날 루틴 보기</button>
+        </div>`;
+    }
+    function markDayComplete(iso) {
+      const st = getDayWorkoutStatus(iso);
+      if (!confirm(`${iso.slice(5).replace('-', '/')} 운동을 모두 한 것으로 바꿀까요?`)) return;
+      const total = st.total || 1;
+      dayStatusSnap[iso] = { total, done: total, names: [], miss: [], manual: true };
+      persistDayStatus();
+      dayDetailIso = null;
+      renderAnalyticsDashboard();
+      showToast(`🟢 ${iso.slice(5).replace('-', '/')} 운동 완료로 바꿨어요.`);
+    }
+    function openDayRoutine(iso) {
+      dayDetailIso = null;
+      document.getElementById('workout-date-picker').value = iso;
+      onDatePickerChange();
+      switchMainView('workout');
     }
 
     function renderWeeklyStampAndKpis() {
@@ -6114,11 +6207,9 @@
 
         const cell = document.createElement('div');
         cell.className = `p-2 rounded-xl border text-center flex flex-col items-center justify-between cursor-pointer hover:opacity-90 transition ${cardStyle}`;
-        cell.onclick = () => {
-          document.getElementById('workout-date-picker').value = iso;
-          onDatePickerChange();
-          switchMainView('workout');
-        };
+        cell.onclick = (!isFuture && !isToday && !st.complete)
+          ? () => showDayStatusDetail(iso)
+          : () => openDayRoutine(iso);
         cell.innerHTML = `
           <span class="text-[11px] font-extrabold ${isToday ? 'underline text-[#29b6f6]' : ''}">${dayLabels[i]}</span>
           <span class="text-[10px] text-gray-400 mb-1">${mmdd}</span>
@@ -7382,7 +7473,32 @@
       if (at ? at < thisMonday : !(lsGet('myDietSplit_v1') && thisMonday === '2026-12-07')) return;
       let backup = null;
       try { backup = JSON.parse(lsGet(ROUTINE_BACKUP_STORAGE)); } catch (e) {}
-      if (backup) freezeWeekStatus(backup);
+      if (!backup) return;
+      WEEK_DAY_ORDER.forEach(d => {
+        const iso = isoForWeekDay(d);
+        if (!iso || iso > formatIsoDate(new Date())) return;
+        const b = liveDayStatus(backup[d]);
+        const best = statusRatio(b) > statusRatio(liveDayStatus(workoutData[d])) ? b : null;
+        if (best && best.done > 0 && statusRatio(best) > statusRatio(dayStatusSnap[iso])) dayStatusSnap[iso] = best;
+      });
+      persistDayStatus();
+    }
+    // 한 번만: 위에서 되살린 기록에 '빠진 운동 이름'을 백업에서 찾아 붙임
+    function recoverMissingNamesFromBackup() {
+      if (lsGet('myDietDayStatusRecover_v2')) return;
+      lsSet('myDietDayStatusRecover_v2', '1');
+      let backup = null;
+      try { backup = JSON.parse(lsGet(ROUTINE_BACKUP_STORAGE)); } catch (e) {}
+      if (!backup) return;
+      let changed = false;
+      WEEK_DAY_ORDER.forEach(d => {
+        const iso = isoForWeekDay(d);
+        const snap = dayStatusSnap[iso];
+        if (!snap || snap.names) return;
+        const b = liveDayStatus(backup[d]);
+        if (b.total === snap.total && b.done === snap.done) { dayStatusSnap[iso] = b; changed = true; }
+      });
+      if (changed) persistDayStatus();
     }
 
     function exportAllData() {
@@ -7432,6 +7548,7 @@
       populateNewExercisePresetDropdown();
       migrateDipMachineToTriceps();
       recoverWeekStatusFromBackup();
+      recoverMissingNamesFromBackup();
       checkWeeklyRollover(false);
       renderSplitDayLabels();
       renderSplitCard();
