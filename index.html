@@ -773,7 +773,7 @@
       <!-- KPI Summary Cards (4 Metrics) -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5">
-          <span class="text-[11px] text-gray-400 font-semibold">이번 주 운동 출석</span>
+          <span class="text-[11px] text-gray-400 font-semibold">이번 주 운동 출석 <span class="text-gray-500 font-normal">(50% 이상)</span></span>
           <div id="kpi-weekly-days" class="text-xl font-black text-[#00e676] mt-1">0 / 7일</div>
           <span id="kpi-weekly-status" class="text-[11px] text-gray-400">운동 한 날 0 · 안 한 날 0</span>
         </div>
@@ -6278,13 +6278,17 @@
       const startW = Number(weightConfig.startWeight || 80.0);
       const diffW = Number((curW - startW).toFixed(1));
 
-      document.getElementById('kpi-weekly-days').innerText = `${doneDaysThisWeek} / 7일`;
-      document.getElementById('kpi-weekly-status').innerText = `운동완료 ${doneDaysThisWeek}일${partialDaysThisWeek ? ` · 진행 ${partialDaysThisWeek}일` : ''} · 안한날 ${missedDaysThisWeek}일`;
+      // 출석: 운동 50% 이상 한 날(완료 + 진행)은 한 날로 셈
+      const attendDaysThisWeek = doneDaysThisWeek + partialDaysThisWeek;
+      document.getElementById('kpi-weekly-days').innerText = `${attendDaysThisWeek} / 7일`;
+      document.getElementById('kpi-weekly-status').innerText = partialDaysThisWeek
+        ? `🟢 완료 ${doneDaysThisWeek} · 🟡 ${partialDaysThisWeek} · 🔴 ${missedDaysThisWeek}`
+        : `운동완료 ${doneDaysThisWeek}일 · 안한날 ${missedDaysThisWeek}일`;
       document.getElementById('kpi-weight-change').innerText = `${diffW > 0 ? '+' + diffW : diffW} kg`;
       document.getElementById('kpi-weight-sub').innerText = `시작 ${startW}kg → 현재 ${curW}kg`;
       document.getElementById('kpi-weekly-volume').innerText = `${weeklyVolumeSum.toLocaleString()} kg`;
       document.getElementById('kpi-total-days').innerText = `${totalLoggedDays}일`;
-      document.getElementById('current-week-summary-badge').innerText = `운동 한 날 ${doneDaysThisWeek}일${partialDaysThisWeek ? ` / 진행 ${partialDaysThisWeek}일` : ''} / 안 한 날 ${missedDaysThisWeek}일`;
+      document.getElementById('current-week-summary-badge').innerText = `운동 한 날 ${attendDaysThisWeek}일 / 안 한 날 ${missedDaysThisWeek}일`;
     }
 
     function renderBedtimeWeightTrendChart() {
