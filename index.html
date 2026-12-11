@@ -318,6 +318,19 @@
       </button>
     </div>
 
+    <!-- 💾 백업 알림 (2주마다, 앱 안에서만) -->
+    <div id="backup-reminder" class="hidden mb-4 p-3 rounded-2xl bg-[#14202b] border border-[#29b6f6]/50 flex items-center gap-2.5">
+      <span class="text-2xl shrink-0">💾</span>
+      <div class="flex-1 min-w-0">
+        <div id="backup-reminder-title" class="text-[13px] font-extrabold text-white">백업할 때가 됐어요</div>
+        <div class="text-[11px] text-gray-400 leading-snug">기록은 이 휴대폰 안에만 있어요. 파일로 저장해 두면 앱을 지워도 되살릴 수 있어요.</div>
+      </div>
+      <div class="flex flex-col gap-1 shrink-0">
+        <button type="button" onclick="exportAllData()" class="px-3 py-1.5 rounded-lg bg-[#29b6f6] text-black font-extrabold text-xs">지금 백업</button>
+        <button type="button" onclick="snoozeBackupReminder()" class="px-3 py-1 rounded-lg text-gray-400 font-bold text-[11px]">나중에</button>
+      </div>
+    </div>
+
     <!-- ==========================================
          VIEW 1: 오늘의 운동
          ========================================== -->
@@ -532,7 +545,8 @@
         </div>
         <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5 mb-4">
           <div class="text-xs font-extrabold text-[#29b6f6] mb-1">💾 기록 백업 · 복원 (폰 바꿀 때 / HTML에서 앱으로 옮길 때)</div>
-          <p class="text-[11px] text-gray-400 mb-2.5">백업 파일 하나에 루틴·체크리스트·체중·운동 기록이 모두 들어가요.</p>
+          <p class="text-[11px] text-gray-400 mb-1">백업 파일 하나에 루틴·체크리스트·체중·운동 기록이 모두 들어가요.</p>
+          <p id="backup-status" class="text-[11px] font-bold text-gray-300 mb-2.5"></p>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="exportAllData()" class="py-2.5 rounded-xl bg-[#29b6f6] text-black text-xs font-extrabold active:scale-95 transition">⬇️ 백업 파일 저장</button>
             <button type="button" onclick="document.getElementById('import-file').click()" class="py-2.5 rounded-xl bg-[#212631] text-gray-200 border border-gray-700 text-xs font-bold active:scale-95 transition">⬆️ 백업 불러오기</button>
@@ -722,7 +736,7 @@
             <h3 class="text-sm font-extrabold text-[#ffd54f] flex items-center gap-1.5">
               <span>☀️</span> 몸무게 변화 그래프
             </h3>
-            <p class="text-[11px] text-gray-400 mt-0.5">기상 후 기록한 몸무게가 시작 체중 및 직전 측정일 대비 어떻게 변했는지 보여줍니다.</p>
+            <p class="text-[11px] text-gray-400 mt-0.5">점은 매일 잰 몸무게, 초록 선은 최근 7일 평균이에요. 매일 오르내려도 선이 내려가면 잘 빠지고 있는 거예요.</p>
           </div>
           <span id="weight-trend-summary-badge" class="px-2.5 py-1 rounded-lg bg-[#ffd54f]/20 text-[#ffd54f] font-extrabold text-xs">
             시작 대비 0.0kg
@@ -730,6 +744,9 @@
         </div>
         <div id="weight-chart-container" class="space-y-2"></div>
       </div>
+
+      <!-- 📏 허리둘레 (일주일에 한 번) -->
+      <div id="waist-card" class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 shadow-lg"></div>
     </div>
 
     <!-- ==========================================
@@ -805,6 +822,18 @@
         </div>
       </div>
 
+
+      <!-- 🏆 종목별 최고 기록 -->
+      <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 shadow-lg">
+        <div class="flex justify-between items-center gap-2 mb-3 pb-2 border-b border-gray-800">
+          <div>
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5"><span>🏆</span> 종목별 최고 기록</h3>
+            <p class="text-[11px] text-gray-400 mt-0.5">운동을 완료할 때마다 종목별 최고 무게를 자동으로 모아요.</p>
+          </div>
+          <span id="pr-count" class="text-xs font-bold text-gray-400 shrink-0"></span>
+        </div>
+        <div id="pr-board" class="space-y-1.5"></div>
+      </div>
 
       <!-- 3. Weight Progression Comparison -->
       <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 shadow-lg">
@@ -3701,6 +3730,7 @@
 
       if (nextDoneSets >= totalSets) {
         item.done = true;
+        recordLastLift(item, undefined, true);
         syncMainRoutineToDay1Checklist();
         saveData();
         playAlarmSound();
@@ -4617,8 +4647,10 @@
       } else if (viewName === 'weight') {
         renderBedtimeWeightCard();
         renderBedtimeWeightTrendChart();
+        renderWaistCard();
       } else {
         renderAnalyticsDashboard();
+        renderPrBoard();
       }
       renderFloatingTimer();
       window.scrollTo({ top: 0 });
@@ -5036,6 +5068,8 @@
             const assistedS = isAssistedExercise(item.name);
             const wPart = w > 0 ? `${assistedS ? '도움 ' : ''}${w}kg × ` : '';
             summaryLine = `<span class="text-gray-200 font-bold">${wPart}${r}회 × ${sTot}세트</span>` + (ds > 0 && !item.done ? ` <span class="text-[#00e676] font-extrabold">· ${ds}/${sTot} 세트</span>` : '');
+            const sug = !item.done ? getOverloadSuggestion(item) : null;
+            if (sug) summaryLine += ` <span class="text-[#ffd54f] font-extrabold">· 📈 ${sug.label} 도전</span>`;
             if (!item.done && (item.cat === 'weight' || item.cat === 'abs')) {
               setBtnHtml = `<button type="button" onclick="event.stopPropagation(); completeSetAndStartRestTimer(${item.id})" class="shrink-0 px-2.5 py-2 rounded-lg bg-[#00e676]/15 border border-[#00e676]/50 text-[#00e676] font-extrabold text-[11px] leading-none active:scale-95 transition">세트 ✓<span class="block text-[10px] font-bold text-gray-300 mt-1">${ds}/${sTot}</span></button>`;
             }
@@ -5066,6 +5100,14 @@
 
           const expandedBody = isOpen ? `
             <div class="mt-2.5 pt-2.5 border-t border-gray-800">
+              ${(() => {
+                const sug = !item.done ? getOverloadSuggestion(item) : null;
+                if (!sug) return '';
+                return `<div class="mb-2.5 p-2.5 rounded-xl bg-[#ffd54f]/10 border border-[#ffd54f]/40 flex items-center gap-2">
+                  <div class="flex-1 min-w-0 text-[11px] text-gray-200 leading-snug"><strong class="text-[#ffd54f]">📈 2번 연속 목표 달성!</strong><br>오늘은 <strong class="text-white">${sug.label}</strong>에 도전해 보세요.</div>
+                  <button type="button" onclick="applyOverloadSuggestion(${item.id})" class="shrink-0 px-3 py-2 rounded-lg bg-[#ffd54f] text-black font-extrabold text-xs active:scale-95">${sug.label}로 올리기</button>
+                </div>`;
+              })()}
               <p class="text-[11px] text-emerald-400 font-bold leading-snug">🎯 ${escapeHtml(guide.target)}</p>
               ${mainName !== item.name ? `<p class="text-[11px] text-gray-400 mt-0.5">${escapeHtml(item.name)}</p>` : ''}
               <p class="text-xs text-gray-300 mt-1 leading-snug">${escapeHtml(item.detail)}</p>
@@ -5167,7 +5209,7 @@
       const target = list.find(i => i.id === id);
       if (target) {
         target.done = !target.done;
-        if (target.done) recordLastLift(target);
+        if (target.done) recordLastLift(target, undefined, true);
         syncMainRoutineToDay1Checklist();
         if ((target.cat === 'night' || target.isBedtimeWeight) && target.done) {
           saveBedtimeWeightToDateHistory(getActiveDateIso(), weightConfig.currentWeight);
@@ -6117,62 +6159,317 @@
         ? `시작(${startW}kg) 대비 총 ${diffW}kg 감량 중 🔥`
         : `시작(${startW}kg) 대비 +${diffW}kg`;
 
-      const weightLogs = Object.keys(workoutHistory)
+      const allLogs = Object.keys(workoutHistory)
         .sort()
         .filter(dKey => workoutHistory[dKey] && workoutHistory[dKey].bodyWeightNum)
-        .map(dKey => ({
-          date: dKey,
-          day: workoutHistory[dKey].day,
-          weight: Number(workoutHistory[dKey].bodyWeightNum)
-        }))
-        .slice(-10);
+        .map(dKey => ({ date: dKey, day: workoutHistory[dKey].day, weight: Number(workoutHistory[dKey].bodyWeightNum) }));
 
-      if (weightLogs.length === 0) {
+      if (allLogs.length === 0) {
         container.innerHTML = `
           <div class="text-center py-6 text-xs text-gray-400">
             아직 기록된 기상 후 몸무게 데이터가 없습니다.<br>
-            상단의 <strong>[✨ 2주 샘플 기록 채우기]</strong>를 누르거나 첫 번째 탭에서 오늘의 몸무게를 기록해 보세요!
+            위쪽 카드에서 오늘 아침 몸무게를 기록해 보세요!
           </div>
         `;
         return;
       }
 
-      const weights = weightLogs.map(l => l.weight);
-      const minW = Math.min(...weights, targetW) - 1;
-      const maxW = Math.max(...weights, startW) + 1;
-      const range = Math.max(1, maxW - minW);
+      const dayMs = 86400000;
+      const toTs = iso => new Date(iso + 'T00:00:00').getTime();
+      // 7일 평균: 그날 포함 최근 7일 안의 기록 평균
+      allLogs.forEach(l => {
+        const t = toTs(l.date);
+        const win = allLogs.filter(o => { const ot = toTs(o.date); return ot <= t && ot > t - 7 * dayMs; });
+        l.avg = Number((win.reduce((sum, o) => sum + o.weight, 0) / win.length).toFixed(1));
+      });
+      const lastTs = toTs(allLogs[allLogs.length - 1].date);
+      let logs = allLogs.filter(l => toTs(l.date) > lastTs - 30 * dayMs); // 최근 30일
+      if (logs.length < 2) logs = allLogs.slice(-10);
 
-      const barsHtml = weightLogs.map((item, idx) => {
-        const prevW = idx > 0 ? weightLogs[idx - 1].weight : startW;
-        const delta = Number((item.weight - prevW).toFixed(1));
-        const heightPct = Math.max(18, Math.min(95, Math.round(((item.weight - minW) / range) * 85)));
-        const deltaTag = delta < 0
-          ? `<span class="text-[#00e676] font-extrabold">${delta}</span>`
-          : (delta > 0 ? `<span class="text-rose-400 font-bold">+${delta}</span>` : `<span class="text-gray-500">0.0</span>`);
-
-        return `
-          <div class="flex flex-col items-center flex-1 min-w-[44px]">
-            <div class="text-[10px] font-black text-[#ffd54f]">${item.weight.toFixed(1)}</div>
-            <div class="text-[9px] mb-1">${deltaTag}</div>
-            <div class="w-full h-28 bg-gray-800/70 rounded-lg flex items-end p-1">
-              <div class="w-full rounded-md bg-gradient-to-t from-[#ffd54f] to-[#00e676] transition-all duration-300" style="height: ${heightPct}%"></div>
+      // 이번 7일 평균 vs 그 전 7일 평균
+      const todayTs = toTs(getTodayIsoString());
+      const inRange = (from, to) => allLogs.filter(l => { const t = toTs(l.date); return t > todayTs - to * dayMs && t <= todayTs - from * dayMs; });
+      const mean = arr => arr.length ? arr.reduce((x, l) => x + l.weight, 0) / arr.length : null;
+      const thisWeek = mean(inRange(0, 7));
+      const lastWeek = mean(inRange(7, 14));
+      let headline = '';
+      if (thisWeek !== null) {
+        const d = lastWeek !== null ? Number((thisWeek - lastWeek).toFixed(1)) : null;
+        headline = `
+          <div class="flex items-end justify-between gap-2">
+            <div>
+              <div class="text-[11px] text-gray-400 font-bold">최근 7일 평균</div>
+              <div class="text-2xl font-black text-white leading-tight">${thisWeek.toFixed(1)}<span class="text-sm text-gray-400 font-bold ml-0.5">kg</span></div>
             </div>
-            <div class="text-[10px] text-gray-300 font-bold mt-1">${item.date.slice(5).replace('-', '/')}</div>
-            <div class="text-[9px] text-gray-500">${item.day}요일</div>
-          </div>
-        `;
-      }).join('');
+            ${d === null ? '<span class="text-[11px] text-gray-500 mb-1">지난주 기록이 쌓이면 비교해 드려요</span>'
+              : `<span class="mb-1 px-2.5 py-1 rounded-lg text-xs font-extrabold ${d < 0 ? 'bg-emerald-500/15 text-[#00e676]' : d > 0 ? 'bg-rose-500/15 text-rose-300' : 'bg-gray-800 text-gray-300'}">지난주보다 ${d > 0 ? '▲ ' + d + 'kg' : d < 0 ? '▼ ' + Math.abs(d) + 'kg' : '그대로'}</span>`}
+          </div>`;
+      }
+
+      // ── SVG 꺾은선 그래프 ──
+      const W = 340, H = 190, padL = 34, padR = 48, padT = 12, padB = 24;
+      const vals = logs.flatMap(l => [l.weight, l.avg]);
+      let minV = Math.min(...vals), maxV = Math.max(...vals);
+      const showTarget = targetW >= minV - 3 && targetW <= maxV + 3;
+      if (showTarget) { minV = Math.min(minV, targetW); maxV = Math.max(maxV, targetW); }
+      const span = Math.max(1, maxV - minV);
+      const step = span <= 2 ? 0.5 : span <= 5 ? 1 : span <= 10 ? 2 : 5;
+      const yMin = Math.floor((minV - 0.3) / step) * step;
+      const yMax = Math.ceil((maxV + 0.3) / step) * step;
+      const t0 = toTs(logs[0].date), t1 = toTs(logs[logs.length - 1].date);
+      const xOf = iso => logs.length === 1 || t1 === t0 ? padL + (W - padL - padR) / 2 : padL + ((toTs(iso) - t0) / (t1 - t0)) * (W - padL - padR);
+      const yOf = v => padT + (1 - (v - yMin) / (yMax - yMin)) * (H - padT - padB);
+      let grid = '';
+      for (let v = yMin; v <= yMax + 1e-9; v += step) {
+        const y = yOf(v).toFixed(1);
+        grid += `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="#2a303c" stroke-width="1"/>
+          <text x="${padL - 5}" y="${(+y + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#7d8595">${Number(v.toFixed(1))}</text>`;
+      }
+      const target = showTarget ? `<line x1="${padL}" x2="${W - padR}" y1="${yOf(targetW).toFixed(1)}" y2="${yOf(targetW).toFixed(1)}" stroke="#7d8595" stroke-width="1" stroke-dasharray="4 4"/>
+          <text x="${W - padR + 4}" y="${(yOf(targetW) + 3.5).toFixed(1)}" font-size="10" fill="#9aa3b2">목표 ${targetW}</text>` : '';
+      const xl = [logs[0], logs[Math.floor((logs.length - 1) / 2)], logs[logs.length - 1]]
+        .filter((l, i, arr) => arr.findIndex(o => o.date === l.date) === i)
+        .map((l, i, arr) => `<text x="${xOf(l.date).toFixed(1)}" y="${H - 6}" text-anchor="${arr.length > 1 && i === 0 ? 'start' : arr.length > 1 && i === arr.length - 1 ? 'end' : 'middle'}" font-size="10" fill="#7d8595">${l.date.slice(5).replace('-', '/')}</text>`).join('');
+      const pts = logs.map(l => `${xOf(l.date).toFixed(1)},${yOf(l.weight).toFixed(1)}`).join(' ');
+      const avgPts = logs.map(l => `${xOf(l.date).toFixed(1)},${yOf(l.avg).toFixed(1)}`).join(' ');
+      const dots = logs.map(l => `<circle cx="${xOf(l.date).toFixed(1)}" cy="${yOf(l.weight).toFixed(1)}" r="3.5" fill="#8a93a6" stroke="#181c24" stroke-width="2"/>`).join('');
+      const last = logs[logs.length - 1];
+      const endLabel = `<text x="${(xOf(last.date) + 7).toFixed(1)}" y="${(yOf(last.avg) + 4).toFixed(1)}" font-size="11" font-weight="800" fill="#e5e7eb">${last.avg.toFixed(1)}</text>`;
+      window.__weightChart = { logs: logs.map(l => ({ ...l, x: xOf(l.date) })), W, H, padT, padB, yOf };
 
       container.innerHTML = `
-        <div class="flex items-end justify-between gap-1.5 overflow-x-auto pb-1">
-          ${barsHtml}
+        ${headline}
+        <div class="flex items-center gap-3 text-[11px] text-gray-300 font-bold mt-2">
+          <span class="flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#8a93a6"></span>매일 몸무게</span>
+          <span class="flex items-center gap-1.5"><span class="inline-block w-4 h-[3px] rounded-full" style="background:#00e676"></span>7일 평균</span>
+          ${showTarget ? '<span class="flex items-center gap-1.5 text-gray-400"><span class="inline-block w-4 border-t border-dashed border-gray-400"></span>목표</span>' : ''}
         </div>
-        <div class="mt-3 pt-2 border-t border-gray-800 flex justify-between text-[11px] text-gray-400">
-          <span>시작 체중: <strong class="text-white">${startW.toFixed(1)}kg</strong></span>
-          <span>현재 체중: <strong class="text-[#ffd54f]">${curW.toFixed(1)}kg</strong></span>
-          <span>목표 체중: <strong class="text-[#00e676]">${targetW.toFixed(1)}kg</strong></span>
+        <div class="relative mt-1" id="weight-chart-wrap">
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto select-none touch-pan-y" role="img" aria-label="최근 몸무게와 7일 평균 그래프"
+               onpointermove="onWeightChartPointer(event)" onpointerdown="onWeightChartPointer(event)" onpointerleave="hideWeightChartTip()">
+            ${grid}
+            ${target}
+            <polyline points="${pts}" fill="none" stroke="#8a93a6" stroke-opacity="0.35" stroke-width="1"/>
+            ${dots}
+            <polyline points="${avgPts}" fill="none" stroke="#00e676" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+            ${endLabel}
+            ${xl}
+            <line id="wchart-cross" x1="0" x2="0" y1="${padT}" y2="${H - padB}" stroke="#e5e7eb" stroke-opacity="0.35" stroke-width="1" visibility="hidden"/>
+          </svg>
+          <div id="wchart-tip" class="hidden absolute top-0 pointer-events-none px-2.5 py-1.5 rounded-lg bg-[#0f1218] border border-gray-700 text-[11px] leading-snug shadow-xl whitespace-nowrap"></div>
+        </div>
+        <div class="mt-2 pt-2 border-t border-gray-800 flex justify-between text-[11px] text-gray-400">
+          <span>시작 <strong class="text-white">${startW.toFixed(1)}kg</strong></span>
+          <span>현재 <strong class="text-white">${curW.toFixed(1)}kg</strong></span>
+          <span>목표 <strong class="text-[#00e676]">${targetW.toFixed(1)}kg</strong></span>
         </div>
       `;
+    }
+
+    function onWeightChartPointer(evt) {
+      const c = window.__weightChart;
+      const svg = evt.currentTarget;
+      if (!c || !svg) return;
+      const r = svg.getBoundingClientRect();
+      const x = ((evt.clientX - r.left) / r.width) * c.W;
+      let best = c.logs[0];
+      c.logs.forEach(l => { if (Math.abs(l.x - x) < Math.abs(best.x - x)) best = l; });
+      const cross = document.getElementById('wchart-cross');
+      if (cross) { cross.setAttribute('x1', best.x); cross.setAttribute('x2', best.x); cross.setAttribute('visibility', 'visible'); }
+      const tip = document.getElementById('wchart-tip');
+      if (!tip) return;
+      const dn = ['일', '월', '화', '수', '목', '금', '토'][new Date(best.date + 'T00:00:00').getDay()];
+      tip.innerHTML = `<div class="text-gray-400 font-bold">${best.date.slice(5).replace('-', '/')} (${dn})</div>
+        <div class="text-white font-extrabold">몸무게 ${best.weight.toFixed(1)}kg</div>
+        <div class="text-gray-300">7일 평균 ${best.avg.toFixed(1)}kg</div>`;
+      tip.classList.remove('hidden');
+      const px = (best.x / c.W) * r.width;
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(r.width - tw, px - tw / 2)) + 'px';
+    }
+    function hideWeightChartTip() {
+      const tip = document.getElementById('wchart-tip');
+      if (tip) tip.classList.add('hidden');
+      const cross = document.getElementById('wchart-cross');
+      if (cross) cross.setAttribute('visibility', 'hidden');
+    }
+
+    // =====================================================
+    // ★ 허리둘레 기록 (일주일에 한 번)
+    // =====================================================
+    const WAIST_STORAGE = 'myDietWaist_v1';
+    let waistData = {};
+    try { waistData = JSON.parse(localStorage.getItem(WAIST_STORAGE)) || {}; } catch (e) { waistData = {}; }
+    let waistDraft = null;
+    function daysBetweenIso(a, b) {
+      return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+    }
+    function saveWaistData() { try { localStorage.setItem(WAIST_STORAGE, JSON.stringify(waistData)); } catch (e) {} }
+    function adjustWaist(delta) {
+      waistDraft = Math.max(40, Math.min(200, Number(((Number(waistDraft) || 0) + delta).toFixed(1))));
+      renderWaistCard();
+    }
+    function setWaistDraft(v) {
+      const n = Number(v);
+      if (!isNaN(n) && n > 0) waistDraft = Number(n.toFixed(1));
+    }
+    function recordWaist() {
+      const v = Number(waistDraft);
+      if (!v || v < 40 || v > 200) { showToast('⚠️ 허리둘레를 cm로 입력해 주세요.'); return; }
+      const today = getTodayIsoString();
+      const keys = Object.keys(waistData).sort().filter(k => k < today);
+      const prev = keys.length ? waistData[keys[keys.length - 1]] : null;
+      waistData[today] = v;
+      saveWaistData();
+      renderWaistCard();
+      const d = prev !== null ? Number((v - prev).toFixed(1)) : null;
+      showToast(d === null ? `📏 허리둘레 ${v}cm 첫 기록!` : `📏 허리둘레 ${v}cm 기록 (지난번보다 ${d > 0 ? '+' + d : d}cm)`);
+    }
+    function deleteWaist(dateKey) {
+      if (!confirm(`${dateKey.slice(5).replace('-', '/')} 허리둘레 기록을 지울까요?`)) return;
+      delete waistData[dateKey];
+      saveWaistData();
+      renderWaistCard();
+    }
+    function renderWaistCard() {
+      const box = document.getElementById('waist-card');
+      if (!box) return;
+      const keys = Object.keys(waistData).sort();
+      const today = getTodayIsoString();
+      const lastKey = keys[keys.length - 1];
+      const lastV = lastKey ? waistData[lastKey] : null;
+      if (waistDraft === null) waistDraft = lastV !== null ? lastV : 85;
+      const since = lastKey ? daysBetweenIso(lastKey, today) : null;
+      const status = since === null
+        ? '<span class="px-2 py-1 rounded-full bg-[#ffd54f]/15 text-[#ffd54f] text-[10px] font-extrabold">첫 기록을 남겨 보세요</span>'
+        : since >= 7
+          ? '<span class="px-2 py-1 rounded-full bg-[#ffd54f]/15 text-[#ffd54f] text-[10px] font-extrabold">이번 주 잴 차례예요</span>'
+          : `<span class="px-2 py-1 rounded-full bg-gray-800 text-gray-300 text-[10px] font-bold">${since === 0 ? '오늘' : since + '일 전'} 측정 · ${7 - since}일 뒤 다시</span>`;
+      const firstV = keys.length ? waistData[keys[0]] : null;
+      const prevV = keys.length > 1 ? waistData[keys[keys.length - 2]] : null;
+      const fmt = d => d < 0 ? `<span class="text-[#00e676]">${d}cm</span>` : d > 0 ? `<span class="text-rose-300">+${d}cm</span>` : '<span class="text-gray-300">±0cm</span>';
+      const tiles = keys.length > 1 ? `
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <div class="p-2.5 rounded-xl bg-[#12161f] border border-gray-800">
+            <div class="text-[10px] text-gray-400 font-bold">처음 대비 (${keys[0].slice(5).replace('-', '/')})</div>
+            <div class="text-base font-black">${fmt(Number((lastV - firstV).toFixed(1)))}</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-[#12161f] border border-gray-800">
+            <div class="text-[10px] text-gray-400 font-bold">지난번 대비</div>
+            <div class="text-base font-black">${fmt(Number((lastV - prevV).toFixed(1)))}</div>
+          </div>
+        </div>` : '';
+      const chips = keys.slice(-8).reverse().map((k, i, arr) => {
+        const idx = keys.indexOf(k);
+        const d = idx > 0 ? Number((waistData[k] - waistData[keys[idx - 1]]).toFixed(1)) : null;
+        return `<div class="flex items-center justify-between text-[11px] bg-[#141820] border border-gray-800 rounded-lg px-2.5 py-1.5">
+            <span class="text-gray-400">${k.slice(5).replace('-', '/')}</span>
+            <span class="flex items-center gap-2"><strong class="text-white">${waistData[k]}cm</strong>${d !== null ? `<span class="font-bold">${fmt(d)}</span>` : ''}
+              <button type="button" onclick="deleteWaist('${k}')" class="text-gray-600 hover:text-rose-400 px-0.5" aria-label="삭제">✕</button></span>
+          </div>`;
+      }).join('');
+      const sb = 'w-12 h-11 rounded-xl bg-gray-800 text-gray-200 font-extrabold text-sm active:scale-95 shrink-0';
+      box.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-white">📏 허리둘레 <span class="text-[11px] text-gray-400 font-bold">일주일에 한 번</span></h3>
+            <p class="text-[11px] text-gray-400 mt-0.5">아침에 배꼽 높이에서, 숨을 편하게 내쉰 상태로 재세요.</p>
+          </div>
+          <div class="shrink-0">${status}</div>
+        </div>
+        <div class="flex items-center gap-2 mt-3">
+          <button type="button" onclick="adjustWaist(-0.5)" class="${sb}">-0.5</button>
+          <div class="flex-1 min-w-0 flex items-center justify-center gap-1 h-11 rounded-xl bg-[#12161f] border border-gray-700">
+            <input type="number" step="0.5" inputmode="decimal" value="${waistDraft}" oninput="setWaistDraft(this.value)" class="w-20 bg-transparent text-center text-xl font-black text-white focus:outline-none">
+            <span class="text-xs font-bold text-gray-400">cm</span>
+          </div>
+          <button type="button" onclick="adjustWaist(0.5)" class="${sb}">+0.5</button>
+        </div>
+        <button type="button" onclick="recordWaist()" class="w-full mt-2.5 py-2.5 rounded-xl bg-[#29b6f6] text-black font-extrabold text-sm active:scale-95 transition">${waistData[today] !== undefined ? '📏 오늘 기록 고치기' : '📏 오늘 허리둘레 기록'}</button>
+        ${tiles}
+        ${chips ? `<div class="space-y-1 mt-3">${chips}</div>` : ''}
+      `;
+    }
+
+    // =====================================================
+    // ★ 종목별 최고 기록(PR) 보드 — 지표 탭
+    // =====================================================
+    let prShowAll = false;
+    function togglePrShowAll() { prShowAll = !prShowAll; renderPrBoard(); }
+    function renderPrBoard() {
+      const box = document.getElementById('pr-board');
+      if (!box) return;
+      const list = Object.values(prData).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+      const cnt = document.getElementById('pr-count');
+      if (cnt) cnt.innerText = list.length ? `${list.length}종목` : '';
+      if (!list.length) {
+        box.innerHTML = '<div class="text-center py-5 text-xs text-gray-500">아직 기록이 없어요. 운동을 완료하면 여기에 최고 기록이 쌓여요.</div>';
+        return;
+      }
+      const today = getTodayIsoString();
+      const shown = prShowAll ? list : list.slice(0, 8);
+      box.innerHTML = shown.map(r => {
+        const isNew = r.prev && daysBetweenIso(r.date, today) <= 7;
+        return `<div class="flex items-center gap-2.5 px-3 py-2 rounded-xl ${isNew ? 'bg-[#ffd54f]/10 border border-[#ffd54f]/40' : 'bg-[#141820] border border-gray-800'}">
+            <span class="text-base shrink-0">${isNew ? '🏆' : '🏅'}</span>
+            <div class="flex-1 min-w-0">
+              <div class="text-[13px] font-extrabold text-white truncate">${escapeHtml(r.name)}</div>
+              <div class="text-[10px] text-gray-400 truncate">${r.date.slice(5).replace('-', '/')}${r.prev ? ` · 이전 ${escapeHtml(r.prev)}` : ''}</div>
+            </div>
+            <div class="text-right shrink-0">
+              ${isNew ? '<div class="text-[9px] font-black text-[#ffd54f] leading-none mb-0.5">NEW 신기록</div>' : ''}
+              <div class="text-[13px] font-black text-white">${prLabel(r)}</div>
+            </div>
+          </div>`;
+      }).join('') + (list.length > 8 ? `<button type="button" onclick="togglePrShowAll()" class="w-full mt-1 py-2 rounded-xl bg-[#141820] border border-gray-800 text-[11px] font-bold text-gray-300">${prShowAll ? '접기 ▲' : `전체 보기 (${list.length}종목) ▼`}</button>` : '');
+    }
+
+    // =====================================================
+    // ★ 백업 알림 — 2주마다 앱 안에서만 물어봄 (휴대폰 알림 없음)
+    // =====================================================
+    const LAST_BACKUP_STORAGE = 'myDietLastBackup_v1';
+    const BACKUP_SNOOZE_STORAGE = 'myDietBackupSnooze_v1';
+    function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    function appFirstUseIso() {
+      const today = getTodayIsoString();
+      let f = lsGet('myDietFirstUse_v1');
+      if (!f) { f = today; lsSet('myDietFirstUse_v1', f); }
+      const firstHist = Object.keys(workoutHistory || {}).sort()[0];
+      return firstHist && firstHist < f ? firstHist : f;
+    }
+    function renderBackupStatus() {
+      const el = document.getElementById('backup-status');
+      if (!el) return;
+      const last = lsGet(LAST_BACKUP_STORAGE);
+      if (!last) { el.innerHTML = '<span class="text-[#ffd54f]">⚠️ 아직 백업한 적이 없어요</span>'; return; }
+      const d = daysBetweenIso(last, getTodayIsoString());
+      el.innerHTML = `마지막 백업: <span class="${d >= 14 ? 'text-[#ffd54f]' : 'text-[#00e676]'}">${shortDateLabel(last)} (${d === 0 ? '오늘' : d + '일 전'})</span>`;
+    }
+    function checkBackupReminder() {
+      const box = document.getElementById('backup-reminder');
+      if (!box) return;
+      const today = getTodayIsoString();
+      const snooze = lsGet(BACKUP_SNOOZE_STORAGE);
+      const last = lsGet(LAST_BACKUP_STORAGE);
+      let due = false, title = '';
+      if (last) {
+        const d = daysBetweenIso(last, today);
+        due = d >= 14; title = `마지막 백업이 ${d}일 전이에요`;
+      } else {
+        due = daysBetweenIso(appFirstUseIso(), today) >= 14; title = '아직 한 번도 백업하지 않았어요';
+      }
+      if (snooze && snooze > today) due = false;
+      box.classList.toggle('hidden', !due);
+      box.classList.toggle('flex', due);
+      const t = document.getElementById('backup-reminder-title');
+      if (t) t.innerText = title;
+    }
+    function snoozeBackupReminder() {
+      const d = new Date(); d.setDate(d.getDate() + 3);
+      lsSet(BACKUP_SNOOZE_STORAGE, formatIsoDate(d));
+      checkBackupReminder();
+      showToast('👌 3일 뒤에 다시 알려드릴게요.');
     }
 
     function renderWeightProgressionTable() {
@@ -6285,7 +6582,7 @@
         container.innerHTML = `
           <div class="text-center py-8 text-xs text-gray-500">
             아직 저장된 일자별 운동 완료 기록이 없습니다.<br>
-            하단의 <strong>[오늘의 운동 완료 저장]</strong> 또는 상단의 <strong>[✨ 2주 샘플 기록 채우기]</strong> 버튼을 눌러보세요!
+            운동을 마치고 아래 <strong>[오늘의 운동 완료 저장]</strong> 버튼을 눌러보세요!
           </div>
         `;
         return;
@@ -6514,14 +6811,31 @@
       return k ? lastLiftData[k] || null : null;
     }
     // 완료한 운동의 무게·횟수를 기억하고, 아직 안 한 같은 운동(다른 요일 포함)에도 바로 반영
-    function recordLastLift(item, dateStr) {
+    function recordLastLift(item, dateStr, announce) {
       if (!item || (item.cat !== 'weight' && item.cat !== 'abs') || item.reps === undefined) return;
       const k = liftKey(item.name);
       if (!k) return;
       const weight = Number(item.weight) || 0;
       const reps = Number(item.reps) || 0;
-      lastLiftData[k] = { weight, reps, sets: Number(item.sets) || undefined, date: dateStr || getActiveDateIso() };
+      const sets = Number(item.sets) || undefined;
+      const date = dateStr || getActiveDateIso();
+      // 날짜별 최근 기록(최대 6번)도 같이 저장 → 증량 추천에 사용
+      const prev = lastLiftData[k] || {};
+      let hist = Array.isArray(prev.hist) ? prev.hist.filter(h => h.date !== date) : [];
+      hist.push({ date, weight, reps, sets });
+      hist.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      hist = hist.slice(-6);
+      lastLiftData[k] = { weight, reps, sets, date, hist };
       saveLastLiftData();
+      const pr = checkPersonalRecord(item, weight, reps, date);
+      if (announce) {
+        if (pr) {
+          setTimeout(() => showToast(`🏆 신기록! ${item.name.replace(/\s*\(.*$/, '')} ${pr}`), 350);
+        } else {
+          const sug = getOverloadSuggestion(item);
+          if (sug) setTimeout(() => showToast(`📈 2번 연속 목표 달성! 다음엔 ${sug.label} 도전!`), 350);
+        }
+      }
       ALL_DAYS.forEach(day => {
         (workoutData[day] || []).forEach(other => {
           if (other === item || other.done) return;
@@ -6546,6 +6860,69 @@
         });
       });
     }
+    // ── 증량 추천: 같은 무게로 목표 횟수·세트를 2번 연속 채우면 다음 무게를 추천 ──
+    function overloadStep(w) { return w < 20 ? 1 : 2.5; }
+    function getOverloadSuggestion(item) {
+      if (!item || (item.cat !== 'weight' && item.cat !== 'abs') || item.reps === undefined) return null;
+      const last = getLastLift(item.name);
+      const h = last && Array.isArray(last.hist) ? last.hist : [];
+      if (h.length < 2) return null;
+      const a = h[h.length - 1], b = h[h.length - 2];
+      const targetReps = Number(item.reps) || 0;
+      const targetSets = Number(item.sets) || 0;
+      const full = x => (Number(x.reps) || 0) >= targetReps && (!x.sets || !targetSets || x.sets >= targetSets);
+      if (a.weight !== b.weight || !full(a) || !full(b)) return null;
+      const curW = Number(item.weight) || 0;
+      if (curW !== a.weight) return null; // 이미 바꿨으면 추천하지 않음
+      if (isAssistedExercise(item.name)) {
+        if (a.weight <= 0) return null;
+        const next = Math.max(0, Number((a.weight - 2.5).toFixed(1)));
+        return { field: 'weight', value: next, label: `도움 ${next}kg` };
+      }
+      if (a.weight <= 0) {
+        const next = targetReps + 2;
+        return { field: 'reps', value: next, label: `${next}회` };
+      }
+      const next = Number((a.weight + overloadStep(a.weight)).toFixed(1));
+      return { field: 'weight', value: next, label: `${next}kg` };
+    }
+    function applyOverloadSuggestion(id) {
+      const item = (workoutData[currentDay] || []).find(i => i.id === id);
+      const sug = getOverloadSuggestion(item);
+      if (!sug) return;
+      setStrengthValue(id, sug.field, sug.value);
+      showToast(`📈 ${sug.label}로 올렸어요. 화이팅!`);
+    }
+
+    // ── 개인 기록(PR): 종목별 최고 무게 (도움 운동은 가장 적은 도움, 맨몸은 최고 횟수) ──
+    const PR_STORAGE = 'myDietPR_v1';
+    let prData = {};
+    try { prData = JSON.parse(localStorage.getItem(PR_STORAGE)) || {}; } catch (e) { prData = {}; }
+    function savePrData() { try { localStorage.setItem(PR_STORAGE, JSON.stringify(prData)); } catch (e) {} }
+    function prLabel(rec) {
+      if (!rec) return '';
+      if (rec.kind === 'assist') return `도움 ${rec.weight}kg × ${rec.reps}회`;
+      if (rec.kind === 'reps') return `${rec.reps}회`;
+      return `${rec.weight}kg × ${rec.reps}회`;
+    }
+    // 새 최고 기록이면 기록 설명(예: '52.5kg × 10회')을, 아니면 null을 돌려줌
+    function checkPersonalRecord(item, weight, reps, date, silent) {
+      const k = liftKey(item.name);
+      if (!k || reps <= 0) return null;
+      const kind = isAssistedExercise(item.name) ? 'assist' : (weight > 0 ? 'weight' : 'reps');
+      const cur = prData[k];
+      const rec = { name: item.name.replace(/\s*\(.*$/, ''), weight, reps, date, kind };
+      if (!cur || cur.kind !== kind) { prData[k] = rec; savePrData(); return null; }
+      let better = false;
+      if (kind === 'weight') better = weight > cur.weight || (weight === cur.weight && reps > cur.reps);
+      else if (kind === 'assist') better = weight < cur.weight || (weight === cur.weight && reps > cur.reps);
+      else better = reps > cur.reps;
+      if (!better) return null;
+      rec.prev = prLabel(cur);
+      prData[k] = rec;
+      savePrData();
+      return silent ? null : prLabel(rec);
+    }
     // 처음 한 번: 지금까지의 운동 기록에서 마지막 무게·횟수를 가져옴
     (function backfillLastLiftFromHistory() {
       if (Object.keys(lastLiftData).length > 0) return;
@@ -6559,6 +6936,33 @@
       });
       if (Object.keys(lastLiftData).length > 0) saveLastLiftData();
     })();
+
+    // 처음 한 번: 저장된 운동 기록으로 최고 기록과 최근 기록을 채움
+    (function backfillPrAndHist() {
+      let done = null;
+      try { done = localStorage.getItem('myDietPRBackfill_v1'); } catch (e) {}
+      if (done) return;
+      Object.keys(workoutHistory || {}).sort().forEach(dateKey => {
+        const entry = workoutHistory[dateKey];
+        (entry && entry.exercises || []).forEach(ex => {
+          if ((ex.cat !== 'weight' && ex.cat !== 'abs') || ex.reps === undefined) return;
+          const k = liftKey(ex.name);
+          if (!k) return;
+          const w = Number(ex.weight) || 0, r = Number(ex.reps) || 0;
+          checkPersonalRecord(ex, w, r, dateKey, true);
+          const ll = lastLiftData[k];
+          if (ll) {
+            let hist = Array.isArray(ll.hist) ? ll.hist.filter(h => h.date !== dateKey) : [];
+            hist.push({ date: dateKey, weight: w, reps: r, sets: Number(ex.sets) || undefined });
+            hist.sort((a, b) => (a.date < b.date ? -1 : 1));
+            ll.hist = hist.slice(-6);
+          }
+        });
+      });
+      saveLastLiftData();
+      try { localStorage.setItem('myDietPRBackfill_v1', '1'); } catch (e) {}
+    })();
+
 
     function applyCatalogToItemSilently(item, cand) {
       item.name = cand.name;
@@ -6947,6 +7351,10 @@
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
       showToast(`💾 백업 파일을 저장했어요 (${Object.keys(data).length}개 항목)`);
+      lsSet(LAST_BACKUP_STORAGE, getTodayIsoString());
+      try { localStorage.removeItem(BACKUP_SNOOZE_STORAGE); } catch (e) {}
+      renderBackupStatus();
+      checkBackupReminder();
     }
 
     function importAllData(file) {
@@ -6987,6 +7395,9 @@
       renderBedtimeWeightCard();
       updateLogCountBadge();
       renderWorkoutTimeCard();
+      renderWaistCard();
+      renderBackupStatus();
+      checkBackupReminder();
       switchMainView('checklist'); // 앱을 열면 체크리스트부터
     };
   </script>
