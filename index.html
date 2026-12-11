@@ -153,6 +153,9 @@
     }
 
     /* 상단 탭 */
+    details > summary::-webkit-details-marker { display: none; }
+    .routine-thumb .exph-mmap { display: none; }
+    .break-keep { word-break: keep-all; }
     .nav-tab {
       display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px;
       padding: 7px 6px; border-radius: 9px; font-size: 12.5px; font-weight: 700; line-height: 1.2;
@@ -318,7 +321,7 @@
     <!-- ==========================================
          VIEW 1: 오늘의 운동
          ========================================== -->
-    <div id="view-workout" class="hidden">
+    <div id="view-workout" class="hidden pb-16">
 
 
 
@@ -372,164 +375,177 @@
         <button onclick="selectDay('일')" data-day="일" class="day-btn py-2.5 rounded-xl font-bold text-sm border transition">일</button>
       </div>
 
-      <!-- 저녁 운동 시간 기록 -->
-      <div id="workout-time-card" class="bg-gradient-to-br from-[#12201a] via-[#181c24] to-[#141822] border border-[#00e676]/50 rounded-2xl p-4 mb-5 shadow-lg">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-gray-300 flex items-center gap-1">🏋️ 저녁 운동 시간 기록</span>
-          <span id="wt-status" class="px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 font-extrabold text-[10px]">대기중</span>
+      <!-- 저녁 운동 시간 기록 (한 줄로 간단하게) -->
+      <div id="workout-time-card" class="bg-[#181c24] border border-[#00e676]/40 rounded-2xl px-3.5 py-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-bold text-gray-400">⏱️ 운동 시간</span>
+              <span id="wt-status" class="px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 font-extrabold text-[10px]">대기중</span>
+            </div>
+            <div id="wt-display" class="text-2xl font-black tracking-wide text-[#00e676] tabular-nums leading-tight mt-0.5">00:00:00</div>
+            <div id="wt-startinfo" class="text-[10px] text-gray-500 truncate"></div>
+          </div>
+          <button id="wt-btn-start" onclick="startWorkoutSession()" class="px-4 py-2.5 rounded-xl bg-[#00e676] text-black font-extrabold text-sm transition shrink-0">▶ 운동 시작</button>
+          <button id="wt-btn-cancel" onclick="cancelWorkoutSession()" class="px-2.5 py-2.5 rounded-xl bg-gray-800 text-gray-300 font-bold text-xs transition shrink-0 opacity-40">취소</button>
         </div>
-        <div class="text-center my-2">
-          <div id="wt-display" class="text-4xl sm:text-5xl font-black tracking-wider text-[#00e676] tabular-nums">00:00:00</div>
-          <div id="wt-startinfo" class="text-[11px] text-gray-400 mt-1">운동 시작 버튼을 누르면 시간 측정이 시작됩니다</div>
-        </div>
-        <div class="grid grid-cols-3 gap-2 mb-3">
-          <button id="wt-btn-start" onclick="startWorkoutSession()" class="col-span-2 py-3 rounded-xl bg-[#00e676] hover:bg-[#00c853] text-black font-extrabold text-sm transition">▶ 운동 시작</button>
-          <button id="wt-btn-cancel" onclick="cancelWorkoutSession()" class="py-3 rounded-xl bg-gray-700 hover:bg-gray-600 text-white font-bold text-sm transition">취소</button>
-        </div>
-        <div class="flex items-center justify-between text-[11px] text-gray-400 mb-1.5">
-          <span>오늘 총 운동시간 <strong id="wt-today-total" class="text-[#00e676]">0분</strong></span>
-          <span>최근 7일 합계 <strong id="wt-week-total" class="text-[#29b6f6]">0분</strong></span>
-        </div>
-        <div id="wt-log-list" class="space-y-1"></div>
+        <details class="mt-2 group">
+          <summary class="list-none cursor-pointer flex items-center justify-between text-[11px] text-gray-400">
+            <span>오늘 <strong id="wt-today-total" class="text-[#00e676]">0분</strong> · 최근 7일 <strong id="wt-week-total" class="text-[#29b6f6]">0분</strong></span>
+            <span class="text-gray-500">기록 보기 <span class="inline-block transition group-open:rotate-180">▾</span></span>
+          </summary>
+          <div id="wt-log-list" class="space-y-1 mt-2"></div>
+        </details>
       </div>
 
       <!-- ============================================================
            ★ 3 & 4. 요일별 운동 루틴 (운동 자세 SVG 그림 + 하는 법 가이드 + 추천 무게/횟수 조절)
            ============================================================ -->
-      <!-- 운동 분할 (2·3·4·5분할) -->
-      <div id="split-card" class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5 mb-4 shadow-lg"></div>
+      <div id="routine-container" class="space-y-3 mb-4"></div>
 
-      <!-- 주간 자동 초기화 & 추천운동 랜덤 교체 -->
-      <div id="weekly-auto-card" class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5 mb-4 shadow-lg">
-        <div class="flex items-start justify-between gap-3">
+      <!-- ⚙️ 루틴 설정 (분할 · 랜덤 교체 · 운동 추가 · 백업) : 평소엔 접어둠 -->
+      <details id="routine-settings" class="mb-8 group">
+        <summary class="list-none cursor-pointer flex items-center justify-between gap-2 bg-[#181c24] border border-[#2a303c] rounded-2xl px-4 py-3.5 mb-3">
           <div class="min-w-0">
-            <div class="text-sm font-extrabold text-[#00e676]">🗓️ 주간 자동 초기화 · 🎲 추천운동 랜덤</div>
-            <div id="weekly-auto-status" class="text-[11px] text-gray-400 mt-1 leading-relaxed"></div>
+            <div class="text-sm font-extrabold text-gray-100">⚙️ 루틴 설정</div>
+            <div id="routine-settings-sub" class="text-[11px] text-gray-400 mt-0.5 truncate">운동 분할 · 매주 랜덤 교체 · 운동 직접 추가 · 백업</div>
           </div>
-          <label class="flex items-center gap-1.5 text-[11px] text-gray-200 font-bold shrink-0 mt-0.5">
-            <input type="checkbox" id="auto-random-toggle" onchange="setAutoRandom(this.checked)" class="w-4 h-4 accent-[#00e676]">
-            매주 랜덤 교체
-          </label>
-        </div>
-        <div class="grid grid-cols-2 gap-2 mt-3">
-          <button type="button" onclick="randomizeAllWeeklyExercises(true)" class="py-2.5 rounded-xl bg-[#00e676] text-black text-xs font-extrabold active:scale-95 transition">🎲 지금 랜덤으로 바꾸기</button>
-          <button type="button" onclick="undoRandomRoutine()" class="py-2.5 rounded-xl bg-[#212631] text-gray-200 border border-gray-700 text-xs font-bold active:scale-95 transition">↩️ 직전 루틴으로 복구</button>
-        </div>
-      </div>
+          <span class="text-gray-400 text-sm shrink-0 transition group-open:rotate-180">▾</span>
+        </summary>
+        <!-- 운동 분할 (2·3·4·5분할) -->
+        <div id="split-card" class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5 mb-4 shadow-lg"></div>
 
-      <div id="routine-container" class="space-y-4 mb-6"></div>
-
-      <!-- Custom Exercise Add Section -->
-      <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 mb-6 shadow-lg">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 class="text-sm font-extrabold text-[#29b6f6] flex items-center gap-1.5">
-            <span>➕</span> 나만의 운동 종목 직접 추가 (도감 프리셋 · 자세/무게 자동 연동)
-          </h3>
-          <span class="text-[11px] text-gray-400">기존 운동을 바꾸려면 각 카드의 <strong class="text-[#00e676]">[🔄 운동 변경]</strong>을 누르세요!</span>
-        </div>
-        <div class="space-y-3">
-          <!-- 빠른 도감 선택으로 자동 채우기 -->
-          <div class="p-2.5 rounded-xl bg-[#12161f] border border-sky-500/30">
-            <label class="text-[11px] text-[#00e676] font-extrabold block mb-1">📚 추천운동 도감에서 골라 자동 채우기 (선택 시 자세·하는법·추천무게 자동 입력)</label>
-            <select id="new-preset-selector" onchange="onSelectNewExercisePreset(this.value)" class="w-full p-2 rounded-lg bg-[#212631] border border-gray-700 text-white text-xs sm:text-sm font-bold focus:outline-none focus:border-[#00e676]">
-              <option value="">-- 직접 입력하거나 아래 도감에서 운동을 선택하세요 --</option>
-            </select>
+        <!-- 주간 자동 초기화 & 추천운동 랜덤 교체 -->
+        <div id="weekly-auto-card" class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5 mb-4 shadow-lg">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-extrabold text-[#00e676]">🗓️ 주간 자동 초기화 · 🎲 추천운동 랜덤</div>
+              <div id="weekly-auto-status" class="text-[11px] text-gray-400 mt-1 leading-relaxed"></div>
+            </div>
+            <label class="flex items-center gap-1.5 text-[11px] text-gray-200 font-bold shrink-0 mt-0.5">
+              <input type="checkbox" id="auto-random-toggle" onchange="setAutoRandom(this.checked)" class="w-4 h-4 accent-[#00e676]">
+              매주 랜덤 교체
+            </label>
           </div>
+          <div class="grid grid-cols-2 gap-2 mt-3">
+            <button type="button" onclick="randomizeAllWeeklyExercises(true)" class="py-2.5 rounded-xl bg-[#00e676] text-black text-xs font-extrabold active:scale-95 transition">🎲 지금 랜덤으로 바꾸기</button>
+            <button type="button" onclick="undoRandomRoutine()" class="py-2.5 rounded-xl bg-[#212631] text-gray-200 border border-gray-700 text-xs font-bold active:scale-95 transition">↩️ 직전 루틴으로 복구</button>
+          </div>
+        </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div>
-              <label class="text-[11px] text-gray-400 block mb-1">카테고리 선택</label>
-              <select id="new-category" onchange="toggleNewExerciseWeightFields()" class="w-full p-2.5 rounded-xl bg-[#212631] border border-[#2a303c] text-white text-xs sm:text-sm focus:outline-none focus:border-[#29b6f6]">
-                <option value="weight" selected>🏋️ 저녁 메인 근력운동 (무게/횟수/세트)</option>
-                <option value="abs">🍫 매일 필수! 복근 운동 2가지</option>
-                <option value="morning">☀️ 아침 공복 유산소 (무선줄넘기)</option>
-                <option value="cardio">🏃 저녁 마무리 유산소 (러닝머신)</option>
-                <option value="diet">🥗 오늘의 다이어트 식단 체크</option>
-                <option value="night">☀️ 기상 후 몸무게 체크</option>
+        <!-- Custom Exercise Add Section -->
+        <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 mb-6 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-extrabold text-[#29b6f6] flex items-center gap-1.5">
+              <span>➕</span> 나만의 운동 종목 직접 추가 (도감 프리셋 · 자세/무게 자동 연동)
+            </h3>
+            <span class="text-[11px] text-gray-400">기존 운동을 바꾸려면 각 카드의 <strong class="text-[#00e676]">[🔄 운동 변경]</strong>을 누르세요!</span>
+          </div>
+          <div class="space-y-3">
+            <!-- 빠른 도감 선택으로 자동 채우기 -->
+            <div class="p-2.5 rounded-xl bg-[#12161f] border border-sky-500/30">
+              <label class="text-[11px] text-[#00e676] font-extrabold block mb-1">📚 추천운동 도감에서 골라 자동 채우기 (선택 시 자세·하는법·추천무게 자동 입력)</label>
+              <select id="new-preset-selector" onchange="onSelectNewExercisePreset(this.value)" class="w-full p-2 rounded-lg bg-[#212631] border border-gray-700 text-white text-xs sm:text-sm font-bold focus:outline-none focus:border-[#00e676]">
+                <option value="">-- 직접 입력하거나 아래 도감에서 운동을 선택하세요 --</option>
               </select>
             </div>
-            <div>
-              <label class="text-[11px] text-gray-400 block mb-1">자세 일러스트 타입 (변경 시 그림·기본 하는법 연동)</label>
-              <select id="new-guide-key" class="w-full p-2.5 rounded-xl bg-[#212631] border border-[#2a303c] text-white text-xs sm:text-sm focus:outline-none focus:border-[#29b6f6]">
-                <option value="bench_press">🏋️ 바벨/덤벨 벤치프레스 (가슴 중앙)</option>
-                <option value="incline_db">📐 인클라인 프레스 (윗가슴)</option>
-                <option value="chest_machine">🦾 체스트 프레스 머신 (가슴)</option>
-                <option value="pec_deck">🦋 펙덱 플라이 / 케이블 크로스오버</option>
-                <option value="dips">🔽 어시스트 딥스 / 푸쉬업 (하부가슴·삼두)</option>
-                <option value="lat_pulldown">🙌 랫풀다운 / 암풀다운 / 풀업 (등 너비)</option>
-                <option value="seated_row">🚣 시티드 로우 / 바벨 로우 (등 두께)</option>
-                <option value="one_arm_row">💪 원암 덤벨 로우 (광배근)</option>
-                <option value="romanian_dl">🏋️‍♂️ 루마니안 데드리프트 (등 하부·햄스트링)</option>
-                <option value="barbell_curl">💪 바벨 컬 / 해머 컬 (이두근)</option>
-                <option value="cable_pushdown">🔽 케이블 푸쉬다운 / 트라이셉스 익스텐션 (삼두근)</option>
-                <option value="squat">🦵 바벨 스쿼트 / 런지 (하체 전체)</option>
-                <option value="leg_press">🦿 레그 프레스 / 레그 익스텐션 / 레그 컬</option>
-                <option value="shoulder_press">🙆‍♂️ 숄더 프레스 머신 / 덤벨 숄더프레스 (어깨)</option>
-                <option value="lateral_raise">🦅 사이드 레터럴 레이즈 / 페이스 풀 (측면·후면어깨)</option>
-                <option value="hanging_leg_raise">🍫 행잉/플로어 레그레이즈 / 리버스 크런치 (하복부)</option>
-                <option value="crunch">🍫 크런치 / 바이시클 크런치 / 러시안 트위스트 (상복부)</option>
-                <option value="plank">🧘 엘보우 플랭크 / 마운틴 클라이머 / 데드버그 (코어)</option>
-                <option value="jump_rope">縄 아침 무선줄넘기 유산소</option>
-                <option value="treadmill">🏃 러닝머신 인터벌 / 경사도 워킹 / 사이클</option>
-              </select>
-            </div>
-          </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div>
-              <label class="text-[11px] text-gray-400 block mb-1">운동/항목 이름</label>
-              <input type="text" id="new-name" placeholder="예: 케이블 크로스오버" class="w-full p-2.5 rounded-xl bg-[#212631] border border-[#2a303c] text-white text-sm focus:outline-none focus:border-[#29b6f6]">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="text-[11px] text-gray-400 block mb-1">카테고리 선택</label>
+                <select id="new-category" onchange="toggleNewExerciseWeightFields()" class="w-full p-2.5 rounded-xl bg-[#212631] border border-[#2a303c] text-white text-xs sm:text-sm focus:outline-none focus:border-[#29b6f6]">
+                  <option value="weight" selected>🏋️ 저녁 메인 근력운동 (무게/횟수/세트)</option>
+                  <option value="abs">🍫 매일 필수! 복근 운동 2가지</option>
+                  <option value="morning">☀️ 아침 공복 유산소 (무선줄넘기)</option>
+                  <option value="cardio">🏃 저녁 마무리 유산소 (러닝머신)</option>
+                  <option value="diet">🥗 오늘의 다이어트 식단 체크</option>
+                  <option value="night">☀️ 기상 후 몸무게 체크</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] text-gray-400 block mb-1">자세 일러스트 타입 (변경 시 그림·기본 하는법 연동)</label>
+                <select id="new-guide-key" class="w-full p-2.5 rounded-xl bg-[#212631] border border-[#2a303c] text-white text-xs sm:text-sm focus:outline-none focus:border-[#29b6f6]">
+                  <option value="bench_press">🏋️ 바벨/덤벨 벤치프레스 (가슴 중앙)</option>
+                  <option value="incline_db">📐 인클라인 프레스 (윗가슴)</option>
+                  <option value="chest_machine">🦾 체스트 프레스 머신 (가슴)</option>
+                  <option value="pec_deck">🦋 펙덱 플라이 / 케이블 크로스오버</option>
+                  <option value="dips">🔽 어시스트 딥스 / 푸쉬업 (하부가슴·삼두)</option>
+                  <option value="lat_pulldown">🙌 랫풀다운 / 암풀다운 / 풀업 (등 너비)</option>
+                  <option value="seated_row">🚣 시티드 로우 / 바벨 로우 (등 두께)</option>
+                  <option value="one_arm_row">💪 원암 덤벨 로우 (광배근)</option>
+                  <option value="romanian_dl">🏋️‍♂️ 루마니안 데드리프트 (등 하부·햄스트링)</option>
+                  <option value="barbell_curl">💪 바벨 컬 / 해머 컬 (이두근)</option>
+                  <option value="cable_pushdown">🔽 케이블 푸쉬다운 / 트라이셉스 익스텐션 (삼두근)</option>
+                  <option value="squat">🦵 바벨 스쿼트 / 런지 (하체 전체)</option>
+                  <option value="leg_press">🦿 레그 프레스 / 레그 익스텐션 / 레그 컬</option>
+                  <option value="shoulder_press">🙆‍♂️ 숄더 프레스 머신 / 덤벨 숄더프레스 (어깨)</option>
+                  <option value="lateral_raise">🦅 사이드 레터럴 레이즈 / 페이스 풀 (측면·후면어깨)</option>
+                  <option value="hanging_leg_raise">🍫 행잉/플로어 레그레이즈 / 리버스 크런치 (하복부)</option>
+                  <option value="crunch">🍫 크런치 / 바이시클 크런치 / 러시안 트위스트 (상복부)</option>
+                  <option value="plank">🧘 엘보우 플랭크 / 마운틴 클라이머 / 데드버그 (코어)</option>
+                  <option value="jump_rope">縄 아침 무선줄넘기 유산소</option>
+                  <option value="treadmill">🏃 러닝머신 인터벌 / 경사도 워킹 / 사이클</option>
+                </select>
+              </div>
             </div>
-            <div>
-              <label class="text-[11px] text-gray-400 block mb-1">핵심 하는 법 / 주의사항 메모</label>
-              <input type="text" id="new-detail" placeholder="예: 가슴 중앙 수축 후 천천히 이완 / 손목 중립" class="w-full p-2.5 rounded-xl bg-[#212631] border border-[#2a303c] text-white text-sm focus:outline-none focus:border-[#29b6f6]">
-            </div>
-          </div>
 
-          <!-- Weight / Reps / Sets Input Row -->
-          <div id="new-weight-fields" class="grid grid-cols-3 gap-2 pt-1">
-            <div>
-              <label class="text-[11px] text-emerald-400 font-bold block mb-1">시작 무게 (kg)</label>
-              <input type="number" step="0.5" id="new-weight" value="20" class="w-full p-2.5 rounded-xl bg-[#212631] border border-gray-700 text-white text-sm font-bold text-center">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="text-[11px] text-gray-400 block mb-1">운동/항목 이름</label>
+                <input type="text" id="new-name" placeholder="예: 케이블 크로스오버" class="w-full p-2.5 rounded-xl bg-[#212631] border border-[#2a303c] text-white text-sm focus:outline-none focus:border-[#29b6f6]">
+              </div>
+              <div>
+                <label class="text-[11px] text-gray-400 block mb-1">핵심 하는 법 / 주의사항 메모</label>
+                <input type="text" id="new-detail" placeholder="예: 가슴 중앙 수축 후 천천히 이완 / 손목 중립" class="w-full p-2.5 rounded-xl bg-[#212631] border border-[#2a303c] text-white text-sm focus:outline-none focus:border-[#29b6f6]">
+              </div>
             </div>
-            <div>
-              <label class="text-[11px] text-sky-400 font-bold block mb-1">목표 횟수 (회)</label>
-              <input type="number" id="new-reps" value="12" class="w-full p-2.5 rounded-xl bg-[#212631] border border-gray-700 text-white text-sm font-bold text-center">
+
+            <!-- Weight / Reps / Sets Input Row -->
+            <div id="new-weight-fields" class="grid grid-cols-3 gap-2 pt-1">
+              <div>
+                <label class="text-[11px] text-emerald-400 font-bold block mb-1">시작 무게 (kg)</label>
+                <input type="number" step="0.5" id="new-weight" value="20" class="w-full p-2.5 rounded-xl bg-[#212631] border border-gray-700 text-white text-sm font-bold text-center">
+              </div>
+              <div>
+                <label class="text-[11px] text-sky-400 font-bold block mb-1">목표 횟수 (회)</label>
+                <input type="number" id="new-reps" value="12" class="w-full p-2.5 rounded-xl bg-[#212631] border border-gray-700 text-white text-sm font-bold text-center">
+              </div>
+              <div>
+                <label class="text-[11px] text-purple-400 font-bold block mb-1">세트 수 (Set)</label>
+                <input type="number" id="new-sets" value="4" class="w-full p-2.5 rounded-xl bg-[#212631] border border-gray-700 text-white text-sm font-bold text-center">
+              </div>
             </div>
-            <div>
-              <label class="text-[11px] text-purple-400 font-bold block mb-1">세트 수 (Set)</label>
-              <input type="number" id="new-sets" value="4" class="w-full p-2.5 rounded-xl bg-[#212631] border border-gray-700 text-white text-sm font-bold text-center">
-            </div>
+            <button onclick="addExercise()" class="w-full py-3 mt-1 rounded-xl bg-[#29b6f6] hover:bg-sky-400 text-black font-extrabold text-sm transition shadow-md">
+              현재 요일 루틴에 추가하기
+            </button>
           </div>
-          <button onclick="addExercise()" class="w-full py-3 mt-1 rounded-xl bg-[#29b6f6] hover:bg-sky-400 text-black font-extrabold text-sm transition shadow-md">
-            현재 요일 루틴에 추가하기
+        </div>
+
+        <!-- Utility Footer Buttons -->
+        <div class="grid grid-cols-2 gap-2.5 mb-6">
+          <button onclick="checkAllCurrentDay()" class="py-2.5 px-3 rounded-xl bg-[#181c24] hover:bg-[#212631] border border-[#2a303c] text-gray-300 text-xs font-semibold transition">
+            ✓ 오늘 항목 모두 완료 체크
+          </button>
+          <button onclick="uncheckAllCurrentDay()" class="py-2.5 px-3 rounded-xl bg-[#181c24] hover:bg-[#212631] border border-[#2a303c] text-gray-400 text-xs font-semibold transition">
+            ↺ 오늘 체크 모두 해제
           </button>
         </div>
-      </div>
-
-      <!-- Utility Footer Buttons -->
-      <div class="grid grid-cols-2 gap-2.5 mb-6">
-        <button onclick="checkAllCurrentDay()" class="py-2.5 px-3 rounded-xl bg-[#181c24] hover:bg-[#212631] border border-[#2a303c] text-gray-300 text-xs font-semibold transition">
-          ✓ 오늘 항목 모두 완료 체크
-        </button>
-        <button onclick="uncheckAllCurrentDay()" class="py-2.5 px-3 rounded-xl bg-[#181c24] hover:bg-[#212631] border border-[#2a303c] text-gray-400 text-xs font-semibold transition">
-          ↺ 오늘 체크 모두 해제
-        </button>
-      </div>
-      <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5 mb-4">
-        <div class="text-xs font-extrabold text-[#29b6f6] mb-1">💾 기록 백업 · 복원 (폰 바꿀 때 / HTML에서 앱으로 옮길 때)</div>
-        <p class="text-[11px] text-gray-400 mb-2.5">백업 파일 하나에 루틴·체크리스트·체중·운동 기록이 모두 들어가요.</p>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="exportAllData()" class="py-2.5 rounded-xl bg-[#29b6f6] text-black text-xs font-extrabold active:scale-95 transition">⬇️ 백업 파일 저장</button>
-          <button type="button" onclick="document.getElementById('import-file').click()" class="py-2.5 rounded-xl bg-[#212631] text-gray-200 border border-gray-700 text-xs font-bold active:scale-95 transition">⬆️ 백업 불러오기</button>
+        <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5 mb-4">
+          <div class="text-xs font-extrabold text-[#29b6f6] mb-1">💾 기록 백업 · 복원 (폰 바꿀 때 / HTML에서 앱으로 옮길 때)</div>
+          <p class="text-[11px] text-gray-400 mb-2.5">백업 파일 하나에 루틴·체크리스트·체중·운동 기록이 모두 들어가요.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="exportAllData()" class="py-2.5 rounded-xl bg-[#29b6f6] text-black text-xs font-extrabold active:scale-95 transition">⬇️ 백업 파일 저장</button>
+            <button type="button" onclick="document.getElementById('import-file').click()" class="py-2.5 rounded-xl bg-[#212631] text-gray-200 border border-gray-700 text-xs font-bold active:scale-95 transition">⬆️ 백업 불러오기</button>
+          </div>
+          <input type="file" id="import-file" accept=".json,application/json" class="hidden" onchange="importAllData(this.files[0]); this.value='';">
         </div>
-        <input type="file" id="import-file" accept=".json,application/json" class="hidden" onchange="importAllData(this.files[0]); this.value='';">
-      </div>
-      <div class="text-center mb-8">
-        <button onclick="openResetConfirmModal()" class="text-xs text-gray-500 underline hover:text-gray-300">
-          초기 추천 루틴 & 추천 시작 무게로 전체 데이터 복구하기
-        </button>
-      </div>
+        <div class="text-center mb-8">
+          <button onclick="openResetConfirmModal()" class="text-xs text-gray-500 underline hover:text-gray-300">
+            초기 추천 루틴 & 추천 시작 무게로 전체 데이터 복구하기
+          </button>
+        </div>
+
+      </details>
 
     </div><!-- /END VIEW 1 -->
 
@@ -829,6 +845,9 @@
     </div><!-- /END VIEW 2 -->
 
   </div><!-- /Main Container -->
+
+  <!-- 운동 중 떠 있는 휴식 타이머 (카드를 접어도 보이게) -->
+  <div id="floating-timer" class="hidden fixed left-0 right-0 z-40 px-3" style="bottom: 84px"></div>
 
   <!-- Fixed Bottom Action Bar -->
   <div class="fixed bottom-0 left-0 right-0 bg-[#0f1218]/95 backdrop-blur-md border-t border-[#2a303c] p-3 z-40">
@@ -3520,6 +3539,66 @@
       if (phaseEl && st.cat === 'cardio') {
         phaseEl.innerText = getTreadmillPhaseInfo(st.remainingSec, st.totalSec);
       }
+      renderFloatingTimer();
+    }
+
+    // ── 떠 있는 타이머: 마지막으로 켠 운동 타이머를 화면 아래에 표시 ──
+    let lastActiveTimerId = null;
+    let floatingTimerKey = '';
+    function timerIsActive(st) {
+      return !!st && (st.running || (st.remainingSec > 0 && st.remainingSec < st.totalSec));
+    }
+    function renderFloatingTimer() {
+      const box = document.getElementById('floating-timer');
+      if (!box) return;
+      const list = workoutData[currentDay] || [];
+      let item = list.find(i => i.id === lastActiveTimerId);
+      let st = item && cardTimers[item.id];
+      if (!timerIsActive(st)) {
+        item = list.find(i => cardTimers[i.id] && cardTimers[i.id].running);
+        st = item && cardTimers[item.id];
+      }
+      if (!item || !timerIsActive(st) || currentView !== 'workout') {
+        box.classList.add('hidden');
+        floatingTimerKey = '';
+        return;
+      }
+      const bar = document.querySelector('.fixed.bottom-0');
+      if (bar) box.style.bottom = (bar.offsetHeight + 6) + 'px';
+      box.classList.remove('hidden');
+      const isRest = item.cat === 'weight' || item.cat === 'abs';
+      const label = !st.running ? '일시정지' : (isRest ? '세트 휴식' : '진행 중');
+      const key = item.id + '|' + st.running;
+      const pct = st.totalSec > 0 ? Math.max(0, Math.min(100, Math.round(((st.totalSec - st.remainingSec) / st.totalSec) * 100))) : 0;
+      if (key !== floatingTimerKey) {
+        floatingTimerKey = key;
+        const mainName = String(item.name || '').replace(/\s*\([^)]*\)\s*$/, '');
+        const sb = 'shrink-0 h-10 rounded-xl font-extrabold text-xs active:scale-95 transition';
+        box.innerHTML = `
+          <div class="max-w-xl mx-auto bg-[#11141c]/95 backdrop-blur-md border ${st.running ? 'border-[#ffd54f]/60' : 'border-gray-600'} rounded-2xl px-3 py-2 shadow-2xl">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="jumpToRoutineCard(${item.id})" class="flex-1 min-w-0 text-left">
+                <div class="text-[10px] text-gray-400 font-bold truncate">⏱️ ${label} · ${escapeHtml(mainName)}</div>
+                <div id="ft-time" class="text-xl font-black ${st.running ? 'text-[#ffd54f]' : 'text-gray-300'} tabular-nums leading-tight">${formatTimerMMSS(st.remainingSec)}</div>
+              </button>
+              <button type="button" onclick="adjustCardTimerSeconds(${item.id}, 10)" class="${sb} px-2.5 bg-gray-800 text-gray-200">+10초</button>
+              <button type="button" onclick="toggleCardTimer(${item.id})" class="${sb} px-3 ${st.running ? 'bg-[#ffd54f] text-black' : 'bg-[#00e676] text-black'}">${st.running ? '⏸' : '▶'}</button>
+              <button type="button" onclick="resetCardTimer(${item.id})" class="${sb} w-9 bg-gray-800 text-gray-400" aria-label="타이머 끄기">✕</button>
+            </div>
+            <div class="w-full h-1 bg-gray-800 rounded-full overflow-hidden mt-1.5"><div id="ft-bar" class="h-full bg-[#ffd54f] transition-all duration-300" style="width:${pct}%"></div></div>
+          </div>`;
+      } else {
+        const t = document.getElementById('ft-time');
+        if (t) t.innerText = formatTimerMMSS(st.remainingSec);
+        const b = document.getElementById('ft-bar');
+        if (b) b.style.width = pct + '%';
+      }
+    }
+    function jumpToRoutineCard(id) {
+      openRoutineCardId = id;
+      renderRoutine();
+      const el = document.getElementById(`ex-card-${id}`);
+      if (el) window.scrollBy({ top: el.getBoundingClientRect().top - 90, behavior: 'smooth' });
     }
 
     function toggleCardTimer(id) {
@@ -3537,6 +3616,7 @@
         if (st.remainingSec <= 0) {
           st.remainingSec = st.totalSec;
         }
+        lastActiveTimerId = id;
         st.running = true;
         updateCardTimerDOM(id);
         st.intervalId = setInterval(() => {
@@ -4540,6 +4620,7 @@
       } else {
         renderAnalyticsDashboard();
       }
+      renderFloatingTimer();
       window.scrollTo({ top: 0 });
     }
 
@@ -4628,6 +4709,27 @@
       return Math.round(totalVol);
     }
 
+    // 오늘의 운동: 운동 카드는 한 줄로 접어두고, 누른 것 하나만 펼침
+    let openRoutineCardId = null;
+    const routinePrevDone = {};
+    const ROUTINE_SECTION_TITLES = {
+      morning: '☀️ 아침 공복 유산소',
+      weight: '🏋️ 근력 운동',
+      abs: '🍫 복근 운동',
+      cardio: '🏃 마무리 유산소'
+    };
+    function toggleRoutineCard(id) {
+      openRoutineCardId = openRoutineCardId === id ? null : id;
+      renderRoutine();
+      if (openRoutineCardId !== null) {
+        const el = document.getElementById(`ex-card-${id}`);
+        if (el) {
+          const top = el.getBoundingClientRect().top;
+          if (top < 70 || top > window.innerHeight * 0.6) window.scrollBy({ top: top - 90, behavior: 'smooth' });
+        }
+      }
+    }
+
     function renderRoutine() {
       const container = document.getElementById('routine-container');
       container.innerHTML = '';
@@ -4641,23 +4743,24 @@
 
         const isNightCat = cat === 'night';
         const section = document.createElement('div');
-        section.className = isNightCat
-          ? 'bg-gradient-to-r from-[#211d13] to-[#181c24] border-2 border-[#ffd54f]/80 rounded-2xl p-4 shadow-md'
-          : 'bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 shadow-md';
+        section.className = 'bg-[#181c24] border border-[#2a303c] rounded-2xl p-3';
 
         const doneInCat = items.filter(i => i.done).length;
         const header = document.createElement('div');
-        header.className = 'flex justify-between items-center mb-3 pb-2 border-b border-gray-800';
+        header.className = 'flex justify-between items-center mb-2 px-0.5';
         header.innerHTML = `
-          <span class="text-sm font-extrabold" style="color: ${categoryMeta[cat].color}">${categoryMeta[cat].title}</span>
-          <span class="text-xs font-bold text-gray-400">${doneInCat}/${items.length} 완료</span>
+          <span class="text-[13px] font-extrabold" style="color: ${categoryMeta[cat].color}">${ROUTINE_SECTION_TITLES[cat] || categoryMeta[cat].title}</span>
+          <span class="text-[11px] font-bold ${doneInCat === items.length ? 'text-[#00e676]' : 'text-gray-400'}">${doneInCat}/${items.length} 완료</span>
         `;
         section.appendChild(header);
 
         const itemContainer = document.createElement('div');
-        itemContainer.className = 'space-y-3.5';
+        itemContainer.className = 'space-y-2';
 
         items.forEach(item => {
+          // 방금 끝낸 운동은 자동으로 접기
+          if (item.done && !routinePrevDone[item.id] && openRoutineCardId === item.id) openRoutineCardId = null;
+          routinePrevDone[item.id] = !!item.done;
           const isStrength = (item.cat === 'weight' || item.cat === 'abs') && item.reps !== undefined;
           const isBedtimeItem = item.cat === 'night' || item.isBedtimeWeight;
           const guide = getResolvedGuideForItem(item);
@@ -4922,56 +5025,66 @@
             </div>
           ` : '';
 
-          card.innerHTML = `
-            <div class="flex items-start gap-3">
-              <!-- 운동 자세 SVG 썸네일 일러스트 -->
-              <div onclick="openGuideModal(${item.id})" class="w-24 h-[72px] sm:w-28 sm:h-[84px] rounded-xl bg-[#12151c] border border-gray-700/80 p-0.5 shrink-0 cursor-pointer hover:border-[#29b6f6] transition flex flex-col items-center justify-center relative group" title="클릭하여 큰 자세 그림 보기">
+          // ── 한 줄로 접힌 운동 카드 (누르면 펼쳐짐) ──
+          const isOpen = openRoutineCardId === item.id;
+          const mainName = String(item.name || '').replace(/^\s*\[[^\]]*\]\s*/, '').replace(/\s*\([^)]*\)\s*$/, '') || item.name;
+          let summaryLine = '';
+          let setBtnHtml = '';
+          if (isStrength) {
+            const w = Number(item.weight) || 0, r = Number(item.reps) || 0, sTot = Number(item.sets) || 0;
+            const ds = Number(item.completedSets) || 0;
+            const assistedS = isAssistedExercise(item.name);
+            const wPart = w > 0 ? `${assistedS ? '도움 ' : ''}${w}kg × ` : '';
+            summaryLine = `<span class="text-gray-200 font-bold">${wPart}${r}회 × ${sTot}세트</span>` + (ds > 0 && !item.done ? ` <span class="text-[#00e676] font-extrabold">· ${ds}/${sTot} 세트</span>` : '');
+            if (!item.done && (item.cat === 'weight' || item.cat === 'abs')) {
+              setBtnHtml = `<button type="button" onclick="event.stopPropagation(); completeSetAndStartRestTimer(${item.id})" class="shrink-0 px-2.5 py-2 rounded-lg bg-[#00e676]/15 border border-[#00e676]/50 text-[#00e676] font-extrabold text-[11px] leading-none active:scale-95 transition">세트 ✓<span class="block text-[10px] font-bold text-gray-300 mt-1">${ds}/${sTot}</span></button>`;
+            }
+          } else {
+            summaryLine = `<span class="text-gray-400">${escapeHtml(String(item.detail || '').replace(/\s*\(.*$/, ''))}</span>`;
+          }
+
+          card.id = `ex-card-${item.id}`;
+          card.className = `rounded-xl border transition ${isOpen ? 'p-3' : 'p-2.5'} ${
+            item.done
+              ? 'bg-[#12151b] border-emerald-500/25'
+              : (isOpen ? 'bg-[#212631] border-[#00e676]/50' : 'bg-[#212631]/90 border-[#2a303c]')
+          }`;
+
+          const compactRow = `
+            <div class="flex items-center gap-2.5">
+              <input type="checkbox" class="custom-checkbox shrink-0" ${item.done ? 'checked' : ''} onchange="toggleDone(${item.id})" aria-label="완료 체크">
+              <div onclick="openGuideModal(${item.id})" class="routine-thumb w-16 h-12 rounded-lg bg-[#12151c] border border-gray-700/80 shrink-0 overflow-hidden cursor-pointer ${item.done ? 'opacity-50' : ''}">
                 <div class="w-full h-full svg-motion">${guide.svg}</div>
-                <span class="absolute bottom-1 right-1.5 text-[9px] text-sky-300 font-bold opacity-90 group-hover:opacity-100 bg-black/55 rounded px-1">🔍확대</span>
               </div>
+              <button type="button" onclick="toggleRoutineCard(${item.id})" class="flex-1 min-w-0 text-left">
+                <div class="text-[13.5px] font-extrabold leading-snug line-clamp-2 break-keep ${item.done ? 'line-through text-gray-500' : 'text-white'}">${escapeHtml(mainName)}</div>
+                <div class="text-[11px] truncate mt-0.5">${item.done ? '<span class="text-emerald-400 font-bold">✔ 완료</span>' : summaryLine}</div>
+              </button>
+              ${setBtnHtml}
+              <button type="button" onclick="toggleRoutineCard(${item.id})" class="shrink-0 w-7 h-9 flex items-center justify-center text-gray-400 text-sm transition ${isOpen ? 'rotate-180 text-[#00e676]' : ''}" aria-label="펼치기">▾</button>
+            </div>`;
 
-              <!-- 운동 제목 + 체크박스 + 한줄 요약 -->
-              <div class="flex-1 min-w-0">
-                <div class="flex items-start justify-between gap-1.5">
-                  <label class="flex items-start gap-2 cursor-pointer select-none flex-1">
-                    <input type="checkbox" class="${isBedtimeItem ? 'gold-checkbox' : 'custom-checkbox'} mt-0.5" ${item.done ? 'checked' : ''} onchange="toggleDone(${item.id})">
-                    <div class="flex flex-col">
-                      <div class="flex flex-wrap items-center gap-1">
-                        ${isBedtimeItem ? '<span class="px-1.5 py-0.2 rounded bg-[#ffd54f] text-black font-black text-[10px]">NEW</span>' : ''}
-                        <span class="text-sm font-extrabold ${item.done ? 'line-through text-gray-500' : (isBedtimeItem ? 'text-[#ffd54f]' : 'text-white')}">${escapeHtml(item.name)}</span>
-                      </div>
-                      <span class="text-[11px] text-emerald-400 font-bold mt-0.5">🎯 ${escapeHtml(guide.target)}</span>
-                    </div>
-                  </label>
-                  <div class="flex items-center gap-0.5 shrink-0">
-                    <button onclick="openEditModal(${item.id})" class="p-1 text-gray-400 hover:text-[#29b6f6] text-xs" title="자세/무게 수정">✎</button>
-                    <button onclick="deleteExercise(${item.id})" class="p-1 text-gray-400 hover:text-rose-400 text-xs" title="삭제">✕</button>
-                  </div>
-                </div>
-
-                <!-- 운동 방법 한줄 핵심 요약 + 상세 보기 토글 버튼 + 🔄 운동 변경 버튼 -->
-                <p class="text-xs text-gray-300 mt-1 leading-snug">${escapeHtml(item.detail)}</p>
-                <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                  <button onclick="toggleGuideAccordion(${item.id})" class="px-2.5 py-1 rounded-lg bg-[#141820] hover:bg-gray-800 border border-sky-500/40 text-[#29b6f6] font-extrabold text-[11px] transition flex items-center gap-1">
-                    <span>📖 자세 & 하는법 ${isExpanded ? '접기 ▲' : '상세 보기 ▼'}</span>
-                  </button>
-                  ${canSwapExercise ? `
-                    <button onclick="openSwapModal(${item.id})" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-[#00e676]/60 text-[#00e676] font-extrabold text-[11px] transition flex items-center gap-1 shadow-sm">
-                      <span>🔄 운동 변경</span>
-                    </button>
-                  ` : ''}
-                  <button onclick="openGuideModal(${item.id})" class="px-2 py-1 rounded-lg bg-[#141820] hover:bg-gray-800 border border-gray-700 text-gray-300 font-bold text-[11px] transition">
-                    🖼️ 크게 보기
-                  </button>
-                </div>
+          const expandedBody = isOpen ? `
+            <div class="mt-2.5 pt-2.5 border-t border-gray-800">
+              <p class="text-[11px] text-emerald-400 font-bold leading-snug">🎯 ${escapeHtml(guide.target)}</p>
+              ${mainName !== item.name ? `<p class="text-[11px] text-gray-400 mt-0.5">${escapeHtml(item.name)}</p>` : ''}
+              <p class="text-xs text-gray-300 mt-1 leading-snug">${escapeHtml(item.detail)}</p>
+              <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                <button onclick="toggleGuideAccordion(${item.id})" class="px-2.5 py-1 rounded-lg bg-[#141820] border border-sky-500/40 text-[#29b6f6] font-extrabold text-[11px]">📖 하는 법 ${isExpanded ? '▲' : '▼'}</button>
+                ${canSwapExercise ? `<button onclick="openSwapModal(${item.id})" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-[#00e676]/60 text-[#00e676] font-extrabold text-[11px]">🔄 운동 변경</button>` : ''}
+                <button onclick="openGuideModal(${item.id})" class="px-2 py-1 rounded-lg bg-[#141820] border border-gray-700 text-gray-300 font-bold text-[11px]">🖼️ 크게</button>
+                <span class="ml-auto flex items-center gap-0.5">
+                  <button onclick="openEditModal(${item.id})" class="p-1.5 text-gray-400 hover:text-[#29b6f6] text-xs" title="자세/무게 수정">✎</button>
+                  <button onclick="deleteExercise(${item.id})" class="p-1.5 text-gray-400 hover:text-rose-400 text-xs" title="삭제">✕</button>
+                </span>
               </div>
-            </div>
+              ${accordionHtml}
+              ${weightComparisonHtml}
+              ${interactiveControlsHtml}
+              ${inlineTimerHtml}
+            </div>` : '';
 
-            ${accordionHtml}
-            ${weightComparisonHtml}
-            ${interactiveControlsHtml}
-            ${inlineTimerHtml}
-          `;
+          card.innerHTML = compactRow + expandedBody;
           itemContainer.appendChild(card);
         });
 
@@ -4999,6 +5112,7 @@
       } else {
         banner.classList.add('hidden');
       }
+      renderFloatingTimer();
     }
 
     function adjustStrengthValue(id, field, delta) {
@@ -5366,8 +5480,8 @@
 
       if (wtSession) {
         disp.innerText = wtFmtHMS((Date.now() - wtSession.startTs) / 1000);
-        btn.innerText = '⏹ 운동 종료 & 기록';
-        btn.className = 'col-span-2 py-3 rounded-xl bg-[#ff5252] hover:bg-red-500 text-white font-extrabold text-sm transition';
+        btn.innerText = '⏹ 종료 & 기록';
+        btn.className = 'px-3 py-2.5 rounded-xl bg-[#ff5252] text-white font-extrabold text-xs transition shrink-0';
         status.innerText = '🔥 운동중';
         status.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-[#00e676] font-extrabold text-[10px]';
         info.innerText = `시작 시각 ${wtClock(wtSession.startTs)}`;
@@ -5376,10 +5490,10 @@
       } else {
         disp.innerText = '00:00:00';
         btn.innerText = '▶ 운동 시작';
-        btn.className = 'col-span-2 py-3 rounded-xl bg-[#00e676] hover:bg-[#00c853] text-black font-extrabold text-sm transition';
+        btn.className = 'px-4 py-2.5 rounded-xl bg-[#00e676] text-black font-extrabold text-sm transition shrink-0';
         status.innerText = '대기중';
         status.className = 'px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 font-extrabold text-[10px]';
-        info.innerText = '운동 시작 버튼을 누르면 시간 측정이 시작됩니다';
+        info.innerText = '';
         cancelBtn.classList.add('opacity-40');
       }
 
@@ -6308,6 +6422,7 @@
     function setAutoRandom(on) {
       try { localStorage.setItem(AUTO_RANDOM_STORAGE, on ? '1' : '0'); } catch (e) {}
       renderWeeklyAutoCard();
+      renderSplitCard();
       showToast(on ? '🎲 매주 월요일 추천운동 랜덤 교체를 켰어요.' : '⏸️ 랜덤 교체를 껐어요. 체크 초기화만 매주 진행돼요.');
     }
 
@@ -6763,6 +6878,8 @@
       const action = show === cur
         ? `<div class="text-[11px] text-gray-500 text-center mt-2">다른 분할을 누르면 요일별 계획을 미리 볼 수 있어요.</div>`
         : `<button type="button" onclick="applySplit('${show}')" class="w-full mt-2.5 py-2.5 rounded-xl bg-[#00e676] text-black text-xs font-extrabold active:scale-95 transition">✅ ${plan.label}로 바꾸기</button>`;
+      const sub = document.getElementById('routine-settings-sub');
+      if (sub) sub.innerText = `분할 ${SPLIT_PLANS[cur].label} · 매주 랜덤 ${isAutoRandomOn() ? '켜짐' : '꺼짐'} · 운동 추가 · 백업`;
       box.innerHTML = `
         <div class="flex items-center justify-between gap-2">
           <div class="text-sm font-extrabold text-[#00e676]">🗂️ 운동 분할</div>
