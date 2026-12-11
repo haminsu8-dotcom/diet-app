@@ -3623,11 +3623,34 @@
       }
     }
 
+    // 마무리 유산소: 끝나는 시각을 보여줘서 휴대폰 시계 알람을 맞추기 쉽게
+    function cardTimerEndHtml(st) {
+      if (st && st.running && st.endAt) {
+        const t = wtClock(st.endAt);
+        return `<div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#ffd54f]/10 border border-[#ffd54f]/40">
+            <span class="text-[11px] font-bold text-gray-300">🏁 종료 예정</span>
+            <span class="text-base font-black text-[#ffd54f] tabular-nums">${t}</span>
+          </div>
+          <p class="text-[10px] text-gray-400 mt-1 leading-snug">다른 앱을 쓸 땐 휴대폰 시계 앱 알람을 <b class="text-gray-200">${t}</b>에 맞춰 두면 끝날 때 울려요.</p>`;
+      }
+      return `<p class="text-[10px] text-gray-500 leading-snug">▶ 시작하면 끝나는 시각이 여기 나와요.</p>`;
+    }
+    function updateCardTimerEnd(id) {
+      const el = document.getElementById(`card-timer-end-${id}`);
+      const st = cardTimers[id];
+      if (!el || !st) return;
+      const key = st.running && st.endAt ? wtClock(st.endAt) : 'idle';
+      if (el.dataset.key === key) return;
+      el.dataset.key = key;
+      el.innerHTML = cardTimerEndHtml(st);
+    }
+
     function updateCardTimerDOM(id) {
       const st = cardTimers[id];
       if (!st) return;
       const dispEl = document.getElementById(`card-timer-disp-${id}`);
       if (dispEl) dispEl.innerText = formatTimerMMSS(st.remainingSec);
+      updateCardTimerEnd(id);
 
       const barEl = document.getElementById(`card-timer-bar-${id}`);
       if (barEl && st.totalSec > 0) {
@@ -3686,7 +3709,8 @@
       const rk = runKind(item);
       const phase = rk && st.running ? runPhaseText(rk, getRunProfile().level, st.totalSec, st.remainingSec).replace(/\s*\([^)]*남음\)$/, '') : '';
       const label = !st.running ? '일시정지' : (isRest ? '세트 휴식' : '진행 중');
-      const key = item.id + '|' + st.running + '|' + phase;
+      const endClock = item.cat === 'cardio' && st.running && st.endAt ? wtClock(st.endAt) : '';
+      const key = item.id + '|' + st.running + '|' + phase + '|' + endClock;
       const pct = st.totalSec > 0 ? Math.max(0, Math.min(100, Math.round(((st.totalSec - st.remainingSec) / st.totalSec) * 100))) : 0;
       if (key !== floatingTimerKey) {
         floatingTimerKey = key;
@@ -3697,7 +3721,10 @@
             <div class="flex items-center gap-1.5">
               <button type="button" onclick="jumpToRoutineCard(${item.id})" class="flex-1 min-w-0 text-left">
                 <div class="text-[10px] ${phase ? 'text-[#ffd54f]' : 'text-gray-400'} font-bold truncate">${phase ? escapeHtml(phase) : `⏱️ ${label} · ${escapeHtml(mainName)}`}</div>
-                <div id="ft-time" class="text-xl font-black ${st.running ? 'text-[#ffd54f]' : 'text-gray-300'} tabular-nums leading-tight">${formatTimerMMSS(st.remainingSec)}</div>
+                <div class="flex items-baseline gap-2">
+                  <span id="ft-time" class="text-xl font-black ${st.running ? 'text-[#ffd54f]' : 'text-gray-300'} tabular-nums leading-tight">${formatTimerMMSS(st.remainingSec)}</span>
+                  ${endClock ? `<span class="text-[11px] font-bold text-gray-300 whitespace-nowrap">🏁 ${endClock} 종료</span>` : ''}
+                </div>
               </button>
               <button type="button" onclick="adjustCardTimerSeconds(${item.id}, 10)" class="${sb} px-2.5 bg-gray-800 text-gray-200">+10초</button>
               <button type="button" onclick="toggleCardTimer(${item.id})" class="${sb} px-3 ${st.running ? 'bg-[#ffd54f] text-black' : 'bg-[#00e676] text-black'}">${st.running ? '⏸' : '▶'}</button>
@@ -3882,6 +3909,9 @@
         st.running = true;
         st.endAt = Date.now() + st.remainingSec * 1000;
         startTimerTicker(id);
+        if (f.item.cat === 'cardio' && st.remainingSec >= 60) {
+          showToast(`🏁 ${wtClock(st.endAt)}에 끝나요. 다른 앱을 쓸 땐 휴대폰 시계 알람을 맞춰 두세요.`);
+        }
       }
       persistActiveTimers();
       updateCardTimerDOM(id);
@@ -5211,6 +5241,7 @@
               timerTitle = rk ? `⏱️ 러닝 ${fmtRunMin(rMin)} 타이머 · ${getRunProfile().level}단계` : '⏱️ 유산소 타이머';
               presetsHtml = presetMins.map(m => `<button type="button" onclick="setCardTimerPreset(${item.id}, ${m * 60}, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">${m}분</button>`).join('');
               phaseBannerHtml = `
+                <div id="card-timer-end-${item.id}" data-key="${st.running && st.endAt ? wtClock(st.endAt) : 'idle'}" class="mt-2">${cardTimerEndHtml(st)}</div>
                 <div id="card-timer-phase-${item.id}" class="mt-2 px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-200 font-extrabold text-[11px]">
                   ${getTreadmillPhaseInfo(st.remainingSec, st.totalSec, item)}
                 </div>
