@@ -3330,6 +3330,32 @@
     let currentDay = '월';
     // 운동 항목 종류 (식단 · 기상 후 몸무게는 제외)
     const WORKOUT_CATS = ['morning', 'weight', 'abs', 'cardio'];
+
+    // 이번 주에 이미 한 운동 기록 보관 (분할 변경 · 랜덤 교체로 운동 목록이 바뀌어도 지표에서 사라지지 않게)
+    const DAY_STATUS_STORAGE = 'myDietDayStatus_v1';
+    let dayStatusSnap = {};
+    try { dayStatusSnap = JSON.parse(localStorage.getItem(DAY_STATUS_STORAGE)) || {}; } catch (e) { dayStatusSnap = {}; }
+    function freezeWeekStatus(srcData) {
+      if (!srcData) return;
+      const dayMap = ['일', '월', '화', '수', '목', '금', '토'];
+      const todayIso = formatIsoDate(new Date());
+      const monday = getMondayOfCurrentWeek(new Date());
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday); d.setDate(monday.getDate() + i);
+        const iso = formatIsoDate(d);
+        if (iso > todayIso) break;
+        const ex = (srcData[dayMap[d.getDay()]] || []).filter(it => WORKOUT_CATS.includes(it.cat));
+        const c = { total: ex.length, done: ex.filter(it => it.done).length };
+        if (c.done === 0 || c.total === 0) continue;
+        const prev = dayStatusSnap[iso];
+        if (!prev || c.done / c.total >= prev.done / prev.total) dayStatusSnap[iso] = c;
+      }
+      // 60일 지난 보관 기록은 정리
+      const cut = new Date(); cut.setDate(cut.getDate() - 60);
+      const cutIso = formatIsoDate(cut);
+      Object.keys(dayStatusSnap).forEach(k => { if (k < cutIso) delete dayStatusSnap[k]; });
+      try { localStorage.setItem(DAY_STATUS_STORAGE, JSON.stringify(dayStatusSnap)); } catch (e) {}
+    }
     let currentView = 'checklist';
     let day1FilterCat = 'ALL';
     let expandedGuideIds = {};
@@ -6018,6 +6044,11 @@
         // 이번 주: 지금 체크 상태가 그날 기록 (매주 월요일 초기화)
         const c = countWorkoutItems(workoutData[dName]);
         total = c.total; done = c.done;
+        // 분할 변경·랜덤 교체 전에 해둔 기록이나 저장한 기록이 더 많이 했으면 그걸 사용
+        const saved = log && log.exTotal !== undefined ? { total: log.exTotal, done: log.exDone || 0 } : null;
+        [dayStatusSnap[iso], saved].forEach(o => {
+          if (o && o.total > 0 && o.done / o.total > (total > 0 ? done / total : -1)) { total = o.total; done = o.done; }
+        });
       } else if (log) {
         if (log.exTotal !== undefined) {
           total = log.exTotal; done = log.exDone || 0;
@@ -7007,7 +7038,9 @@
 
     function randomizeAllWeeklyExercises(manual) {
       if (manual && !confirm('모든 요일의 근력·복근 운동을\n같은 부위의 추천운동으로 랜덤 교체할까요?\n(직전 루틴으로 복구할 수 있어요)')) return;
+      freezeWeekStatus(workoutData);
       const count = doRandomizeAllExercises();
+      try { localStorage.setItem('myDietRoutineBackupAt_v1', getTodayIsoString()); } catch (e) {}
       syncMainRoutineToDay1Checklist();
       saveData();
       renderWeeklyAutoCard();
@@ -7231,7 +7264,9 @@
       if (!plan) return;
       if (key === getCurrentSplit()) { showToast(`이미 ${plan.label}로 운동 중이에요.`); return; }
       if (!confirm(`운동을 ${plan.label} (${plan.sub})로 바꿀까요?\n\n· 지금 하던 운동은 최대한 그대로 옮기고, 모자라는 자리만 같은 부위 추천운동으로 채워요.\n· 무게·횟수는 지난번 기록이 그대로 이어져요.\n· [↩️ 직전 루틴으로 복구]로 되돌릴 수 있어요.`)) return;
+      freezeWeekStatus(workoutData);
       try { localStorage.setItem(ROUTINE_BACKUP_STORAGE, JSON.stringify(workoutData)); } catch (e) {}
+      try { localStorage.setItem('myDietRoutineBackupAt_v1', getTodayIsoString()); } catch (e) {}
       const prevSplit = getCurrentSplit();
       try { localStorage.setItem('myDietSplitBackup_v1', prevSplit); } catch (e) {}
       const { data, newTimers } = buildSplitRoutine(key);
@@ -7337,6 +7372,19 @@
     // =====================================================
     // ★ 기록 백업 / 복원 (myDiet 로 시작하는 저장값 전체)
     // =====================================================
+    // 한 번만: 이번 주에 분할을 바꾸기 전 루틴(복구용 백업)에 남아 있는 완료 체크를 지표용으로 되살림
+    function recoverWeekStatusFromBackup() {
+      if (lsGet('myDietDayStatusRecover_v1')) return;
+      lsSet('myDietDayStatusRecover_v1', '1');
+      const at = lsGet('myDietRoutineBackupAt_v1');
+      const thisMonday = formatIsoDate(getMondayOfCurrentWeek(new Date()));
+      // 백업 날짜를 아는 경우 이번 주 것만, 모르면 분할 기능이 생긴 주(12/7~12/13)에만 사용
+      if (at ? at < thisMonday : !(lsGet('myDietSplit_v1') && thisMonday === '2026-12-07')) return;
+      let backup = null;
+      try { backup = JSON.parse(lsGet(ROUTINE_BACKUP_STORAGE)); } catch (e) {}
+      if (backup) freezeWeekStatus(backup);
+    }
+
     function exportAllData() {
       const data = {};
       for (let i = 0; i < localStorage.length; i++) {
@@ -7383,6 +7431,7 @@
 
       populateNewExercisePresetDropdown();
       migrateDipMachineToTriceps();
+      recoverWeekStatusFromBackup();
       checkWeeklyRollover(false);
       renderSplitDayLabels();
       renderSplitCard();
