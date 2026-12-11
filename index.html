@@ -428,6 +428,9 @@
         <!-- 운동 분할 (2·3·4·5분할) -->
         <div id="split-card" class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5 mb-4 shadow-lg"></div>
 
+        <!-- 러닝 설정 (체력 단계 · 시간) -->
+        <div id="run-card" class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5 mb-4 shadow-lg scroll-mt-24"></div>
+
         <!-- 주간 자동 초기화 & 추천운동 랜덤 교체 -->
         <div id="weekly-auto-card" class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5 mb-4 shadow-lg">
           <div class="flex items-start justify-between gap-3">
@@ -3520,6 +3523,7 @@
     function saveData() {
       localStorage.setItem('myDietRoutine_v6', JSON.stringify(workoutData));
       rememberCurrentStatus();
+      try { trackRunSession(); } catch (e) {}
       localStorage.setItem('myDietDay1Checklist_v6', JSON.stringify(day1ChecklistData));
       renderDay1ChecklistWidget();
       renderRoutine();
@@ -3558,6 +3562,12 @@
         return 900;
       }
       if (item.cat === 'cardio') {
+        if (runKind(item)) {
+          const m = /\((\d+)분\)/.exec(String(item.name));
+          if (m) return Number(m[1]) * 60;
+          if (/1시간/.test(String(item.name))) return 3600;
+          return getRunProfile().minutes * 60;
+        }
         if (String(item.detail).includes('30')) return 1800;
         return 3600;
       }
@@ -3592,7 +3602,9 @@
       return `${mins}:${secs}`;
     }
 
-    function getTreadmillPhaseInfo(remainingSec, totalSec) {
+    function getTreadmillPhaseInfo(remainingSec, totalSec, item) {
+      const kind = runKind(item);
+      if (kind) return runPhaseText(kind, getRunProfile().level, totalSec, remainingSec);
       if (totalSec < 1800) return '🏃 유산소 페이스 유지';
       const elapsed = Math.max(0, totalSec - remainingSec);
       const elapsedMin = elapsed / 60;
@@ -3636,7 +3648,7 @@
 
       const phaseEl = document.getElementById(`card-timer-phase-${id}`);
       if (phaseEl && st.cat === 'cardio') {
-        phaseEl.innerText = getTreadmillPhaseInfo(st.remainingSec, st.totalSec);
+        phaseEl.innerText = getTreadmillPhaseInfo(st.remainingSec, st.totalSec, (workoutData[currentDay] || []).find(i => i.id === id));
       }
       renderFloatingTimer();
     }
@@ -4611,6 +4623,7 @@
         intervalId: null,
         cat: item.cat
       };
+      applyRunProfileToItem(item, getRunProfile()); // 러닝이면 내 러닝 단계·시간으로
 
       // 변경 직후 새로운 자세와 하는 법을 바로 볼 수 있도록 아코디언 자동 펼침
       expandedGuideIds[item.id] = true;
@@ -4755,7 +4768,7 @@
         }
       });
       document.getElementById('current-day-badge').innerText = `${day}요일`;
-      document.getElementById('current-day-target').innerText = dayTargetTitles[day] || '';
+      document.getElementById('current-day-target').innerText = (dayTargetTitles[day] || '').replace(/러닝 1시간/, `러닝 ${fmtRunMin(getRunProfile().minutes)}`);
       syncMainRoutineToDay1Checklist();
       renderDay1ChecklistWidget();
       renderBedtimeWeightCard();
@@ -4855,6 +4868,16 @@
           <span class="text-[11px] font-bold ${doneInCat === items.length ? 'text-[#00e676]' : 'text-gray-400'}">${doneInCat}/${items.length} 완료</span>
         `;
         section.appendChild(header);
+        if (cat === 'cardio' && items.some(i => runKind(i))) {
+          const rp = getRunProfile();
+          const runInfo = document.createElement('div');
+          runInfo.innerHTML = `${runSuggestionHtml()}
+            <button type="button" onclick="openRunSettings()" class="w-full flex items-center justify-between gap-2 mb-2 px-2.5 py-1.5 rounded-lg bg-[#12161f] border border-[#2a303c] text-[11px] active:scale-[0.99]">
+              <span class="text-gray-300 truncate">🏃 러닝 <b class="text-white">${runStepLabel(rp.level, rp.minutes)}</b> · ${RUN_LEVELS[rp.level].sub}</span>
+              <span class="text-[#29b6f6] font-bold shrink-0">바꾸기 ›</span>
+            </button>`;
+          section.appendChild(runInfo);
+        }
 
         const itemContainer = document.createElement('div');
         itemContainer.className = 'space-y-2';
@@ -5052,16 +5075,16 @@
                 </div>
               `;
             } else if (item.cat === 'cardio') {
-              timerTitle = '⏱️ 러닝머신 60분 인터벌 전용 타이머';
-              presetsHtml = `
-                <button type="button" onclick="setCardTimerPreset(${item.id}, 1800, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">30분</button>
-                <button type="button" onclick="setCardTimerPreset(${item.id}, 3000, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">50분</button>
-                <button type="button" onclick="setCardTimerPreset(${item.id}, 3600, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">60분</button>
-              `;
+              const rk = runKind(item);
+              const rMin = Math.round(getDefaultTimerSeconds(item) / 60);
+              const presetMins = rk ? [rMin - 10, rMin, rMin + 10].filter(m => m >= 10 && m <= 120) : [30, 50, 60];
+              timerTitle = rk ? `⏱️ 러닝 ${fmtRunMin(rMin)} 타이머 · ${getRunProfile().level}단계` : '⏱️ 유산소 타이머';
+              presetsHtml = presetMins.map(m => `<button type="button" onclick="setCardTimerPreset(${item.id}, ${m * 60}, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">${m}분</button>`).join('');
               phaseBannerHtml = `
                 <div id="card-timer-phase-${item.id}" class="mt-2 px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-200 font-extrabold text-[11px]">
-                  ${getTreadmillPhaseInfo(st.remainingSec, st.totalSec)}
+                  ${getTreadmillPhaseInfo(st.remainingSec, st.totalSec, item)}
                 </div>
+                ${rk ? `<button type="button" onclick="openRunSettings()" class="mt-1.5 text-[10px] text-[#29b6f6] font-bold underline">🏃 러닝 단계·시간 바꾸기</button>` : ''}
               `;
             }
 
@@ -5863,7 +5886,7 @@
         });
       });
 
-      lines.push(`\n#오운완 #다이어트기록 #Day1체크리스트 #기상후몸무게 #무선줄넘기 #러닝머신1시간`);
+      lines.push(`\n#오운완 #다이어트기록 #Day1체크리스트 #기상후몸무게 #무선줄넘기 ${getRunProfile().minutes === 60 ? '#러닝머신1시간' : `#러닝머신${getRunProfile().minutes}분`}`);
       return lines.join('\n');
     }
 
@@ -7157,6 +7180,7 @@
       if (cardTimers[item.id] && cardTimers[item.id].intervalId) clearInterval(cardTimers[item.id].intervalId);
       const sec = cand.timerSec || getDefaultTimerSeconds(item);
       cardTimers[item.id] = { remainingSec: sec, totalSec: sec, running: false, intervalId: null, cat: item.cat };
+      applyRunProfileToItem(item, getRunProfile());
     }
 
     // 모든 요일의 근력/복근 운동을 같은 부위 추천운동으로 랜덤 교체 (반환: 교체한 개수)
@@ -7232,6 +7256,313 @@
         });
       });
       if (changed) { try { localStorage.setItem('myDietRoutine_v6', JSON.stringify(workoutData)); } catch (e) {} }
+    }
+
+
+    // =====================================================
+    // ★ 러닝 설정 (체력 단계 · 러닝 시간) — 사람마다 체력이 달라서 직접 정함
+    // 단계와 시간을 정하면 인터벌 방법·속도·세트 수를 계산해서 모든 요일 러닝에 적용
+    // =====================================================
+    const RUN_STORAGE = 'myDietRun_v1';
+    const RUN_LEVELS = {
+      1: { name: '걷기 위주', run: 1, walk: 3, runSpd: '6.5~7', walkSpd: '5.0~5.5', steadySpd: '5.5~6.0 (빠른 걷기)', incline: '3~5', inclineSpd: '4.8~5.3', rec: 30, sub: '1분 뛰고 3분 걷기' },
+      2: { name: '입문', run: 1, walk: 2, runSpd: '7~7.5', walkSpd: '5.5', steadySpd: '6.0~6.5 (빠른 걷기)', incline: '4~6', inclineSpd: '5.0~5.5', rec: 30, sub: '1분 뛰고 2분 걷기' },
+      3: { name: '기본', run: 2, walk: 2, runSpd: '7.5~8.5', walkSpd: '5.5~6', steadySpd: '7.0~7.5 (가벼운 조깅)', incline: '5~8', inclineSpd: '5.0~5.8', rec: 40, sub: '2분 뛰고 2분 걷기' },
+      4: { name: '중급', run: 3, walk: 2, runSpd: '8~9', walkSpd: '5.5~6', steadySpd: '7.5~8.5', incline: '6~10', inclineSpd: '5.0~5.8', rec: 50, sub: '3분 뛰고 2분 걷기' },
+      5: { name: '상급', run: 4, walk: 1, runSpd: '9~10', walkSpd: '6~6.5', steadySpd: '8.5~9.5', incline: '8~12', inclineSpd: '5.5~6.0', rec: 60, sub: '4분 뛰고 1분 걷기' }
+    };
+    const RUN_MINUTES = [20, 30, 40, 50, 60];
+    const RUN_GOAL_SESSIONS = 4; // 같은 설정으로 이만큼 완주하면 다음 단계 추천
+    function getRunProfile() {
+      let p = null;
+      try { p = JSON.parse(lsGet(RUN_STORAGE)); } catch (e) {}
+      if (!p || !RUN_LEVELS[p.level]) p = { level: 4, minutes: 60, since: null, sessions: [] }; // 원래 기본 루틴(3분 러닝/2분 걷기 · 60분)
+      p.minutes = Math.max(10, Math.min(120, Math.round(Number(p.minutes) || 60)));
+      if (!Array.isArray(p.sessions)) p.sessions = [];
+      return p;
+    }
+    function saveRunProfile(p) { lsSet(RUN_STORAGE, JSON.stringify(p)); }
+    function fmtRunMin(m) {
+      if (m % 60 === 0) return `${m / 60}시간`;
+      return m > 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`;
+    }
+    // 러닝 설정을 따르는 유산소인지 (스텝밀·로잉·버피·일립티컬 등은 원래 시간 그대로)
+    function runKind(item) {
+      if (!item || item.cat !== 'cardio') return null;
+      const n = String(item.name || '');
+      if (/사이클/.test(n)) return 'cycle';
+      if (!/러닝머신|러닝|조깅|지속주/.test(n)) return null;
+      if (/경사도|인클라인/.test(n)) return 'incline';
+      if (/지속주|빠른 걸음|빠른 걷기/.test(n)) return 'steady';
+      return 'interval';
+    }
+    function buildRunPlan(kind, level, minutes) {
+      const L = RUN_LEVELS[level] || RUN_LEVELS[4];
+      const T = minutes;
+      let warm = T >= 30 ? 5 : 3;
+      let cool = T >= 30 ? 5 : 3;
+      const main = Math.max(1, T - warm - cool);
+      let name, detail, steps, sets = 0;
+      let runSegs = [];
+      if (kind === 'interval' || kind === 'cycle') {
+        const run = kind === 'cycle' ? 2 : L.run, walk = kind === 'cycle' ? 1 : L.walk;
+        sets = Math.max(1, Math.floor(main / (run + walk)));
+        // 세트로 나누고 남는 시간은 워밍업·쿨다운에 반씩
+        const extra = main - sets * (run + walk);
+        warm = Math.max(1, warm + Math.floor(extra / 2));
+        cool = Math.max(1, cool + Math.ceil(extra / 2));
+        for (let i = 1; i <= sets; i++) runSegs.push({ t: 'run', m: run, i, n: sets }, { t: 'walk', m: walk, i, n: sets });
+        if (kind === 'cycle') {
+          name = `실내 사이클 인터벌 (${T}분)`;
+          detail = `${warm}분 가볍게 + [2분 빠르게(강도 4~6) + 1분 회복(강도 2~3)] × ${sets}세트 + ${cool}분 정리`;
+          steps = [
+            `1단계 워밍업(${warm}분): 강도 2~3으로 가볍게 페달을 돌려요.`,
+            `2단계 인터벌(${sets * 3}분): [2분 빠르게(강도 4~6) + 1분 회복(강도 2~3)]을 ${sets}번 반복해요.`,
+            `3단계 정리(${cool}분): 강도를 낮추고 천천히 돌리며 호흡을 정리해요.`
+          ];
+        } else {
+          name = `러닝머신 인터벌 러닝 (${T}분)`;
+          detail = `${warm}분 워밍업 + [${run}분 러닝(속도 ${L.runSpd}) + ${walk}분 걷기(속도 ${L.walkSpd})] × ${sets}세트 + ${cool}분 쿨다운`;
+          steps = [
+            `1단계 워밍업(${warm}분): 속도 5.0~5.5로 가볍게 걸으며 무릎과 발목을 풀어요.`,
+            `2단계 인터벌(${sets * (run + walk)}분): [${run}분 러닝(속도 ${L.runSpd}) + ${walk}분 걷기(속도 ${L.walkSpd})]를 ${sets}번 반복해요.`,
+            `3단계 쿨다운(${cool}분): 속도 4.5~5.0으로 걸으며 호흡을 정리해요.`
+          ];
+        }
+      } else if (kind === 'steady') {
+        runSegs = [{ t: 'steady', m: main }];
+        name = level <= 2 ? `러닝머신 빠른 걷기 (${T}분)` : `러닝머신 지속주 (${T}분)`;
+        detail = `${warm}분 워밍업 + ${main}분 일정한 속도(${L.steadySpd}) + ${cool}분 쿨다운`;
+        steps = [
+          `1단계 워밍업(${warm}분): 속도 5.0~5.5로 가볍게 걸어요.`,
+          `2단계 본운동(${main}분): 속도 ${L.steadySpd}로 숨이 조금 찬 정도를 일정하게 유지해요.`,
+          `3단계 쿨다운(${cool}분): 속도 4.5~5.0으로 걸으며 마무리해요.`
+        ];
+      } else {
+        runSegs = [{ t: 'incline', m: main }];
+        name = `러닝머신 경사도 워킹 (${T}분)`;
+        detail = `${warm}분 평지 걷기 + ${main}분 경사도 ${L.incline}% · 속도 ${L.inclineSpd} 빠르게 걷기 + ${cool}분 쿨다운`;
+        steps = [
+          `1단계 워밍업(${warm}분): 경사 없이 속도 5.0으로 걸어요.`,
+          `2단계 본운동(${main}분): 경사도 ${L.incline}%, 속도 ${L.inclineSpd}로 손잡이를 잡지 않고 팔을 힘차게 흔들며 걸어요.`,
+          `3단계 쿨다운(${cool}분): 경사를 내리고 천천히 걸으며 마무리해요.`
+        ];
+      }
+      const segs = [{ t: 'warm', m: warm }].concat(runSegs, [{ t: 'cool', m: cool }]);
+      return {
+        name, detail, steps, segs, sets, total: T,
+        target: `심폐지구력 · 체지방 연소 (러닝 ${level}단계 ${L.name})`,
+        tip: '💡 숨이 차서 말을 못 할 정도면 속도를 0.5 낮추세요. 편하게 끝나는 날이 늘면 한 단계 올릴 때예요.'
+      };
+    }
+    function runPhaseText(kind, level, totalSec, remainingSec) {
+      const L = RUN_LEVELS[level] || RUN_LEVELS[4];
+      const plan = buildRunPlan(kind, level, Math.max(10, Math.round(totalSec / 60)));
+      const elapsed = Math.max(0, totalSec - remainingSec);
+      let acc = 0;
+      for (const sg of plan.segs) {
+        const end = acc + sg.m * 60;
+        if (elapsed < end) {
+          const left = `${formatTimerMMSS(end - elapsed)} 남음`;
+          if (sg.t === 'warm') return `🟢 [워밍업 ${sg.m}분] ${kind === 'cycle' ? '강도 2~3 가볍게' : '속도 5.0~5.5 가볍게 걷기'} (${left})`;
+          if (sg.t === 'run') return kind === 'cycle'
+            ? `🔥 [인터벌 ${sg.i}/${sg.n} · 빠르게 ${sg.m}분] 강도 4~6 (${left})`
+            : `🔥 [인터벌 ${sg.i}/${sg.n} · 러닝 ${sg.m}분] 속도 ${L.runSpd} (${left})`;
+          if (sg.t === 'walk') return kind === 'cycle'
+            ? `💨 [인터벌 ${sg.i}/${sg.n} · 회복 ${sg.m}분] 강도 2~3 (${left})`
+            : `💨 [인터벌 ${sg.i}/${sg.n} · 걷기 ${sg.m}분] 속도 ${L.walkSpd} (${left})`;
+          if (sg.t === 'steady') return `🏃 [본운동 ${sg.m}분] 속도 ${L.steadySpd} 일정하게 (${left})`;
+          if (sg.t === 'incline') return `⛰️ [경사도 ${L.incline}%] 속도 ${L.inclineSpd} 빠르게 걷기 (${left})`;
+          return `🔵 [쿨다운 ${sg.m}분] 천천히 걸으며 호흡 정리 (${left})`;
+        }
+        acc = end;
+      }
+      return '🏁 완주! 수고했어요';
+    }
+    function runTimelineHtml(plan) {
+      const col = { warm: '#4b5563', cool: '#4b5563', run: '#00e676', walk: '#29b6f6', steady: '#00e676', incline: '#ffd54f' };
+      return `<div class="flex h-3 rounded-full overflow-hidden gap-px bg-[#0f1219]">${plan.segs.map(sg => `<span style="flex:${sg.m};background:${col[sg.t]}"></span>`).join('')}</div>`;
+    }
+    function applyRunProfileToItem(item, prof) {
+      const kind = runKind(item);
+      if (!kind) return false;
+      const plan = buildRunPlan(kind, prof.level, prof.minutes);
+      item.name = plan.name;
+      item.detail = plan.detail;
+      item.customTarget = plan.target;
+      item.customSteps = plan.steps.slice();
+      item.customTip = plan.tip;
+      const st = cardTimers[item.id];
+      if (!st || !st.running) {
+        cardTimers[item.id] = { remainingSec: prof.minutes * 60, totalSec: prof.minutes * 60, running: false, intervalId: null, cat: 'cardio' };
+      }
+      return true;
+    }
+    function updateRunChecklistItem(prof) {
+      const it = day1ChecklistData.find(d => d.syncType === 'cardio');
+      if (!it) return;
+      const plan = buildRunPlan('interval', prof.level, prof.minutes);
+      const L = RUN_LEVELS[prof.level];
+      it.label = `러닝머신 ${fmtRunMin(prof.minutes)} 완주`;
+      it.sublines = [`${plan.segs[0].m}분 워밍업 + [${L.run}분 러닝/${L.walk}분 걷기] × ${plan.sets} + ${plan.segs[plan.segs.length - 1].m}분 쿨다운`];
+    }
+    function applyRunSettings(level, minutes, silent) {
+      level = Number(level); minutes = Number(minutes);
+      if (!RUN_LEVELS[level] || !(minutes >= 10)) return;
+      const prof = getRunProfile();
+      freezeWeekStatus(workoutData);
+      prof.level = level;
+      prof.minutes = minutes;
+      prof.since = getTodayIsoString();
+      prof.sessions = [];
+      prof.skipDay = getTodayIsoString(); // 바꾸기 전에 이미 한 오늘 러닝은 새 단계 완주로 세지 않음
+      saveRunProfile(prof);
+      let n = 0;
+      ALL_DAYS.forEach(d => (workoutData[d] || []).forEach(it => { if (applyRunProfileToItem(it, prof)) n++; }));
+      updateRunChecklistItem(prof);
+      runDraft = null;
+      if (silent) return;
+      saveData();
+      selectDay(currentDay);
+      renderRunCard();
+      showToast(`🏃 러닝을 ${level}단계 ${RUN_LEVELS[level].name} · ${fmtRunMin(minutes)}으로 바꿨어요 (${n}개 요일)`);
+    }
+    // 오늘 러닝을 완주했으면 기록 (다음 단계 추천용)
+    function trackRunSession() {
+      const todayIso = getTodayIsoString();
+      if (getActiveDateIso() !== todayIso) return;
+      const dm = ['일', '월', '화', '수', '목', '금', '토'];
+      const did = (workoutData[dm[new Date().getDay()]] || []).some(it => it.done && runKind(it));
+      const prof = getRunProfile();
+      if (prof.skipDay === todayIso) return;
+      const has = prof.sessions.includes(todayIso);
+      if (did === has) return;
+      prof.sessions = did ? prof.sessions.concat(todayIso).slice(-20) : prof.sessions.filter(x => x !== todayIso);
+      saveRunProfile(prof);
+    }
+    function nextRunStep(prof) {
+      const L = RUN_LEVELS[prof.level];
+      if (prof.minutes < L.rec) return { level: prof.level, minutes: Math.min(L.rec, prof.minutes + 10), what: '시간 늘리기' };
+      if (prof.level < 5) return { level: prof.level + 1, minutes: prof.minutes, what: '한 단계 올리기' };
+      if (prof.minutes < 60) return { level: 5, minutes: prof.minutes + 10, what: '시간 늘리기' };
+      return null;
+    }
+    function runStepLabel(level, minutes) { return `${level}단계 ${RUN_LEVELS[level].name} · ${fmtRunMin(minutes)}`; }
+    function getRunSuggestion() {
+      const prof = getRunProfile();
+      if (prof.sessions.length < RUN_GOAL_SESSIONS) return null;
+      const nx = nextRunStep(prof);
+      return nx ? { prof, nx } : null;
+    }
+    function dismissRunSuggestion() {
+      const prof = getRunProfile();
+      prof.since = getTodayIsoString();
+      prof.sessions = [];
+      prof.skipDay = getTodayIsoString();
+      saveRunProfile(prof);
+      renderRoutine();
+      renderRunCard();
+      showToast(`👍 지금 단계를 조금 더 해봐요. ${RUN_GOAL_SESSIONS}번 더 완주하면 다시 알려드릴게요.`);
+    }
+    function runSuggestionHtml() {
+      const sg = getRunSuggestion();
+      if (!sg) return '';
+      const { prof, nx } = sg;
+      return `<div class="mb-2 p-2.5 rounded-xl bg-[#00e676]/10 border border-[#00e676]/40">
+          <div class="text-xs font-extrabold text-[#00e676]">💪 러닝 ${prof.sessions.length}번 완주! ${nx.what} 어때요?</div>
+          <div class="text-[11px] text-gray-300 mt-1 leading-snug">지금 ${runStepLabel(prof.level, prof.minutes)} → <b class="text-white">${runStepLabel(nx.level, nx.minutes)}</b><br><span class="text-gray-400">${RUN_LEVELS[nx.level].sub} · 러닝 속도 ${RUN_LEVELS[nx.level].runSpd}</span></div>
+          <div class="flex gap-2 mt-2">
+            <button type="button" onclick="applyRunSettings(${nx.level}, ${nx.minutes})" class="flex-1 py-2 rounded-lg bg-[#00e676] text-black text-xs font-extrabold active:scale-95">⬆️ 올리기</button>
+            <button type="button" onclick="dismissRunSuggestion()" class="px-3 py-2 rounded-lg bg-[#212631] border border-gray-700 text-gray-300 text-xs font-bold active:scale-95">아직이에요</button>
+          </div>
+        </div>`;
+    }
+    function openRunSettings() {
+      const det = document.getElementById('routine-settings');
+      if (det) det.open = true;
+      const card = document.getElementById('run-card');
+      if (card) setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    }
+
+    // 러닝 설정 카드 (⚙️ 루틴 설정 안)
+    let runDraft = null;
+    function runLevelButtonsHtml(sel, fn) {
+      return Object.keys(RUN_LEVELS).map(k => {
+        const on = Number(k) === Number(sel);
+        return `<button type="button" onclick="${fn}(${k})" class="py-1.5 rounded-xl border text-center transition active:scale-95 ${on ? 'bg-[#00e676] text-black border-[#00e676]' : 'bg-[#212631] text-gray-300 border-gray-700'}">
+            <span class="block text-sm font-black leading-none">${k}</span>
+            <span class="block text-[9px] font-bold mt-1 leading-none ${on ? 'text-black/70' : 'text-gray-500'}">${RUN_LEVELS[k].name}</span>
+          </button>`;
+      }).join('');
+    }
+    function runMinuteChipsHtml(sel, rec, fn) {
+      return RUN_MINUTES.map(m => {
+        const on = m === sel;
+        return `<button type="button" onclick="${fn}(${m})" class="relative py-1.5 rounded-lg border text-[11px] font-extrabold transition active:scale-95 ${on ? 'bg-[#29b6f6] text-black border-[#29b6f6]' : 'bg-[#212631] text-gray-300 border-gray-700'}">${m}분${m === rec ? `<span class="block text-[8px] leading-none mt-0.5 ${on ? 'text-black/70' : 'text-[#00e676]'}">추천</span>` : '<span class="block text-[8px] leading-none mt-0.5 opacity-0">-</span>'}</button>`;
+      }).join('');
+    }
+    function runPlanPreviewHtml(level, minutes) {
+      const plan = buildRunPlan('interval', level, minutes);
+      const L = RUN_LEVELS[level];
+      return `${runTimelineHtml(plan)}
+        <div class="flex items-center gap-3 mt-1.5 text-[10px] text-gray-500">
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm inline-block" style="background:#00e676"></span>러닝 ${L.runSpd}</span>
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm inline-block" style="background:#29b6f6"></span>걷기 ${L.walkSpd}</span>
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm inline-block" style="background:#4b5563"></span>워밍업·쿨다운</span>
+        </div>
+        <p class="text-[11px] text-gray-300 mt-1.5 leading-snug">${escapeHtml(plan.detail)}</p>`;
+    }
+    function setRunDraftLevel(k) {
+      const prof = getRunProfile();
+      const d = runDraft || { level: prof.level, minutes: prof.minutes };
+      d.level = Number(k);
+      runDraft = d;
+      renderRunCard();
+    }
+    function setRunDraftMinutes(m) {
+      const prof = getRunProfile();
+      const d = runDraft || { level: prof.level, minutes: prof.minutes };
+      d.minutes = Math.max(10, Math.min(120, Number(m)));
+      runDraft = d;
+      renderRunCard();
+    }
+    function renderRunCard() {
+      const box = document.getElementById('run-card');
+      if (!box) return;
+      const prof = getRunProfile();
+      const d = runDraft || { level: prof.level, minutes: prof.minutes };
+      const L = RUN_LEVELS[d.level];
+      const changed = d.level !== prof.level || d.minutes !== prof.minutes;
+      const doneN = Math.min(prof.sessions.length, RUN_GOAL_SESSIONS);
+      const dots = Array.from({ length: RUN_GOAL_SESSIONS }, (_, i) => `<span class="w-2 h-2 rounded-full inline-block ${i < doneN ? 'bg-[#00e676]' : 'bg-gray-700'}"></span>`).join('');
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-sm font-extrabold text-[#29b6f6]">🏃 러닝 설정</div>
+          <span class="text-[11px] text-gray-400">지금 <strong class="text-white">${runStepLabel(prof.level, prof.minutes)}</strong></span>
+        </div>
+        <div class="text-[11px] text-gray-400 mt-2 mb-1.5">체력 단계 <span class="text-gray-500">· 숨이 덜 찰수록 낮은 단계</span></div>
+        <div class="grid grid-cols-5 gap-1.5">${runLevelButtonsHtml(d.level, 'setRunDraftLevel')}</div>
+        <div class="text-[11px] text-gray-300 mt-1.5"><b class="text-white">${d.level}단계 ${L.name}</b> · ${L.sub}</div>
+        <div class="flex items-center justify-between mt-3 mb-1.5">
+          <span class="text-[11px] text-gray-400">러닝 시간</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="setRunDraftMinutes(${d.minutes - 5})" class="w-8 h-7 rounded-lg bg-[#212631] border border-gray-700 text-gray-200 text-xs font-extrabold active:scale-95">−5</button>
+            <span class="w-14 text-center text-sm font-black text-white">${d.minutes}분</span>
+            <button type="button" onclick="setRunDraftMinutes(${d.minutes + 5})" class="w-8 h-7 rounded-lg bg-[#212631] border border-gray-700 text-gray-200 text-xs font-extrabold active:scale-95">+5</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-5 gap-1.5">${runMinuteChipsHtml(d.minutes, L.rec, 'setRunDraftMinutes')}</div>
+        <div class="mt-3 p-2.5 rounded-xl bg-[#12161f] border border-[#2a303c]">
+          <div class="text-[11px] font-bold text-gray-200 mb-1.5">인터벌 러닝 방법</div>
+          ${runPlanPreviewHtml(d.level, d.minutes)}
+          <p class="text-[10px] text-gray-500 mt-1.5">지속주·경사도 워킹 날도 같은 시간과 단계에 맞춰 바뀌어요.</p>
+        </div>
+        ${changed
+          ? `<button type="button" onclick="applyRunSettings(${d.level}, ${d.minutes})" class="w-full mt-2.5 py-2.5 rounded-xl bg-[#29b6f6] text-black text-xs font-extrabold active:scale-95 transition">✅ ${runStepLabel(d.level, d.minutes)}으로 바꾸기</button>`
+          : `<div class="flex items-center justify-between gap-2 mt-2.5 text-[11px] text-gray-400"><span>이 설정으로 완주 <b class="text-white">${prof.sessions.length}</b>/${RUN_GOAL_SESSIONS}회</span><span class="flex gap-1">${dots}</span></div>
+             <p class="text-[10px] text-gray-500 mt-1">${RUN_GOAL_SESSIONS}번 완주하면 다음 단계를 추천해 드려요. 힘들면 언제든 낮춰도 돼요.</p>`}`;
+      const sub = document.getElementById('routine-settings-sub');
+      if (sub) sub.innerText = `분할 ${SPLIT_PLANS[getCurrentSplit()].label} · 러닝 ${prof.level}단계 ${fmtRunMin(prof.minutes)} · 매주 랜덤 ${isAutoRandomOn() ? '켜짐' : '꺼짐'} · 운동 추가 · 백업`;
     }
 
     // =====================================================
@@ -7462,7 +7793,7 @@
         ? `<div class="text-[11px] text-gray-500 text-center mt-2">다른 분할을 누르면 요일별 계획을 미리 볼 수 있어요.</div>`
         : `<button type="button" onclick="applySplit('${show}')" class="w-full mt-2.5 py-2.5 rounded-xl bg-[#00e676] text-black text-xs font-extrabold active:scale-95 transition">✅ ${plan.label}로 바꾸기</button>`;
       const sub = document.getElementById('routine-settings-sub');
-      if (sub) sub.innerText = `분할 ${SPLIT_PLANS[cur].label} · 매주 랜덤 ${isAutoRandomOn() ? '켜짐' : '꺼짐'} · 운동 추가 · 백업`;
+      if (sub) { const rp = getRunProfile(); sub.innerText = `분할 ${SPLIT_PLANS[cur].label} · 러닝 ${rp.level}단계 ${fmtRunMin(rp.minutes)} · 매주 랜덤 ${isAutoRandomOn() ? '켜짐' : '꺼짐'} · 운동 추가 · 백업`; }
       box.innerHTML = `
         <div class="flex items-center justify-between gap-2">
           <div class="text-sm font-extrabold text-[#00e676]">🗂️ 운동 분할</div>
@@ -7546,7 +7877,9 @@
       return f;
     }
 
-    const obState = { cur: 70, target: 65, level: 'beginner', split: '2', splitTouched: false };
+    const obState = { cur: 70, target: 65, level: 'beginner', split: '2', splitTouched: false, runLevel: 2, runMin: 30, runMinTouched: false };
+    function obSetRunLevel(k) { obState.runLevel = Number(k); if (!obState.runMinTouched) obState.runMin = RUN_LEVELS[k].rec; renderOnboarding(); }
+    function obSetRunMin(m) { obState.runMin = Number(m); obState.runMinTouched = true; renderOnboarding(); }
     function showOnboardingIfNeeded() {
       if (lsGet('myDietOnboarded_v1')) return;
       if (!IS_FRESH_INSTALL) { lsSet('myDietOnboarded_v1', 'existing'); return; }
@@ -7585,6 +7918,11 @@
       }).join('');
       const pl = SPLIT_PLANS[st.split];
       const days = ALL_DAYS.map(d => `<span class="inline-flex flex-col items-center w-[13.5%]"><span class="text-[10px] text-gray-500">${d}</span><span class="text-[10px] font-bold ${/휴식|유산소/.test(pl.days[d].short) ? 'text-gray-500' : 'text-gray-200'}">${pl.days[d].short}</span></span>`).join('');
+      const RL = RUN_LEVELS[st.runLevel];
+      document.getElementById('ob-run-levels').innerHTML = runLevelButtonsHtml(st.runLevel, 'obSetRunLevel');
+      document.getElementById('ob-run-level-sub').innerHTML = `<b class="text-white">${st.runLevel}단계 ${RL.name}</b> · ${RL.sub}`;
+      document.getElementById('ob-run-mins').innerHTML = runMinuteChipsHtml(st.runMin, RL.rec, 'obSetRunMin');
+      document.getElementById('ob-run-plan').innerHTML = runPlanPreviewHtml(st.runLevel, st.runMin);
       document.getElementById('ob-split-desc').innerHTML = `<div class="flex justify-between mb-1.5">${days}</div><p class="text-[11px] text-gray-400 leading-snug">${escapeHtml(pl.desc.replace(/\s*지금 쓰고 있는 기본 루틴이에요\.?/, ''))}</p>`;
     }
     function finishOnboarding(useDefaults) {
@@ -7608,7 +7946,9 @@
           newTimers.forEach(([it, cand]) => applyCatalogToItemSilently(it, cand));
         }
         lsSet(SPLIT_STORAGE, st.split);
+        applyRunSettings(st.runLevel, st.runMin, true);
         localStorage.setItem('myDietRoutine_v6', JSON.stringify(workoutData));
+        localStorage.setItem('myDietDay1Checklist_v6', JSON.stringify(day1ChecklistData));
       }
       lsSet('myDietOnboarded_v1', today);
       lsSet(START_DATE_STORAGE, today);
@@ -7709,6 +8049,7 @@
       checkWeeklyRollover(false);
       renderSplitDayLabels();
       renderSplitCard();
+      renderRunCard();
       renderWeeklyAutoCard();
 
       const dayMap = ['일', '월', '화', '수', '목', '금', '토'];
@@ -7737,7 +8078,7 @@
       <div class="text-center mb-5">
         <div class="text-4xl mb-2">👋</div>
         <h2 class="text-xl font-black text-white">처음 오셨네요!</h2>
-        <p class="text-sm text-gray-400 mt-1.5 leading-relaxed">3가지만 정하면 나에게 맞는 루틴으로 시작해요.<br>나중에 언제든 바꿀 수 있어요.</p>
+        <p class="text-sm text-gray-400 mt-1.5 leading-relaxed">4가지만 정하면 나에게 맞는 루틴으로 시작해요.<br>나중에 언제든 바꿀 수 있어요.</p>
       </div>
 
       <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 mb-3">
@@ -7765,11 +8106,21 @@
         <div id="ob-levels" class="grid grid-cols-3 gap-2"></div>
       </section>
 
-      <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 mb-5">
+      <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 mb-3">
         <div class="text-xs font-extrabold text-[#00e676] mb-1">3 · 운동 분할</div>
         <p class="text-[11px] text-gray-500 mb-2.5">요일마다 어느 부위를 할지 정해요.</p>
         <div id="ob-splits" class="grid grid-cols-4 gap-2 mb-3"></div>
         <div id="ob-split-desc" class="bg-[#12161f] rounded-xl p-3"></div>
+      </section>
+
+      <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 mb-5">
+        <div class="text-xs font-extrabold text-[#00e676] mb-1">4 · 러닝 체력</div>
+        <p class="text-[11px] text-gray-500 mb-2.5">쉬지 않고 몇 분 뛸 수 있는지 떠올려 보세요. 낮은 단계부터 시작해도 금방 올라가요.</p>
+        <div id="ob-run-levels" class="grid grid-cols-5 gap-1.5"></div>
+        <div id="ob-run-level-sub" class="text-[11px] text-gray-300 mt-1.5"></div>
+        <div class="text-[11px] text-gray-400 mt-3 mb-1.5">러닝 시간</div>
+        <div id="ob-run-mins" class="grid grid-cols-5 gap-1.5"></div>
+        <div id="ob-run-plan" class="bg-[#12161f] rounded-xl p-3 mt-3"></div>
       </section>
 
       <button type="button" onclick="finishOnboarding(false)" class="w-full py-4 rounded-2xl bg-[#00e676] text-black font-black text-base active:scale-[0.98] transition">시작하기</button>
