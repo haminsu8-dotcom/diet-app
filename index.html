@@ -809,7 +809,7 @@
         </div>
 
         <div id="weekly-stamp-grid" class="grid grid-cols-7 gap-1.5 mb-1.5"></div>
-        <p class="text-[10px] text-gray-500 mb-3">🟢 100% 완료 · 🟡 50% 이상 진행 · 🔴 50% 미만 미실시 — 🟡/🔴 칸을 누르면 체크 안 된 운동을 볼 수 있어요.</p>
+        <p class="text-[10px] text-gray-500 mb-3">🟢 100% 완료 · 🟡 50% 이상 진행 · 🔴 50% 미만 미실시 · 점선은 앱 시작 전 — 🟡/🔴 칸을 누르면 체크 안 된 운동을 볼 수 있어요.</p>
         <div id="day-status-detail" class="hidden mb-4 p-3 rounded-xl bg-[#12161f] border border-rose-500/30"></div>
 
         <div class="pt-3 border-t border-gray-800">
@@ -1191,6 +1191,15 @@
   </div>
 
   <script>
+    // 처음 설치해서 저장된 기록이 하나도 없는지 (다른 코드가 저장하기 전에 확인)
+    const IS_FRESH_INSTALL = (() => {
+      try {
+        for (let i = 0; i < localStorage.length; i++) if ((localStorage.key(i) || '').startsWith('myDiet')) return false;
+        return true;
+      } catch (e) { return false; }
+    })();
+    let freshFirstRun = IS_FRESH_INSTALL;
+
     // =====================================================
     // ★ 1. 운동 자세 SVG 일러스트 & 단계별 운동 방법 사전
     // =====================================================
@@ -6171,6 +6180,8 @@
       let doneDaysThisWeek = 0;
       let partialDaysThisWeek = 0;
       let missedDaysThisWeek = 0;
+      let beforeStartDays = 0;
+      const startIso = getAppStartIso();
       let weeklyVolumeSum = 0;
 
       for (let i = 0; i < 7; i++) {
@@ -6188,8 +6199,15 @@
         let subInfo = '';
 
         const st = getDayWorkoutStatus(iso);
+        const beforeStart = iso < startIso && st.done === 0;
         if (log) weeklyVolumeSum += (log.totalVolume || 0);
-        if (!isFuture && st.complete) {
+        if (beforeStart) {
+          beforeStartDays++;
+          cardStyle = 'bg-transparent border-dashed border-gray-700 text-gray-500';
+          statusIcon = '<span class="opacity-40">⚪</span>';
+          statusLabel = '시작 전';
+          subInfo = '-';
+        } else if (!isFuture && st.complete) {
           doneDaysThisWeek++;
           cardStyle = 'bg-emerald-500/15 border-emerald-500/60 text-white';
           statusIcon = '🟢';
@@ -6201,7 +6219,7 @@
           statusLabel = '예정';
           subInfo = '-';
         } else if (isToday) {
-          if (st.level === 'partial') partialDaysThisWeek++; else missedDaysThisWeek++;
+          if (st.level === 'partial') partialDaysThisWeek++; // 오늘은 아직 진행 중이라 안 한 날로 세지 않음
           cardStyle = 'bg-amber-500/10 border-amber-500/50 text-amber-300';
           statusIcon = '⏳';
           statusLabel = st.done > 0 ? `오늘 ${st.pct}%` : '오늘 미완료';
@@ -6222,15 +6240,17 @@
 
         const cell = document.createElement('div');
         cell.className = `p-2 rounded-xl border text-center flex flex-col items-center justify-between cursor-pointer hover:opacity-90 transition ${cardStyle}`;
-        cell.onclick = (!isFuture && !isToday && !st.complete)
-          ? () => showDayStatusDetail(iso)
-          : () => openDayRoutine(iso);
+        cell.onclick = beforeStart ? null
+          : (!isFuture && !isToday && !st.complete)
+            ? () => showDayStatusDetail(iso)
+            : () => openDayRoutine(iso);
+        if (beforeStart) cell.classList.remove('cursor-pointer');
         cell.innerHTML = `
           <span class="text-[11px] font-extrabold ${isToday ? 'underline text-[#29b6f6]' : ''}">${dayLabels[i]}</span>
           <span class="text-[10px] text-gray-400 mb-1">${mmdd}</span>
           <span class="text-base my-0.5">${statusIcon}</span>
           <span class="text-[10px] font-extrabold leading-tight">${statusLabel}</span>
-          <span class="text-[9px] text-[#ffd54f] font-bold mt-0.5">${subInfo}</span>
+          <span class="text-[9px] ${beforeStart ? 'text-gray-600' : 'text-[#ffd54f]'} font-bold mt-0.5">${subInfo}</span>
         `;
         weeklyGrid.appendChild(cell);
       }
@@ -6248,15 +6268,25 @@
         const mmdd = `${d.getMonth() + 1}/${d.getDate()}`;
 
         const st14 = getDayWorkoutStatus(iso);
+        if (iso < startIso && st14.done === 0) {
+          const pre = document.createElement('div');
+          pre.className = 'p-1.5 rounded-lg border border-dashed border-gray-800 text-center text-[10px] text-gray-600';
+          pre.innerHTML = `<div>${mmdd}(${dName})</div><div class="font-bold mt-0.5">시작 전</div>`;
+          recent14Grid.appendChild(pre);
+          continue;
+        }
         const hasDone = st14.complete;
         const isPartial = st14.level === 'partial';
+        const isTodayPending = iso === formatIsoDate(today) && !hasDone && !isPartial;
         const badge = document.createElement('div');
         badge.className = `p-1.5 rounded-lg border text-center text-[10px] cursor-pointer transition ${
           hasDone
             ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300 font-bold'
             : isPartial
               ? 'bg-yellow-400/10 border-yellow-400/40 text-gray-400'
-              : 'bg-rose-500/10 border-rose-500/30 text-gray-400'
+              : isTodayPending
+                ? 'bg-amber-500/10 border-amber-500/40 text-gray-400'
+                : 'bg-rose-500/10 border-rose-500/30 text-gray-400'
         }`;
         badge.onclick = () => {
           document.getElementById('workout-date-picker').value = iso;
@@ -6265,8 +6295,8 @@
         };
         badge.innerHTML = `
           <div>${mmdd}(${dName})</div>
-          <div class="font-extrabold mt-0.5 ${hasDone ? 'text-[#00e676]' : isPartial ? 'text-yellow-300' : 'text-rose-400'}">
-            ${hasDone ? `✔ ${(log && log.bodyWeightNum) ? log.bodyWeightNum + 'kg' : '완료'}` : isPartial ? `${st14.pct}% 진행` : '✕ 미실시'}
+          <div class="font-extrabold mt-0.5 ${hasDone ? 'text-[#00e676]' : isPartial ? 'text-yellow-300' : isTodayPending ? 'text-amber-300' : 'text-rose-400'}">
+            ${hasDone ? `✔ ${(log && log.bodyWeightNum) ? log.bodyWeightNum + 'kg' : '완료'}` : isPartial ? `${st14.pct}% 진행` : isTodayPending ? '⏳ 오늘' : '✕ 미실시'}
           </div>
           ${(!hasDone && st14.done > 0) ? `<div class="text-[9px] text-gray-500 mt-0.5">운동 ${st14.done}/${st14.total}</div>` : ''}
         `;
@@ -6281,7 +6311,7 @@
 
       // 출석: 운동 50% 이상 한 날(완료 + 진행)은 한 날로 셈
       const attendDaysThisWeek = doneDaysThisWeek + partialDaysThisWeek;
-      document.getElementById('kpi-weekly-days').innerText = `${attendDaysThisWeek} / 7일`;
+      document.getElementById('kpi-weekly-days').innerText = `${attendDaysThisWeek} / ${7 - beforeStartDays}일`;
       document.getElementById('kpi-weekly-status').innerText = partialDaysThisWeek
         ? `🟢 완료 ${doneDaysThisWeek} · 🟡 ${partialDaysThisWeek} · 🔴 ${missedDaysThisWeek}`
         : `운동완료 ${doneDaysThisWeek}일 · 안한날 ${missedDaysThisWeek}일`;
@@ -7119,8 +7149,8 @@
       item.customTip = cand.tip;
       item.done = false;
       item.completedSets = 0;
-      item.weight = cand.recWeight;
-      item.baseWeight = cand.recWeight;
+      item.weight = scaleWeightForLevel(cand.recWeight, cand.name);
+      item.baseWeight = item.weight;
       item.reps = cand.recReps;
       item.sets = cand.recSets;
       applyLastLiftToItem(item);
@@ -7454,6 +7484,12 @@
       let saved = null;
       try { saved = localStorage.getItem(WEEK_KEY_STORAGE); } catch (e) {}
       if (saved === key) return false;
+      if (freshFirstRun) {
+        // 처음 설치: 기본 루틴 그대로 시작 (랜덤 교체·'새로운 한 주' 알림 없음)
+        freshFirstRun = false;
+        try { localStorage.setItem(WEEK_KEY_STORAGE, key); } catch (e) {}
+        return false;
+      }
 
       resetAllWeeklyChecks();
       let swapped = 0;
@@ -7482,6 +7518,104 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') checkWeeklyRollover(true);
     });
+
+    // =====================================================
+    // ★ 처음 시작 화면 (처음 설치한 사람만) + 앱 시작일
+    // =====================================================
+    const START_DATE_STORAGE = 'myDietStartDate_v1';
+    const LEVEL_STORAGE = 'myDietLevel_v1';
+    const LEVELS = {
+      beginner: { label: '처음이에요', sub: '추천 무게의 절반', factor: 0.5, split: '2' },
+      mid: { label: '1년 미만', sub: '추천 무게의 75%', factor: 0.75, split: '3' },
+      pro: { label: '1년 이상', sub: '추천 무게 그대로', factor: 1, split: '4' }
+    };
+    function scaleWeightForLevel(w, name) {
+      const lv = LEVELS[lsGet(LEVEL_STORAGE)];
+      if (!lv || lv.factor === 1 || !(w > 0)) return w;
+      // 어시스트 운동은 보조 무게라서 초보일수록 더 많이 도와주게
+      const x = isAssistedExercise(name) ? w * (2 - lv.factor) : w * lv.factor;
+      return x < 20 ? Math.max(1, Math.round(x)) : Math.round(x / 2.5) * 2.5;
+    }
+    // 이 날짜 전에는 앱을 안 썼음 → 지표에서 '시작 전'(회색)으로 표시하고 안 한 날에 세지 않음
+    function getAppStartIso() {
+      const s = lsGet(START_DATE_STORAGE);
+      if (s) return s;
+      let f = appFirstUseIso();
+      const firstSnap = Object.keys(dayStatusSnap || {}).sort()[0];
+      if (firstSnap && firstSnap < f) f = firstSnap;
+      return f;
+    }
+
+    const obState = { cur: 70, target: 65, level: 'beginner', split: '2', splitTouched: false };
+    function showOnboardingIfNeeded() {
+      if (lsGet('myDietOnboarded_v1')) return;
+      if (!IS_FRESH_INSTALL) { lsSet('myDietOnboarded_v1', 'existing'); return; }
+      document.getElementById('onboarding').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+      renderOnboarding();
+    }
+    function obNum(v, def) { const n = Number(String(v).replace(',', '.')); return isFinite(n) && n > 20 && n < 300 ? Math.round(n * 10) / 10 : def; }
+    function obAdjust(field, d) { obState[field] = Math.round((obState[field] + d) * 10) / 10; renderOnboarding(); }
+    function obSetInput(field, v) { obState[field] = obNum(v, obState[field]); renderOnboarding(); }
+    function obSetLevel(k) { obState.level = k; if (!obState.splitTouched) obState.split = LEVELS[k].split; renderOnboarding(); }
+    function obSetSplit(k) { obState.split = k; obState.splitTouched = true; renderOnboarding(); }
+    function renderOnboarding() {
+      const st = obState;
+      ['cur', 'target'].forEach(f => {
+        const el = document.getElementById('ob-' + f);
+        if (el) el.value = st[f].toFixed(1);
+      });
+      const diff = Math.round((st.target - st.cur) * 10) / 10;
+      document.getElementById('ob-weight-hint').innerHTML = diff < 0
+        ? `목표까지 <b class="text-[#00e676]">${Math.abs(diff).toFixed(1)}kg</b> 빼기`
+        : diff > 0 ? `목표까지 <b class="text-[#29b6f6]">${diff.toFixed(1)}kg</b> 늘리기` : '지금 몸무게 유지하기';
+      document.getElementById('ob-levels').innerHTML = Object.keys(LEVELS).map(k => {
+        const lv = LEVELS[k], on = st.level === k;
+        return `<button type="button" onclick="obSetLevel('${k}')" class="p-2.5 rounded-xl border text-left transition active:scale-95 ${on ? 'bg-[#00e676]/15 border-[#00e676] text-white' : 'bg-[#212631] border-gray-700 text-gray-300'}">
+            <span class="block text-[13px] font-extrabold">${on ? '✓ ' : ''}${lv.label}</span>
+            <span class="block text-[10px] ${on ? 'text-[#00e676]' : 'text-gray-500'} mt-0.5 leading-snug">${lv.sub}</span>
+          </button>`;
+      }).join('');
+      const rec = LEVELS[st.level].split;
+      document.getElementById('ob-splits').innerHTML = Object.keys(SPLIT_PLANS).map(k => {
+        const pl = SPLIT_PLANS[k], on = st.split === k;
+        return `<button type="button" onclick="obSetSplit('${k}')" class="relative py-2 rounded-xl border text-xs font-extrabold transition active:scale-95 ${on ? 'bg-[#00e676] text-black border-[#00e676]' : 'bg-[#212631] text-gray-300 border-gray-700'}">
+            ${pl.label}<span class="block text-[9px] font-bold leading-none mt-0.5 ${k === rec ? (on ? 'text-black/70' : 'text-[#00e676]') : 'opacity-0'}">추천</span>
+          </button>`;
+      }).join('');
+      const pl = SPLIT_PLANS[st.split];
+      const days = ALL_DAYS.map(d => `<span class="inline-flex flex-col items-center w-[13.5%]"><span class="text-[10px] text-gray-500">${d}</span><span class="text-[10px] font-bold ${/휴식|유산소/.test(pl.days[d].short) ? 'text-gray-500' : 'text-gray-200'}">${pl.days[d].short}</span></span>`).join('');
+      document.getElementById('ob-split-desc').innerHTML = `<div class="flex justify-between mb-1.5">${days}</div><p class="text-[11px] text-gray-400 leading-snug">${escapeHtml(pl.desc.replace(/\s*지금 쓰고 있는 기본 루틴이에요\.?/, ''))}</p>`;
+    }
+    function finishOnboarding(useDefaults) {
+      const today = getTodayIsoString();
+      if (!useDefaults) {
+        const st = obState;
+        weightConfig.startWeight = st.cur;
+        weightConfig.currentWeight = st.cur;
+        weightConfig.targetWeight = st.target;
+        localStorage.setItem('myDietWeightConfig_v5', JSON.stringify(weightConfig));
+        lsSet(LEVEL_STORAGE, st.level);
+        // 기본 루틴 무게를 경험에 맞게
+        ALL_DAYS.forEach(d => (workoutData[d] || []).forEach(it => {
+          if (it.cat !== 'weight') return;
+          it.weight = scaleWeightForLevel(Number(it.weight) || 0, it.name);
+          it.baseWeight = it.weight;
+        }));
+        if (st.split !== getCurrentSplit()) {
+          const { data, newTimers } = buildSplitRoutine(st.split);
+          workoutData = data;
+          newTimers.forEach(([it, cand]) => applyCatalogToItemSilently(it, cand));
+        }
+        lsSet(SPLIT_STORAGE, st.split);
+        localStorage.setItem('myDietRoutine_v6', JSON.stringify(workoutData));
+      }
+      lsSet('myDietOnboarded_v1', today);
+      lsSet(START_DATE_STORAGE, today);
+      lsSet('myDietFirstUse_v1', today);
+      try { sessionStorage.setItem('myDietObDone', '1'); } catch (e) {}
+      location.reload();
+    }
 
     // =====================================================
     // ★ 기록 백업 / 복원 (myDiet 로 시작하는 저장값 전체)
@@ -7588,8 +7722,61 @@
       renderBackupStatus();
       checkBackupReminder();
       switchMainView('checklist'); // 앱을 열면 체크리스트부터
+      showOnboardingIfNeeded();
+      try {
+        if (sessionStorage.getItem('myDietObDone')) {
+          sessionStorage.removeItem('myDietObDone');
+          setTimeout(() => showToast('🎉 준비 완료! 오늘부터 하나씩 체크해 보세요.'), 300);
+        }
+      } catch (e) {}
     };
   </script>
+  <!-- 처음 시작 화면 (처음 설치한 사람만) -->
+  <div id="onboarding" class="hidden fixed inset-0 z-[90] bg-[#0f1219] overflow-y-auto">
+    <div class="max-w-md mx-auto px-4 pt-8 pb-10">
+      <div class="text-center mb-5">
+        <div class="text-4xl mb-2">👋</div>
+        <h2 class="text-xl font-black text-white">처음 오셨네요!</h2>
+        <p class="text-sm text-gray-400 mt-1.5 leading-relaxed">3가지만 정하면 나에게 맞는 루틴으로 시작해요.<br>나중에 언제든 바꿀 수 있어요.</p>
+      </div>
+
+      <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 mb-3">
+        <div class="text-xs font-extrabold text-[#00e676] mb-2.5">1 · 몸무게</div>
+        <div class="space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="w-16 shrink-0 text-xs font-bold text-gray-300">지금</span>
+            <button type="button" onclick="obAdjust('cur',-0.5)" class="w-11 h-11 shrink-0 rounded-xl bg-[#212631] border border-gray-700 text-gray-200 font-extrabold active:scale-95">−</button>
+            <div class="flex-1 relative"><input id="ob-cur" type="number" inputmode="decimal" step="0.1" onchange="obSetInput('cur', this.value)" class="w-full h-11 rounded-xl bg-[#0f1219] border border-gray-700 text-center text-lg font-black text-white pr-7"><span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">kg</span></div>
+            <button type="button" onclick="obAdjust('cur',0.5)" class="w-11 h-11 shrink-0 rounded-xl bg-[#212631] border border-gray-700 text-gray-200 font-extrabold active:scale-95">+</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-16 shrink-0 text-xs font-bold text-gray-300">목표</span>
+            <button type="button" onclick="obAdjust('target',-0.5)" class="w-11 h-11 shrink-0 rounded-xl bg-[#212631] border border-gray-700 text-gray-200 font-extrabold active:scale-95">−</button>
+            <div class="flex-1 relative"><input id="ob-target" type="number" inputmode="decimal" step="0.1" onchange="obSetInput('target', this.value)" class="w-full h-11 rounded-xl bg-[#0f1219] border border-gray-700 text-center text-lg font-black text-[#00e676] pr-7"><span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">kg</span></div>
+            <button type="button" onclick="obAdjust('target',0.5)" class="w-11 h-11 shrink-0 rounded-xl bg-[#212631] border border-gray-700 text-gray-200 font-extrabold active:scale-95">+</button>
+          </div>
+        </div>
+        <p id="ob-weight-hint" class="text-xs text-gray-400 mt-2.5"></p>
+      </section>
+
+      <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 mb-3">
+        <div class="text-xs font-extrabold text-[#00e676] mb-1">2 · 웨이트 경험</div>
+        <p class="text-[11px] text-gray-500 mb-2.5">경험에 맞춰 시작 무게를 잡아드려요.</p>
+        <div id="ob-levels" class="grid grid-cols-3 gap-2"></div>
+      </section>
+
+      <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 mb-5">
+        <div class="text-xs font-extrabold text-[#00e676] mb-1">3 · 운동 분할</div>
+        <p class="text-[11px] text-gray-500 mb-2.5">요일마다 어느 부위를 할지 정해요.</p>
+        <div id="ob-splits" class="grid grid-cols-4 gap-2 mb-3"></div>
+        <div id="ob-split-desc" class="bg-[#12161f] rounded-xl p-3"></div>
+      </section>
+
+      <button type="button" onclick="finishOnboarding(false)" class="w-full py-4 rounded-2xl bg-[#00e676] text-black font-black text-base active:scale-[0.98] transition">시작하기</button>
+      <button type="button" onclick="finishOnboarding(true)" class="w-full py-3 mt-2 text-xs text-gray-500 font-bold">나중에 할게요 (기본값으로 시작)</button>
+    </div>
+  </div>
+
   <!-- PWA 설치 안내 모달 -->
   <div id="pwa-guide" style="display:none" class="fixed inset-0 z-[9999] items-end sm:items-center justify-center bg-black/70 p-3">
     <div class="w-full max-w-sm rounded-2xl bg-[#181c24] border border-[#2a303c] p-5 shadow-xl">
