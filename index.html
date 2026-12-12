@@ -23,7 +23,15 @@
       --text-sub: #9ca3af;
       --danger: #ff5252;
       --border: #2a303c;
+      --text-muted: #8e96a3; /* 보조 글자: 어두운 카드 위에서도 명도 대비 4.5:1 이상 */
     }
+    /* 회색 보조 글자를 조금 밝게(기존 #6b7280은 어두운 배경에서 3.5:1로 잘 안 보였음) */
+    .text-gray-500 { color: var(--text-muted); }
+    /* 키보드·접근성: 누를 수 있는 요소에 포커스 테두리 */
+    button:focus-visible, a:focus-visible, summary:focus-visible, label:focus-within > input:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
+    button, [onclick], summary, label { touch-action: manipulation; }
     * {
       box-sizing: border-box;
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -157,10 +165,11 @@
     .routine-thumb .exph-mmap { display: none; }
     .break-keep { word-break: keep-all; }
     .nav-tab {
-      display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px;
-      padding: 7px 6px; border-radius: 9px; font-size: 12.5px; font-weight: 700; line-height: 1.2;
-      color: #9ca3af; transition: background 0.15s, color 0.15s; word-break: keep-all; text-align: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      min-height: 50px; padding: 6px 2px; border-radius: 10px; font-size: 12px; font-weight: 700; line-height: 1.15;
+      color: #9ca3af; transition: background 0.15s, color 0.15s; word-break: keep-all; text-align: center; white-space: nowrap;
     }
+    .nav-tab #log-count-badge { position: absolute; top: 4px; right: 6px; line-height: 15px; }
     .nav-tab:hover { color: #fff; }
     .nav-tab.active { color: #000; font-weight: 800; }
     .nav-tab.active #log-count-badge { background: rgba(0,0,0,0.15); color: #000; }
@@ -302,18 +311,18 @@
     </header>
 
     <!-- Main Top Navigation Tabs (View Switcher) -->
-    <div class="grid grid-cols-2 gap-1 p-1 bg-[#181c24] border border-[#2a303c] rounded-xl mb-4 shadow-md sticky top-1 z-30">
+    <div class="grid grid-cols-4 gap-1 p-1 bg-[#181c24] border border-[#2a303c] rounded-xl mb-4 shadow-md sticky top-1 z-30">
       <button id="nav-tab-checklist" onclick="switchMainView('checklist')" class="nav-tab">
-        <span class="text-sm leading-none">✅</span><span>체크리스트</span>
+        <span class="text-base leading-none" aria-hidden="true">✅</span><span>체크리스트</span>
       </button>
       <button id="nav-tab-workout" onclick="switchMainView('workout')" class="nav-tab">
-        <span class="text-sm leading-none">🏋️</span><span>오늘의 운동</span>
+        <span class="text-base leading-none" aria-hidden="true">🏋️</span><span>오늘의 운동</span>
       </button>
       <button id="nav-tab-weight" onclick="switchMainView('weight')" class="nav-tab">
-        <span class="text-sm leading-none">⚖️</span><span>몸무게</span>
+        <span class="text-base leading-none" aria-hidden="true">⚖️</span><span>몸무게</span>
       </button>
       <button id="nav-tab-analytics" onclick="switchMainView('analytics')" class="nav-tab relative">
-        <span class="text-sm leading-none">📊</span><span>지표</span>
+        <span class="text-base leading-none" aria-hidden="true">📊</span><span>지표</span>
         <span id="log-count-badge" class="px-1.5 rounded-full bg-sky-500/20 text-[#29b6f6] text-[10px] font-extrabold">0</span>
       </button>
     </div>
@@ -326,8 +335,8 @@
         <div class="text-[11px] text-gray-400 leading-snug">기록은 이 휴대폰 안에만 있어요. 파일로 저장해 두면 앱을 지워도 되살릴 수 있어요.</div>
       </div>
       <div class="flex flex-col gap-1 shrink-0">
-        <button type="button" onclick="exportAllData()" class="px-3 py-1.5 rounded-lg bg-[#29b6f6] text-black font-extrabold text-xs">지금 백업</button>
-        <button type="button" onclick="snoozeBackupReminder()" class="px-3 py-1 rounded-lg text-gray-400 font-bold text-[11px]">나중에</button>
+        <button type="button" onclick="exportAllData()" class="px-3 py-2.5 rounded-lg bg-[#29b6f6] text-black font-extrabold text-xs active:scale-95 transition">지금 백업</button>
+        <button type="button" onclick="snoozeBackupReminder()" class="px-3 py-2 rounded-lg text-gray-400 font-bold text-xs active:bg-white/5">나중에</button>
       </div>
     </div>
 
@@ -438,8 +447,8 @@
               <div class="text-sm font-extrabold text-[#00e676]">🗓️ 주간 자동 초기화 · 🎲 추천운동 랜덤</div>
               <div id="weekly-auto-status" class="text-[11px] text-gray-400 mt-1 leading-relaxed"></div>
             </div>
-            <label class="flex items-center gap-1.5 text-[11px] text-gray-200 font-bold shrink-0 mt-0.5">
-              <input type="checkbox" id="auto-random-toggle" onchange="setAutoRandom(this.checked)" class="w-4 h-4 accent-[#00e676]">
+            <label class="flex items-center gap-1.5 text-[11px] text-gray-200 font-bold shrink-0 -mt-1.5 py-2.5 pl-2 cursor-pointer">
+              <input type="checkbox" id="auto-random-toggle" onchange="setAutoRandom(this.checked)" class="w-5 h-5 accent-[#00e676]">
               매주 랜덤 교체
             </label>
           </div>
@@ -557,7 +566,7 @@
           <input type="file" id="import-file" accept=".json,application/json" class="hidden" onchange="importAllData(this.files[0]); this.value='';">
         </div>
         <div class="text-center mb-8">
-          <button onclick="openResetConfirmModal()" class="text-xs text-gray-500 underline hover:text-gray-300">
+          <button onclick="openResetConfirmModal()" class="py-2.5 text-xs text-gray-500 underline hover:text-gray-300">
             초기 추천 루틴 & 추천 시작 무게로 전체 데이터 복구하기
           </button>
         </div>
@@ -689,14 +698,14 @@
             <div class="flex items-center justify-between bg-[#181c24] px-2.5 py-1.5 rounded-lg border border-gray-800">
               <span class="text-gray-400">시작 체중:</span>
               <div class="flex items-center">
-                <input type="number" step="0.1" id="start-weight-input" value="80.0" oninput="updateWeightGoalSettings(false)" onchange="updateWeightGoalSettings(true)" class="w-14 bg-transparent text-right font-extrabold text-gray-200 focus:outline-none">
+                <input type="number" step="0.1" id="start-weight-input" value="80.0" oninput="updateWeightGoalSettings(false)" onchange="updateWeightGoalSettings(true)" class="w-14 py-1.5 bg-transparent text-right font-extrabold text-gray-200 focus:outline-none">
                 <span class="text-gray-400 ml-0.5">kg</span>
               </div>
             </div>
             <div class="flex items-center justify-between bg-[#181c24] px-2.5 py-1.5 rounded-lg border border-gray-800">
               <span class="text-gray-400">목표 체중:</span>
               <div class="flex items-center">
-                <input type="number" step="0.1" id="target-weight-input" value="72.0" oninput="updateWeightGoalSettings(false)" onchange="updateWeightGoalSettings(true)" class="w-14 bg-transparent text-right font-extrabold text-[#00e676] focus:outline-none">
+                <input type="number" step="0.1" id="target-weight-input" value="72.0" oninput="updateWeightGoalSettings(false)" onchange="updateWeightGoalSettings(true)" class="w-14 py-1.5 bg-transparent text-right font-extrabold text-[#00e676] focus:outline-none">
                 <span class="text-[#00e676] ml-0.5">kg</span>
               </div>
             </div>
@@ -722,7 +731,7 @@
         <div class="mt-3 pt-2.5 border-t border-amber-400/20">
           <div class="flex justify-between items-center mb-1.5">
             <span class="text-[11px] font-bold text-gray-400">📉 최근 기록된 기상 후 몸무게 추이</span>
-            <button onclick="document.getElementById('weight-chart-container').scrollIntoView({behavior:'smooth', block:'center'})" class="text-[11px] font-bold text-[#29b6f6] hover:underline">전체 그래프 보기 ↓</button>
+            <button onclick="document.getElementById('weight-chart-container').scrollIntoView({behavior:'smooth', block:'center'})" class="py-2 -my-2 text-[11px] font-bold text-[#29b6f6] hover:underline">전체 그래프 보기 ↓</button>
           </div>
           <div id="recent-weight-mini-strip" class="flex gap-1.5 overflow-x-auto pb-1"></div>
         </div>
@@ -764,11 +773,6 @@
             <span class="text-[11px] font-extrabold text-[#00e676] uppercase tracking-wider">Weekly & Weight Analytics</span>
             <h2 class="text-base sm:text-lg font-black text-white mt-0.5">주간 운동 출석 & 체중·중량 성장 리포트</h2>
             <p class="text-xs text-gray-400 mt-0.5">운동을 한 날 vs 안 한 날 출석 현황과 기상 후 체중 변화·근력 증량 추이를 비교합니다.</p>
-          </div>
-          <div class="flex gap-1.5">
-            <button onclick="clearAllHistoryData()" class="px-2.5 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-400 font-bold text-xs transition">
-              기록 비우기
-            </button>
           </div>
         </div>
       </div>
@@ -875,6 +879,9 @@
           <span id="history-total-count" class="text-xs font-bold text-gray-400">총 0건</span>
         </div>
         <div id="history-log-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+        <div class="mt-3 pt-2 border-t border-gray-800 flex justify-end">
+          <button onclick="clearAllHistoryData()" class="px-3 py-2 rounded-lg text-rose-300/90 hover:bg-rose-500/10 font-bold text-xs transition">🗑️ 기록 전체 비우기</button>
+        </div>
       </div>
 
     </div><!-- /END VIEW 2 -->
@@ -885,13 +892,13 @@
   <div id="floating-timer" class="hidden fixed left-0 right-0 z-40 px-3" style="bottom: 84px"></div>
 
   <!-- Fixed Bottom Action Bar -->
-  <div class="fixed bottom-0 left-0 right-0 bg-[#0f1218]/95 backdrop-blur-md border-t border-[#2a303c] p-3 z-40">
+  <div class="fixed bottom-0 left-0 right-0 bg-[#0f1218]/95 backdrop-blur-md border-t border-[#2a303c] p-3 z-40" style="padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px))">
     <div class="max-w-xl mx-auto flex gap-2">
       <button onclick="saveTodayWorkoutAndOpenModal()" class="flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#00e676] via-[#29b6f6] to-[#ffd54f] hover:opacity-95 text-black font-black text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition transform active:scale-[0.99]">
-        <span>🎉 오늘의 운동 완료 저장 & 오운완 공유하기</span>
+        <span class="whitespace-nowrap">🎉 운동 완료 저장 · 오운완 공유</span>
       </button>
       <button onclick="switchMainView(currentView === 'analytics' ? 'workout' : 'analytics')" class="py-3.5 px-3.5 rounded-2xl bg-[#212631] hover:bg-gray-700 border border-gray-700 text-white font-extrabold text-xs sm:text-sm shrink-0 transition flex items-center gap-1">
-        <span>📊 지표보기</span>
+        <span class="whitespace-nowrap">📊 지표</span>
       </button>
     </div>
   </div>
@@ -908,7 +915,7 @@
           </span>
           <h3 id="guide-modal-title" class="text-lg font-black text-white">운동 이름</h3>
         </div>
-        <button onclick="closeGuideModal()" class="w-8 h-8 rounded-full bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center font-bold shrink-0">✕</button>
+        <button onclick="closeGuideModal()" aria-label="닫기" class="w-9 h-9 rounded-full bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center font-bold shrink-0">✕</button>
       </div>
 
       <div id="guide-modal-svg" class="w-full h-56 bg-[#11141b] border border-gray-800 rounded-2xl flex items-center justify-center p-1 mb-4"></div>
@@ -945,7 +952,7 @@
     <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl max-w-md w-full p-5 shadow-2xl my-auto">
       <div class="flex justify-between items-center mb-3">
         <h3 class="text-base font-extrabold text-white">✏️ 운동 정보 · 자세 & 하는법 수정</h3>
-        <button onclick="closeEditModal()" class="w-7 h-7 rounded-full bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center text-xs font-bold">✕</button>
+        <button onclick="closeEditModal()" aria-label="닫기" class="w-9 h-9 rounded-full bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center text-xs font-bold">✕</button>
       </div>
       <input type="hidden" id="edit-id">
       <div class="space-y-3">
@@ -1032,7 +1039,7 @@
           <h3 class="text-base sm:text-lg font-black text-white">추천운동 변경 도감</h3>
           <p id="swap-current-info" class="text-xs text-gray-400 mt-0.5">현재 운동: 벤치프레스</p>
         </div>
-        <button onclick="closeSwapModal()" class="w-8 h-8 rounded-full bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center font-bold shrink-0">✕</button>
+        <button onclick="closeSwapModal()" aria-label="닫기" class="w-9 h-9 rounded-full bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center font-bold shrink-0">✕</button>
       </div>
 
       <!-- Body Part Filter Tabs -->
@@ -1068,7 +1075,7 @@
             <p class="text-[11px] text-emerald-400 font-semibold">Day 1 체크리스트·중량·체중 지표에 모두 반영되었습니다.</p>
           </div>
         </div>
-        <button onclick="closeShareModal()" class="w-8 h-8 rounded-full bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center font-bold">✕</button>
+        <button onclick="closeShareModal()" aria-label="닫기" class="w-9 h-9 rounded-full bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center font-bold">✕</button>
       </div>
 
       <div class="grid grid-cols-3 gap-2 mb-4 bg-[#11141b] p-3 rounded-2xl border border-[#2a303c]">
@@ -3662,10 +3669,10 @@
       if (btnEl) {
         if (st.running) {
           btnEl.innerText = '⏸ 일시정지';
-          btnEl.className = 'px-3 py-1.5 rounded-lg bg-[#ffd54f] hover:bg-amber-400 text-black font-extrabold text-xs transition shadow';
+          btnEl.className = 'px-4 py-2.5 rounded-lg bg-[#ffd54f] hover:bg-amber-400 text-black font-extrabold text-xs transition shadow active:scale-95';
         } else {
           btnEl.innerText = '▶ 시작';
-          btnEl.className = 'px-3 py-1.5 rounded-lg bg-[#00e676] hover:bg-[#00c853] text-black font-extrabold text-xs transition shadow';
+          btnEl.className = 'px-4 py-2.5 rounded-lg bg-[#00e676] hover:bg-[#00c853] text-black font-extrabold text-xs transition shadow active:scale-95';
         }
       }
 
@@ -4028,9 +4035,9 @@
         }
 
         if (c === day1FilterCat) {
-          btn.className = 'day1-tab-btn px-3 py-1.5 rounded-xl font-extrabold text-xs transition bg-[#00e676] text-black shadow';
+          btn.className = 'day1-tab-btn px-3 py-2 rounded-xl font-extrabold text-xs transition bg-[#00e676] text-black shadow';
         } else {
-          btn.className = 'day1-tab-btn px-3 py-1.5 rounded-xl font-bold text-xs transition bg-[#212631] text-gray-300 hover:text-white border border-gray-700';
+          btn.className = 'day1-tab-btn px-3 py-2 rounded-xl font-bold text-xs transition bg-[#212631] text-gray-300 hover:text-white border border-gray-700';
         }
       });
 
@@ -4071,7 +4078,7 @@
               ${sublinesHtml}
             </div>
           </label>
-          ${item.isCustom ? `<button onclick="deleteDay1ChecklistItem('${item.id}')" class="text-gray-500 hover:text-rose-400 text-xs px-1.5 py-0.5" title="삭제">✕</button>` : ''}
+          ${item.isCustom ? `<button onclick="deleteDay1ChecklistItem('${item.id}')" class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-500 hover:text-rose-400 text-sm" title="삭제" aria-label="이 항목 삭제">✕</button>` : ''}
         `;
         listContainer.appendChild(row);
       });
@@ -4475,7 +4482,7 @@
               <div class="px-2.5 py-1.5 rounded-lg bg-[#181c24] border border-gray-800 shrink-0 text-center min-w-[74px]">
                 <div class="text-[10px] text-gray-400">${mmdd}(${workoutHistory[dKey].day})</div>
                 <div class="text-xs font-black text-[#ffd54f] mt-0.5">${wNum}kg</div>
-                <div class="text-[9px] font-bold">${deltaStr}</div>
+                <div class="text-[10px] font-bold">${deltaStr}</div>
               </div>
             `;
           }).join('');
@@ -5032,7 +5039,7 @@
           const rp = getRunProfile();
           const runInfo = document.createElement('div');
           runInfo.innerHTML = `${runSuggestionHtml()}
-            <button type="button" onclick="openRunSettings()" class="w-full flex items-center justify-between gap-2 mb-2 px-2.5 py-1.5 rounded-lg bg-[#12161f] border border-[#2a303c] text-[11px] active:scale-[0.99]">
+            <button type="button" onclick="openRunSettings()" class="w-full flex items-center justify-between gap-2 mb-2 px-2.5 py-2.5 rounded-lg bg-[#12161f] border border-[#2a303c] text-[11px] active:scale-[0.99]">
               <span class="text-gray-300 truncate">🏃 러닝 <b class="text-white">${runStepLabel(rp.level, rp.minutes)}</b> · ${RUN_LEVELS[rp.level].sub}</span>
               <span class="text-[#29b6f6] font-bold shrink-0">바꾸기 ›</span>
             </button>`;
@@ -5143,31 +5150,31 @@
               <div class="mt-2.5 pt-2.5 border-t border-gray-800/90 grid grid-cols-3 gap-2">
                 <!-- 무게(kg) 조절 -->
                 <div class="bg-[#141820] p-1.5 rounded-lg border border-gray-800 flex flex-col items-center">
-                  <span class="text-[10px] ${assisted ? 'text-amber-300' : 'text-gray-400'} font-bold mb-1">${assisted ? '도움 무게 (kg)' : '무게 (kg)'}</span>
-                  <div class="flex items-center justify-between w-full gap-1">
-                    <button type="button" onclick="adjustStrengthValue(${item.id}, 'weight', -2.5)" class="w-7 h-7 rounded bg-gray-800 hover:bg-gray-700 text-emerald-400 font-extrabold text-xs flex items-center justify-center active:scale-95">-</button>
-                    <input type="number" step="0.5" value="${w}" onchange="setStrengthValue(${item.id}, 'weight', this.value)" class="w-12 bg-transparent text-center font-black text-sm text-white focus:outline-none">
-                    <button type="button" onclick="adjustStrengthValue(${item.id}, 'weight', 2.5)" class="w-7 h-7 rounded bg-gray-800 hover:bg-gray-700 text-emerald-400 font-extrabold text-xs flex items-center justify-center active:scale-95">+</button>
+                  <span class="text-[10px] ${assisted ? 'text-amber-300' : 'text-gray-400'} font-bold">${assisted ? '도움 무게 (kg)' : '무게 (kg)'}</span>
+                  <input type="number" step="0.5" value="${w}" onchange="setStrengthValue(${item.id}, 'weight', this.value)" class="w-full min-w-0 bg-transparent text-center font-black text-lg text-white focus:outline-none mb-1" aria-label="무게 (kg)">
+                  <div class="grid grid-cols-2 gap-1 w-full">
+                    <button type="button" onclick="adjustStrengthValue(${item.id}, 'weight', -2.5)" class="h-10 rounded-md bg-gray-800 hover:bg-gray-700 text-emerald-400 font-black text-lg leading-none flex items-center justify-center active:scale-95 transition" aria-label="무게 2.5kg 줄이기">−</button>
+                    <button type="button" onclick="adjustStrengthValue(${item.id}, 'weight', 2.5)" class="h-10 rounded-md bg-gray-800 hover:bg-gray-700 text-emerald-400 font-black text-lg leading-none flex items-center justify-center active:scale-95 transition" aria-label="무게 2.5kg 늘리기">+</button>
                   </div>
                 </div>
 
                 <!-- 횟수(회) 조절 -->
                 <div class="bg-[#141820] p-1.5 rounded-lg border border-gray-800 flex flex-col items-center">
-                  <span class="text-[10px] text-gray-400 font-bold mb-1">횟수 (회/초)</span>
-                  <div class="flex items-center justify-between w-full gap-1">
-                    <button type="button" onclick="adjustStrengthValue(${item.id}, 'reps', -1)" class="w-7 h-7 rounded bg-gray-800 hover:bg-gray-700 text-sky-400 font-extrabold text-xs flex items-center justify-center active:scale-95">-</button>
-                    <input type="number" value="${r}" onchange="setStrengthValue(${item.id}, 'reps', this.value)" class="w-10 bg-transparent text-center font-black text-sm text-white focus:outline-none">
-                    <button type="button" onclick="adjustStrengthValue(${item.id}, 'reps', 1)" class="w-7 h-7 rounded bg-gray-800 hover:bg-gray-700 text-sky-400 font-extrabold text-xs flex items-center justify-center active:scale-95">+</button>
+                  <span class="text-[10px] text-gray-400 font-bold">횟수 (회/초)</span>
+                  <input type="number" value="${r}" onchange="setStrengthValue(${item.id}, 'reps', this.value)" class="w-full min-w-0 bg-transparent text-center font-black text-lg text-white focus:outline-none mb-1" aria-label="횟수">
+                  <div class="grid grid-cols-2 gap-1 w-full">
+                    <button type="button" onclick="adjustStrengthValue(${item.id}, 'reps', -1)" class="h-10 rounded-md bg-gray-800 hover:bg-gray-700 text-sky-400 font-black text-lg leading-none flex items-center justify-center active:scale-95 transition" aria-label="횟수 1회 줄이기">−</button>
+                    <button type="button" onclick="adjustStrengthValue(${item.id}, 'reps', 1)" class="h-10 rounded-md bg-gray-800 hover:bg-gray-700 text-sky-400 font-black text-lg leading-none flex items-center justify-center active:scale-95 transition" aria-label="횟수 1회 늘리기">+</button>
                   </div>
                 </div>
 
                 <!-- 세트(Set) 조절 -->
                 <div class="bg-[#141820] p-1.5 rounded-lg border border-gray-800 flex flex-col items-center">
-                  <span class="text-[10px] text-gray-400 font-bold mb-1">세트 (Set)</span>
-                  <div class="flex items-center justify-between w-full gap-1">
-                    <button type="button" onclick="adjustStrengthValue(${item.id}, 'sets', -1)" class="w-7 h-7 rounded bg-gray-800 hover:bg-gray-700 text-purple-400 font-extrabold text-xs flex items-center justify-center active:scale-95">-</button>
-                    <input type="number" value="${s}" onchange="setStrengthValue(${item.id}, 'sets', this.value)" class="w-8 bg-transparent text-center font-black text-sm text-white focus:outline-none">
-                    <button type="button" onclick="adjustStrengthValue(${item.id}, 'sets', 1)" class="w-7 h-7 rounded bg-gray-800 hover:bg-gray-700 text-purple-400 font-extrabold text-xs flex items-center justify-center active:scale-95">+</button>
+                  <span class="text-[10px] text-gray-400 font-bold">세트 (Set)</span>
+                  <input type="number" value="${s}" onchange="setStrengthValue(${item.id}, 'sets', this.value)" class="w-full min-w-0 bg-transparent text-center font-black text-lg text-white focus:outline-none mb-1" aria-label="세트 수">
+                  <div class="grid grid-cols-2 gap-1 w-full">
+                    <button type="button" onclick="adjustStrengthValue(${item.id}, 'sets', -1)" class="h-10 rounded-md bg-gray-800 hover:bg-gray-700 text-purple-400 font-black text-lg leading-none flex items-center justify-center active:scale-95 transition" aria-label="세트 1세트 줄이기">−</button>
+                    <button type="button" onclick="adjustStrengthValue(${item.id}, 'sets', 1)" class="h-10 rounded-md bg-gray-800 hover:bg-gray-700 text-purple-400 font-black text-lg leading-none flex items-center justify-center active:scale-95 transition" aria-label="세트 1세트 늘리기">+</button>
                   </div>
                 </div>
               </div>
@@ -5187,9 +5194,9 @@
             if (item.cat === 'morning') {
               timerTitle = '⏱️ 아침 무선줄넘기 타이머';
               presetsHtml = `
-                <button type="button" onclick="setCardTimerPreset(${item.id}, 600, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">10분</button>
-                <button type="button" onclick="setCardTimerPreset(${item.id}, 900, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">15분</button>
-                <button type="button" onclick="setCardTimerPreset(${item.id}, 1200, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">20분</button>
+                <button type="button" onclick="setCardTimerPreset(${item.id}, 600, false)" class="px-2.5 py-2 rounded-md bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold active:scale-95 transition">10분</button>
+                <button type="button" onclick="setCardTimerPreset(${item.id}, 900, false)" class="px-2.5 py-2 rounded-md bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold active:scale-95 transition">15분</button>
+                <button type="button" onclick="setCardTimerPreset(${item.id}, 1200, false)" class="px-2.5 py-2 rounded-md bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold active:scale-95 transition">20분</button>
                 <button type="button" onclick="adjustCardTimerSeconds(${item.id}, 60)" class="px-2 py-1 rounded bg-sky-500/20 hover:bg-sky-500/30 text-[#29b6f6] text-[11px] font-bold">+1분</button>
               `;
             } else if (item.cat === 'weight') {
@@ -5197,10 +5204,10 @@
               const totalSets = Number(item.sets) || 4;
               const doneSets = Number(item.completedSets) || 0;
               presetsHtml = `
-                <button type="button" onclick="setCardTimerPreset(${item.id}, 45, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">45초</button>
-                <button type="button" onclick="setCardTimerPreset(${item.id}, 60, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">1분</button>
-                <button type="button" onclick="setCardTimerPreset(${item.id}, 90, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">1분30초</button>
-                <button type="button" onclick="setCardTimerPreset(${item.id}, 120, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">2분</button>
+                <button type="button" onclick="setCardTimerPreset(${item.id}, 45, false)" class="px-2.5 py-2 rounded-md bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold active:scale-95 transition">45초</button>
+                <button type="button" onclick="setCardTimerPreset(${item.id}, 60, false)" class="px-2.5 py-2 rounded-md bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold active:scale-95 transition">1분</button>
+                <button type="button" onclick="setCardTimerPreset(${item.id}, 90, false)" class="px-2.5 py-2 rounded-md bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold active:scale-95 transition">1분30초</button>
+                <button type="button" onclick="setCardTimerPreset(${item.id}, 120, false)" class="px-2.5 py-2 rounded-md bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold active:scale-95 transition">2분</button>
               `;
               setTrackerHtml = `
                 <div class="mt-2 pt-2 border-t border-gray-800/80 flex items-center justify-between gap-2">
@@ -5218,10 +5225,10 @@
               const totalSets = Number(item.sets) || 3;
               const doneSets = Number(item.completedSets) || 0;
               presetsHtml = `
-                <button type="button" onclick="setCardTimerPreset(${item.id}, 30, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">30초</button>
-                <button type="button" onclick="setCardTimerPreset(${item.id}, 45, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">45초</button>
-                <button type="button" onclick="setCardTimerPreset(${item.id}, 60, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">1분</button>
-                <button type="button" onclick="setCardTimerPreset(${item.id}, 90, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">1분30초</button>
+                <button type="button" onclick="setCardTimerPreset(${item.id}, 30, false)" class="px-2.5 py-2 rounded-md bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold active:scale-95 transition">30초</button>
+                <button type="button" onclick="setCardTimerPreset(${item.id}, 45, false)" class="px-2.5 py-2 rounded-md bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold active:scale-95 transition">45초</button>
+                <button type="button" onclick="setCardTimerPreset(${item.id}, 60, false)" class="px-2.5 py-2 rounded-md bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold active:scale-95 transition">1분</button>
+                <button type="button" onclick="setCardTimerPreset(${item.id}, 90, false)" class="px-2.5 py-2 rounded-md bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold active:scale-95 transition">1분30초</button>
               `;
               setTrackerHtml = `
                 <div class="mt-2 pt-2 border-t border-gray-800/80 flex items-center justify-between gap-2">
@@ -5239,7 +5246,7 @@
               const rMin = Math.round(getDefaultTimerSeconds(item) / 60);
               const presetMins = rk ? [rMin - 10, rMin, rMin + 10].filter(m => m >= 10 && m <= 120) : [30, 50, 60];
               timerTitle = rk ? `⏱️ 러닝 ${fmtRunMin(rMin)} 타이머 · ${getRunProfile().level}단계` : '⏱️ 유산소 타이머';
-              presetsHtml = presetMins.map(m => `<button type="button" onclick="setCardTimerPreset(${item.id}, ${m * 60}, false)" class="px-2 py-1 rounded bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold">${m}분</button>`).join('');
+              presetsHtml = presetMins.map(m => `<button type="button" onclick="setCardTimerPreset(${item.id}, ${m * 60}, false)" class="px-2.5 py-2 rounded-md bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold active:scale-95 transition">${m}분</button>`).join('');
               phaseBannerHtml = `
                 <div id="card-timer-end-${item.id}" data-key="${st.running && st.endAt ? wtClock(st.endAt) : 'idle'}" class="mt-2">${cardTimerEndHtml(st)}</div>
                 <div id="card-timer-phase-${item.id}" class="mt-2 px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-200 font-extrabold text-[11px]">
@@ -5260,18 +5267,18 @@
 
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="adjustCardTimerSeconds(${item.id}, -10)" class="px-2 py-1 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 text-[11px] font-bold">-10초</button>
+                    <button type="button" onclick="adjustCardTimerSeconds(${item.id}, -10)" class="px-2.5 py-2.5 rounded-md bg-gray-800 hover:bg-gray-700 text-gray-300 text-[11px] font-bold active:scale-95">-10초</button>
                     <div id="card-timer-disp-${item.id}" class="text-xl sm:text-2xl font-black text-[#ffd54f] tabular-nums px-2">
                       ${formatTimerMMSS(st.remainingSec)}
                     </div>
-                    <button type="button" onclick="adjustCardTimerSeconds(${item.id}, 10)" class="px-2 py-1 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 text-[11px] font-bold">+10초</button>
+                    <button type="button" onclick="adjustCardTimerSeconds(${item.id}, 10)" class="px-2.5 py-2.5 rounded-md bg-gray-800 hover:bg-gray-700 text-gray-300 text-[11px] font-bold active:scale-95">+10초</button>
                   </div>
 
                   <div class="flex items-center gap-1.5">
-                    <button type="button" id="card-timer-toggle-${item.id}" onclick="toggleCardTimer(${item.id})" class="${st.running ? 'px-3 py-1.5 rounded-lg bg-[#ffd54f] hover:bg-amber-400 text-black font-extrabold text-xs transition shadow' : 'px-3 py-1.5 rounded-lg bg-[#00e676] hover:bg-[#00c853] text-black font-extrabold text-xs transition shadow'}">
+                    <button type="button" id="card-timer-toggle-${item.id}" onclick="toggleCardTimer(${item.id})" class="${st.running ? 'px-4 py-2.5 rounded-lg bg-[#ffd54f] hover:bg-amber-400 text-black font-extrabold text-xs transition shadow active:scale-95' : 'px-4 py-2.5 rounded-lg bg-[#00e676] hover:bg-[#00c853] text-black font-extrabold text-xs transition shadow active:scale-95'}">
                       ${st.running ? '⏸ 일시정지' : '▶ 시작'}
                     </button>
-                    <button type="button" onclick="resetCardTimer(${item.id})" class="px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold text-xs transition">
+                    <button type="button" onclick="resetCardTimer(${item.id})" class="px-3 py-2.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold text-xs transition">
                       ↺ 리셋
                     </button>
                   </div>
@@ -5340,7 +5347,7 @@
 
           const compactRow = `
             <div class="flex items-center gap-2.5">
-              <input type="checkbox" class="custom-checkbox shrink-0" ${item.done ? 'checked' : ''} onchange="toggleDone(${item.id})" aria-label="완료 체크">
+              <label class="shrink-0 -m-[11px] p-[11px] flex cursor-pointer"><input type="checkbox" class="custom-checkbox" ${item.done ? 'checked' : ''} onchange="toggleDone(${item.id})" aria-label="${escapeHtml(mainName)} 완료 체크"></label>
               <div onclick="openGuideModal(${item.id})" class="routine-thumb w-16 h-12 rounded-lg bg-[#12151c] border border-gray-700/80 shrink-0 overflow-hidden cursor-pointer ${item.done ? 'opacity-50' : ''}">
                 <div class="w-full h-full svg-motion">${guide.svg}</div>
               </div>
@@ -5349,7 +5356,7 @@
                 <div class="text-[11px] truncate mt-0.5">${item.done ? '<span class="text-emerald-400 font-bold">✔ 완료</span>' : summaryLine}</div>
               </button>
               ${setBtnHtml}
-              <button type="button" onclick="toggleRoutineCard(${item.id})" class="shrink-0 w-7 h-9 flex items-center justify-center text-gray-400 text-sm transition ${isOpen ? 'rotate-180 text-[#00e676]' : ''}" aria-label="펼치기">▾</button>
+              <button type="button" onclick="toggleRoutineCard(${item.id})" class="shrink-0 w-9 h-11 -mr-1 flex items-center justify-center text-gray-400 text-base transition ${isOpen ? 'rotate-180 text-[#00e676]' : ''}" aria-label="${isOpen ? '접기' : '펼치기'}" aria-expanded="${isOpen}">▾</button>
             </div>`;
 
           const expandedBody = isOpen ? `
@@ -5366,12 +5373,12 @@
               ${mainName !== item.name ? `<p class="text-[11px] text-gray-400 mt-0.5">${escapeHtml(item.name)}</p>` : ''}
               <p class="text-xs text-gray-300 mt-1 leading-snug">${escapeHtml(item.detail)}</p>
               <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                <button onclick="toggleGuideAccordion(${item.id})" class="px-2.5 py-1 rounded-lg bg-[#141820] border border-sky-500/40 text-[#29b6f6] font-extrabold text-[11px]">📖 하는 법 ${isExpanded ? '▲' : '▼'}</button>
-                ${canSwapExercise ? `<button onclick="openSwapModal(${item.id})" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-[#00e676]/60 text-[#00e676] font-extrabold text-[11px]">🔄 운동 변경</button>` : ''}
-                <button onclick="openGuideModal(${item.id})" class="px-2 py-1 rounded-lg bg-[#141820] border border-gray-700 text-gray-300 font-bold text-[11px]">🖼️ 크게</button>
-                <span class="ml-auto flex items-center gap-0.5">
-                  <button onclick="openEditModal(${item.id})" class="p-1.5 text-gray-400 hover:text-[#29b6f6] text-xs" title="자세/무게 수정">✎</button>
-                  <button onclick="deleteExercise(${item.id})" class="p-1.5 text-gray-400 hover:text-rose-400 text-xs" title="삭제">✕</button>
+                <button onclick="toggleGuideAccordion(${item.id})" class="px-2 py-2 rounded-lg bg-[#141820] border border-sky-500/40 text-[#29b6f6] font-extrabold text-[11px]">📖 하는 법 ${isExpanded ? '▲' : '▼'}</button>
+                ${canSwapExercise ? `<button onclick="openSwapModal(${item.id})" class="px-2 py-2 rounded-lg bg-emerald-500/15 border border-[#00e676]/60 text-[#00e676] font-extrabold text-[11px]">🔄 운동 변경</button>` : ''}
+                <button onclick="openGuideModal(${item.id})" class="px-2 py-2 rounded-lg bg-[#141820] border border-gray-700 text-gray-300 font-bold text-[11px]">🖼️ 크게</button>
+                <span class="ml-auto flex items-center">
+                  <button onclick="openEditModal(${item.id})" class="w-8 h-9 flex items-center justify-center rounded-lg text-gray-400 hover:text-[#29b6f6] text-sm" title="자세/무게 수정" aria-label="자세/무게 수정">✎</button>
+                  <button onclick="deleteExercise(${item.id})" class="w-8 h-9 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-400 text-sm" title="삭제" aria-label="이 운동 삭제">✕</button>
                 </span>
               </div>
               ${accordionHtml}
@@ -5817,7 +5824,7 @@
             <span class="text-gray-300">${k.slice(5)} (${dn}) · ${wtClock(x.start)} ~ ${wtClock(x.end)}</span>
             <span class="flex items-center gap-2">
               <strong class="text-[#00e676]">${wtFmtMin(x.sec)}</strong>
-              <button onclick="deleteWorkoutTimeEntry('${k}', ${i})" class="text-gray-500 hover:text-rose-400 px-1" title="삭제">✕</button>
+              <button onclick="deleteWorkoutTimeEntry('${k}', ${i})" class="w-8 h-8 -my-1 flex items-center justify-center rounded-lg text-gray-500 hover:text-rose-400" title="삭제" aria-label="운동 시간 기록 삭제">✕</button>
             </span>
           </div>`).join('');
       }).join('');
@@ -6327,7 +6334,7 @@
       box.innerHTML = `
         <div class="flex items-center justify-between gap-2 mb-1.5">
           <span class="text-xs font-extrabold text-white">${dn} ${d.getMonth() + 1}/${d.getDate()} · 운동 ${st.done}/${st.total} <span class="${st.level === 'partial' ? 'text-yellow-300' : st.complete ? 'text-[#00e676]' : 'text-rose-300'}">(${st.pct}%)</span></span>
-          <button type="button" onclick="showDayStatusDetail('${iso}')" class="text-gray-500 text-xs px-1">✕</button>
+          <button type="button" onclick="showDayStatusDetail('${iso}')" class="w-9 h-9 -m-2 flex items-center justify-center text-gray-400 text-sm" aria-label="닫기">✕</button>
         </div>
         <div class="text-[11px] text-gray-400 mb-1">체크 안 된 운동</div>
         <div class="mb-2">${missHtml}</div>
@@ -6425,7 +6432,7 @@
         }
 
         const cell = document.createElement('div');
-        cell.className = `p-2 rounded-xl border text-center flex flex-col items-center justify-between cursor-pointer hover:opacity-90 transition ${cardStyle}`;
+        cell.className = `px-1 py-2 rounded-xl border text-center break-keep flex flex-col items-center justify-between cursor-pointer hover:opacity-90 transition ${cardStyle}`;
         cell.onclick = beforeStart ? null
           : (!isFuture && !isToday && !st.complete)
             ? () => showDayStatusDetail(iso)
@@ -6436,7 +6443,7 @@
           <span class="text-[10px] text-gray-400 mb-1">${mmdd}</span>
           <span class="text-base my-0.5">${statusIcon}</span>
           <span class="text-[10px] font-extrabold leading-tight">${statusLabel}</span>
-          <span class="text-[9px] ${beforeStart ? 'text-gray-600' : 'text-[#ffd54f]'} font-bold mt-0.5">${subInfo}</span>
+          <span class="text-[10px] ${beforeStart ? 'text-gray-600' : 'text-[#ffd54f]'} font-bold mt-0.5">${subInfo}</span>
         `;
         weeklyGrid.appendChild(cell);
       }
@@ -6465,7 +6472,7 @@
         const isPartial = st14.level === 'partial';
         const isTodayPending = iso === formatIsoDate(today) && !hasDone && !isPartial;
         const badge = document.createElement('div');
-        badge.className = `p-1.5 rounded-lg border text-center text-[10px] cursor-pointer transition ${
+        badge.className = `px-1 py-1.5 rounded-lg border text-center text-[10px] leading-tight break-keep cursor-pointer transition ${
           hasDone
             ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300 font-bold'
             : isPartial
@@ -6480,11 +6487,11 @@
           switchMainView('workout');
         };
         badge.innerHTML = `
-          <div>${mmdd}(${dName})</div>
-          <div class="font-extrabold mt-0.5 ${hasDone ? 'text-[#00e676]' : isPartial ? 'text-yellow-300' : isTodayPending ? 'text-amber-300' : 'text-rose-400'}">
+          <div class="font-bold">${mmdd}<span class="block font-normal opacity-80">${dName}</span></div>
+          <div class="font-extrabold mt-1 ${hasDone ? 'text-[#00e676]' : isPartial ? 'text-yellow-300' : isTodayPending ? 'text-amber-300' : 'text-rose-400'}">
             ${hasDone ? `✔ ${(log && log.bodyWeightNum) ? log.bodyWeightNum + 'kg' : '완료'}` : isPartial ? `${st14.pct}% 진행` : isTodayPending ? '⏳ 오늘' : '✕ 미실시'}
           </div>
-          ${(!hasDone && st14.done > 0) ? `<div class="text-[9px] text-gray-500 mt-0.5">운동 ${st14.done}/${st14.total}</div>` : ''}
+          ${(!hasDone && st14.done > 0) ? `<div class="text-[10px] text-gray-500 mt-0.5">운동 ${st14.done}/${st14.total}</div>` : ''}
         `;
         recent14Grid.appendChild(badge);
       }
@@ -6778,7 +6785,7 @@
               <div class="text-[10px] text-gray-400 truncate">${r.date.slice(5).replace('-', '/')}${r.prev ? ` · 이전 ${escapeHtml(r.prev)}` : ''}</div>
             </div>
             <div class="text-right shrink-0">
-              ${isNew ? '<div class="text-[9px] font-black text-[#ffd54f] leading-none mb-0.5">NEW 신기록</div>' : ''}
+              ${isNew ? '<div class="text-[10px] font-black text-[#ffd54f] leading-none mb-0.5">NEW 신기록</div>' : ''}
               <div class="text-[13px] font-black text-white">${prLabel(r)}</div>
             </div>
           </div>`;
@@ -6970,7 +6977,7 @@
               ${log.bodyWeightNum ? `<span class="px-2 py-0.5 rounded bg-amber-400/20 text-[#ffd54f] font-extrabold text-xs">☀️ ${log.bodyWeightNum}kg</span>` : ''}
               ${log.workoutSec ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-[#00e676] font-extrabold text-xs">⏱ ${wtFmtMin(log.workoutSec)}</span>` : ''}
               <span class="text-xs font-bold text-[#29b6f6]">볼륨 ${(log.totalVolume || 0).toLocaleString()}kg</span>
-              <button onclick="deleteHistoryDate('${log.date}')" class="text-gray-500 hover:text-rose-400 text-xs px-1" title="기록 삭제">✕</button>
+              <button onclick="deleteHistoryDate('${log.date}')" class="w-8 h-8 -my-1 shrink-0 flex items-center justify-center rounded-lg text-gray-500 hover:text-rose-400 text-sm" title="기록 삭제" aria-label="${log.date} 기록 삭제">✕</button>
             </div>
           </div>
           ${strengthSummary ? `<div class="text-[11px] text-gray-300 truncate">🏋️ ${escapeHtml(strengthSummary)}</div>` : ''}
@@ -7654,14 +7661,14 @@
         const on = Number(k) === Number(sel);
         return `<button type="button" onclick="${fn}(${k})" class="py-1.5 rounded-xl border text-center transition active:scale-95 ${on ? 'bg-[#00e676] text-black border-[#00e676]' : 'bg-[#212631] text-gray-300 border-gray-700'}">
             <span class="block text-sm font-black leading-none">${k}</span>
-            <span class="block text-[9px] font-bold mt-1 leading-none ${on ? 'text-black/70' : 'text-gray-500'}">${RUN_LEVELS[k].name}</span>
+            <span class="block text-[10px] font-bold mt-1 leading-none ${on ? 'text-black/70' : 'text-gray-500'}">${RUN_LEVELS[k].name}</span>
           </button>`;
       }).join('');
     }
     function runMinuteChipsHtml(sel, rec, fn) {
       return RUN_MINUTES.map(m => {
         const on = m === sel;
-        return `<button type="button" onclick="${fn}(${m})" class="relative py-1.5 rounded-lg border text-[11px] font-extrabold transition active:scale-95 ${on ? 'bg-[#29b6f6] text-black border-[#29b6f6]' : 'bg-[#212631] text-gray-300 border-gray-700'}">${m}분${m === rec ? `<span class="block text-[8px] leading-none mt-0.5 ${on ? 'text-black/70' : 'text-[#00e676]'}">추천</span>` : '<span class="block text-[8px] leading-none mt-0.5 opacity-0">-</span>'}</button>`;
+        return `<button type="button" onclick="${fn}(${m})" class="relative py-1.5 rounded-lg border text-[11px] font-extrabold transition active:scale-95 ${on ? 'bg-[#29b6f6] text-black border-[#29b6f6]' : 'bg-[#212631] text-gray-300 border-gray-700'}">${m}분${m === rec ? `<span class="block text-[10px] leading-none mt-0.5 ${on ? 'text-black/70' : 'text-[#00e676]'}">추천</span>` : '<span class="block text-[10px] leading-none mt-0.5 opacity-0">-</span>'}</button>`;
       }).join('');
     }
     function runPlanPreviewHtml(level, minutes) {
@@ -7709,9 +7716,9 @@
         <div class="flex items-center justify-between mt-3 mb-1.5">
           <span class="text-[11px] text-gray-400">러닝 시간</span>
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick="setRunDraftMinutes(${d.minutes - 5})" class="w-8 h-7 rounded-lg bg-[#212631] border border-gray-700 text-gray-200 text-xs font-extrabold active:scale-95">−5</button>
+            <button type="button" onclick="setRunDraftMinutes(${d.minutes - 5})" class="w-11 h-10 rounded-lg bg-[#212631] border border-gray-700 text-gray-200 text-xs font-extrabold active:scale-95" aria-label="5분 줄이기">−5</button>
             <span class="w-14 text-center text-sm font-black text-white">${d.minutes}분</span>
-            <button type="button" onclick="setRunDraftMinutes(${d.minutes + 5})" class="w-8 h-7 rounded-lg bg-[#212631] border border-gray-700 text-gray-200 text-xs font-extrabold active:scale-95">+5</button>
+            <button type="button" onclick="setRunDraftMinutes(${d.minutes + 5})" class="w-11 h-10 rounded-lg bg-[#212631] border border-gray-700 text-gray-200 text-xs font-extrabold active:scale-95" aria-label="5분 늘리기">+5</button>
           </div>
         </div>
         <div class="grid grid-cols-5 gap-1.5">${runMinuteChipsHtml(d.minutes, L.rec, 'setRunDraftMinutes')}</div>
@@ -7806,7 +7813,7 @@
       document.querySelectorAll('.day-btn').forEach(btn => {
         const d = btn.getAttribute('data-day');
         const info = plan.days[d];
-        btn.innerHTML = `<div class="leading-none">${d}</div><div class="text-[9px] font-bold opacity-75 leading-none mt-1 truncate">${info ? info.short : ''}</div>`;
+        btn.innerHTML = `<div class="leading-none">${d}</div><div class="text-[10px] font-bold opacity-75 leading-none mt-1 truncate">${info ? info.short : ''}</div>`;
       });
     }
 
@@ -7938,7 +7945,7 @@
           ? 'bg-[#00e676] text-black border-[#00e676]'
           : 'bg-[#212631] text-gray-300 border-gray-700';
         return `<button type="button" onclick="previewSplit('${k}')" class="relative py-2 rounded-xl border text-xs font-extrabold transition active:scale-95 ${cls}">
-            ${p.label}${isCur ? `<span class="block text-[9px] font-bold ${isShow ? 'text-black/70' : 'text-[#00e676]'} leading-none mt-0.5">지금</span>` : `<span class="block text-[9px] leading-none mt-0.5 opacity-0">-</span>`}
+            ${p.label}${isCur ? `<span class="block text-[10px] font-bold ${isShow ? 'text-black/70' : 'text-[#00e676]'} leading-none mt-0.5">지금</span>` : `<span class="block text-[10px] leading-none mt-0.5 opacity-0">-</span>`}
           </button>`;
       }).join('');
       const today = ALL_DAYS[(new Date().getDay() + 6) % 7];
@@ -8078,7 +8085,7 @@
       document.getElementById('ob-splits').innerHTML = Object.keys(SPLIT_PLANS).map(k => {
         const pl = SPLIT_PLANS[k], on = st.split === k;
         return `<button type="button" onclick="obSetSplit('${k}')" class="relative py-2 rounded-xl border text-xs font-extrabold transition active:scale-95 ${on ? 'bg-[#00e676] text-black border-[#00e676]' : 'bg-[#212631] text-gray-300 border-gray-700'}">
-            ${pl.label}<span class="block text-[9px] font-bold leading-none mt-0.5 ${k === rec ? (on ? 'text-black/70' : 'text-[#00e676]') : 'opacity-0'}">추천</span>
+            ${pl.label}<span class="block text-[10px] font-bold leading-none mt-0.5 ${k === rec ? (on ? 'text-black/70' : 'text-[#00e676]') : 'opacity-0'}">추천</span>
           </button>`;
       }).join('');
       const pl = SPLIT_PLANS[st.split];
