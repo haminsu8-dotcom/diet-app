@@ -2923,7 +2923,45 @@
         recWeight: 15, recReps: 12, recSets: 3, timerSec: 60
       }
     );
-    ANIM_SVGS.dip_machine = `<svg viewBox="0 0 120 90" class="w-full h-full"><line x1="10" y1="84" x2="110" y2="84" stroke="#4b5563" stroke-width="2"/><line x1="40" y1="28" x2="40" y2="72" stroke="#374151" stroke-width="6" stroke-linecap="round"/><line x1="40" y1="72" x2="72" y2="72" stroke="#374151" stroke-width="6" stroke-linecap="round"/><line x1="52" y1="72" x2="52" y2="84" stroke="#4b5563" stroke-width="3"/><line x1="36" y1="50" x2="68" y2="50" stroke="#6b7280" stroke-width="3" stroke-linecap="round"><animate attributeName="x2" values="68;62;68" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.25 1;0.45 0 0.25 1" dur="2.6s" repeatCount="indefinite"/><animate attributeName="y2" values="50;66;50" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.25 1;0.45 0 0.25 1" dur="2.6s" repeatCount="indefinite"/></line><circle cx="50" cy="21" r="7" fill="#e5e7eb"/><path d="M50,31 L50,62" fill="none" stroke="#00e676" stroke-width="8" stroke-linecap="round"/><path d="M50,64 L74,64 L74,82" fill="none" stroke="#e5e7eb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M52,37 L56,54 L68,50" fill="none" stroke="#e5e7eb" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="d" values="M52,37 L56,54 L68,50;M52,37 L57,52 L62,66;M52,37 L56,54 L68,50" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.25 1;0.45 0 0.25 1" dur="2.6s" repeatCount="indefinite"/></path><circle cx="68" cy="50" r="4.5" fill="#ffd54f"><animate attributeName="cx" values="68;62;68" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.25 1;0.45 0 0.25 1" dur="2.6s" repeatCount="indefinite"/><animate attributeName="cy" values="50;66;50" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.25 1;0.45 0 0.25 1" dur="2.6s" repeatCount="indefinite"/></circle></svg>`;
+
+    // ===== [추가 운동 도감 5차] 아큐스터(지압 트위스터) 운동 =====
+    EXERCISE_CATALOG.push(
+      {
+        code: 'ex_acuster_twist',
+        name: '[복근] 아큐스터 기본 트위스트 (복사근 · 코어)',
+        bodyPart: '복근',
+        cat: 'abs',
+        guideKey: 'acuster_twist',
+        target: '복사근 · 복횡근 · 엉덩이 (보조)',
+        detail: '아큐스터 위에서 상체는 정면에 고정하고 골반만 좌우로 돌려 옆구리와 아랫배 안쪽 자극',
+        steps: [
+          '보드 위에 발을 어깨너비로 벌리고 서서 무릎을 살짝 굽힙니다. 손은 허리에 둡니다.',
+          '배꼽을 등 쪽으로 당겨 복부에 힘을 주고, 상체와 어깨는 정면에 고정합니다.',
+          '골반만 좌우로 리듬 있게 돌립니다. 호흡은 멈추지 않고 일정하게 유지합니다. (세트 사이 30초 휴식)'
+        ],
+        tip: '⚠️ 주의: 어깨까지 같이 돌아가면 코어 자극이 줄어요. 처음엔 작은 각도로 시작하고, 허리가 불편하면 각도를 줄이세요. 💡 팁: 첫 주는 양말을 신고 지압 강도를 낮추세요.',
+        recWeight: 0, recReps: 60, recSets: 5, timerSec: 30
+      },
+      {
+        code: 'ex_acuster_arm_swing',
+        name: '아큐스터 팔 스윙 트위스트 (1분 × 3세트)',
+        bodyPart: '유산소',
+        cat: 'cardio',
+        guideKey: 'acuster_arm_swing',
+        target: '심폐지구력 · 복사근 · 어깨 · 칼로리 소모',
+        detail: '아큐스터 위에서 골반과 반대 방향으로 팔을 흔들며 빠르게 회전하는 유산소 트위스트',
+        steps: [
+          '기본 트위스트 자세에서 팔꿈치를 90도로 굽혀 가슴 높이에 둡니다.',
+          '골반이 오른쪽으로 돌면 팔은 왼쪽으로, 골반과 반대 방향으로 팔을 흔듭니다.',
+          '익숙해지면 속도를 올려 숨이 약간 찰 정도로 1분 진행 → 30초 휴식, 3세트 반복합니다.'
+        ],
+        tip: '⚠️ 주의: 속도를 올려도 상체가 앞으로 숙여지지 않게 하세요. 💡 팁: 아큐스터 카운터로 회전 수를 기록하면 세트별 비교가 쉬워요.',
+        recWeight: 0, recReps: 1, recSets: 1, timerSec: 240
+      }
+    );
+    EXTRA_GUIDE_LABELS.acuster_twist = '🌀 아큐스터 기본 트위스트 (복사근)';
+    EXTRA_GUIDE_LABELS.acuster_arm_swing = '🌀 아큐스터 팔 스윙 트위스트 (유산소)';
+    ANIM_SVGS.dip_machine =`<svg viewBox="0 0 120 90" class="w-full h-full"><line x1="10" y1="84" x2="110" y2="84" stroke="#4b5563" stroke-width="2"/><line x1="40" y1="28" x2="40" y2="72" stroke="#374151" stroke-width="6" stroke-linecap="round"/><line x1="40" y1="72" x2="72" y2="72" stroke="#374151" stroke-width="6" stroke-linecap="round"/><line x1="52" y1="72" x2="52" y2="84" stroke="#4b5563" stroke-width="3"/><line x1="36" y1="50" x2="68" y2="50" stroke="#6b7280" stroke-width="3" stroke-linecap="round"><animate attributeName="x2" values="68;62;68" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.25 1;0.45 0 0.25 1" dur="2.6s" repeatCount="indefinite"/><animate attributeName="y2" values="50;66;50" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.25 1;0.45 0 0.25 1" dur="2.6s" repeatCount="indefinite"/></line><circle cx="50" cy="21" r="7" fill="#e5e7eb"/><path d="M50,31 L50,62" fill="none" stroke="#00e676" stroke-width="8" stroke-linecap="round"/><path d="M50,64 L74,64 L74,82" fill="none" stroke="#e5e7eb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M52,37 L56,54 L68,50" fill="none" stroke="#e5e7eb" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="d" values="M52,37 L56,54 L68,50;M52,37 L57,52 L62,66;M52,37 L56,54 L68,50" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.25 1;0.45 0 0.25 1" dur="2.6s" repeatCount="indefinite"/></path><circle cx="68" cy="50" r="4.5" fill="#ffd54f"><animate attributeName="cx" values="68;62;68" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.25 1;0.45 0 0.25 1" dur="2.6s" repeatCount="indefinite"/><animate attributeName="cy" values="50;66;50" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.25 1;0.45 0 0.25 1" dur="2.6s" repeatCount="indefinite"/></circle></svg>`;
     ANIM_SVGS.preacher_curl_machine = `<svg viewBox="0 0 120 90" class="w-full h-full"><line x1="10" y1="84" x2="110" y2="84" stroke="#4b5563" stroke-width="2"/><rect x="96" y="30" width="12" height="52" rx="2" fill="#374151"/><line x1="96" y1="42" x2="108" y2="42" stroke="#6b7280" stroke-width="1.5"/><line x1="96" y1="54" x2="108" y2="54" stroke="#6b7280" stroke-width="1.5"/><line x1="96" y1="66" x2="108" y2="66" stroke="#6b7280" stroke-width="1.5"/><line x1="58" y1="42" x2="86" y2="70" stroke="#374151" stroke-width="7" stroke-linecap="round"/><line x1="78" y1="64" x2="78" y2="82" stroke="#4b5563" stroke-width="3"/><line x1="32" y1="70" x2="56" y2="70" stroke="#374151" stroke-width="5" stroke-linecap="round"/><line x1="44" y1="70" x2="44" y2="84" stroke="#4b5563" stroke-width="3"/><line x1="92" y1="60" x2="68" y2="72" stroke="#6b7280" stroke-width="2.5" stroke-linecap="round"><animate attributeName="x2" values="68;64;68" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.25 1;0.45 0 0.25 1" dur="2.4s" repeatCount="indefinite"/><animate attributeName="y2" values="72;38;72" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.25 1;0.45 0 0.25 1" dur="2.4s" repeatCount="indefinite"/></line><circle cx="46" cy="24" r="7" fill="#e5e7eb"/><path d="M48,34 L46,60" fill="none" stroke="#00e676" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M46,62 L66,62 L66,82" fill="none" stroke="#e5e7eb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M54,40 L66,54 L68,72" fill="none" stroke="#e5e7eb" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="d" values="M54,40 L66,54 L68,72;M54,40 L66,54 L64,38;M54,40 L66,54 L68,72" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.25 1;0.45 0 0.25 1" dur="2.4s" repeatCount="indefinite"/></path><circle cx="68" cy="72" r="4.5" fill="#ffd54f"><animate attributeName="cx" values="68;64;68" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.25 1;0.45 0 0.25 1" dur="2.4s" repeatCount="indefinite"/><animate attributeName="cy" values="72;38;72" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.45 0 0.25 1;0.45 0 0.25 1" dur="2.4s" repeatCount="indefinite"/></circle></svg>`;
     EXTRA_GUIDE_LABELS.dip_machine = '🔽 딥스 머신 (삼두 메인)';
     EXTRA_GUIDE_LABELS.preacher_curl_machine = '💪 프리처 컬 머신 (이두 고립)';
@@ -2997,10 +3035,12 @@
       battle_rope:{p:['shoulders'],s:['abs','forearms','quads']},
       jumping_jack:{p:['calves','shoulders'],s:['quads','glutes']},
       dip_machine:{p:['triceps'],s:['chest','shoulders']},
-      preacher_curl_machine:{p:['biceps'],s:['forearms']}
+      preacher_curl_machine:{p:['biceps'],s:['forearms']},
+      acuster_twist:{p:['obliques','abs'],s:['glutes']},
+      acuster_arm_swing:{p:['obliques','shoulders'],s:['abs','calves']}
     };
     // 사진이 있는 운동 (exercises/<키>_0.jpg = 시작 자세, _1.jpg = 마무리 자세)
-    const EXERCISE_PHOTO_KEYS = ['jump_rope','bench_press','incline_db','pec_deck','dips','chest_machine','cable_pushdown','lat_pulldown','seated_row','one_arm_row','barbell_curl','squat','leg_press','shoulder_press','lateral_raise','romanian_dl','hanging_leg_raise','crunch','plank','treadmill','pushup','lunge','incline_barbell','db_fly','decline_pushup','tbar_row','close_pulldown','back_extension','goblet_squat','hip_thrust','calf_raise','front_raise','rear_delt_fly','arnold_press','preacher_curl','overhead_tri_ext','concentration_curl','lying_leg_raise','side_plank','dead_bug','stair_climber','rowing_machine','db_pullover','upright_row','db_shrug','kickback','ab_wheel','battle_rope','jumping_jack','dip_machine','preacher_curl_machine'];
+    const EXERCISE_PHOTO_KEYS = ['jump_rope','bench_press','incline_db','pec_deck','dips','chest_machine','cable_pushdown','lat_pulldown','seated_row','one_arm_row','barbell_curl','squat','leg_press','shoulder_press','lateral_raise','romanian_dl','hanging_leg_raise','crunch','plank','treadmill','pushup','lunge','incline_barbell','db_fly','decline_pushup','tbar_row','close_pulldown','back_extension','goblet_squat','hip_thrust','calf_raise','front_raise','rear_delt_fly','arnold_press','preacher_curl','overhead_tri_ext','concentration_curl','lying_leg_raise','side_plank','dead_bug','stair_climber','rowing_machine','db_pullover','upright_row','db_shrug','kickback','ab_wheel','battle_rope','jumping_jack','dip_machine','preacher_curl_machine','acuster_twist','acuster_arm_swing'];
 
     function muscleMapSvg(key) {
       const m = EXERCISE_MUSCLES[key];
@@ -3100,6 +3140,8 @@
 
     // 운동 이름 → 전용 사진 (위에서부터 먼저 맞는 규칙 적용, 'svg' = 사진 없이 움직이는 그림)
     const EXERCISE_PHOTO_RULES = [
+      [/아큐스터.*팔\s*스윙|팔\s*스윙\s*트위스트/, 'acuster_arm_swing'],
+      [/아큐스터/, 'acuster_twist'],
       [/폼\s*롤러|스트레칭/, 'foam_roll'],
       [/데드\s*버그/, 'dead_bug'],
       [/마운틴\s*클라이머/, 'mountain_climber'],
@@ -3433,6 +3475,7 @@
       if (cat === 'night' || n.includes('몸무게') || n.includes('체중')) return 'bedtime_weight';
       if (n.includes('인클라인')) return 'incline_db';
       if (n.includes('펙덱') || n.includes('플라이')) return 'pec_deck';
+      if (n.includes('아큐스터')) return (n.includes('스윙') ? 'acuster_arm_swing' : 'acuster_twist');
       if (n.includes('딥스') && n.includes('머신')) return 'dip_machine';
       if (n.includes('프리처') && n.includes('머신')) return 'preacher_curl_machine';
       if (n.includes('프리처')) return 'preacher_curl';
