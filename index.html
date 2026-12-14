@@ -7802,13 +7802,13 @@
     const SPLIT_PLANS = {
       '2': {
         label: '2분할', sub: '상체 / 하체',
-        desc: '상체와 하체를 번갈아 주 3번씩. 한 부위를 자주 자극해서 초보·다이어트에 좋아요.',
+        desc: '상체와 하체를 번갈아 주 3번씩. 한 부위를 자주 자극해서 초보·다이어트에 좋아요. 팔 운동은 이두·삼두 2종목씩 3세트.',
         days: {
-          '월': { short: '상체', title: '상체 (가슴·등·어깨·팔) + 러닝 1시간', slots: ['가슴', '등', '어깨', '이두', '삼두'] },
+          '월': { short: '상체', title: '상체 (가슴·등·어깨·팔) + 러닝 1시간', slots: ['가슴', '등', '어깨', '이두', '이두', '삼두', '삼두'] },
           '화': { short: '하체', title: '하체 집중 + 러닝 1시간', slots: ['하체', '하체', '하체', '하체'] },
-          '수': { short: '상체', title: '상체 (가슴·등·어깨·팔) + 러닝 1시간', slots: ['가슴', '등', '어깨', '이두', '삼두'] },
+          '수': { short: '상체', title: '상체 (가슴·등·어깨·팔) + 러닝 1시간', slots: ['가슴', '등', '어깨', '이두', '이두', '삼두', '삼두'] },
           '목': { short: '하체', title: '하체 집중 + 러닝 1시간', slots: ['하체', '하체', '하체', '하체'] },
-          '금': { short: '상체', title: '상체 (가슴·등·어깨·팔) + 러닝 1시간', slots: ['가슴', '등', '어깨', '이두', '삼두'] },
+          '금': { short: '상체', title: '상체 (가슴·등·어깨·팔) + 러닝 1시간', slots: ['가슴', '등', '어깨', '이두', '이두', '삼두', '삼두'] },
           '토': { short: '하체', title: '하체 집중 + 러닝 1시간', slots: ['하체', '하체', '하체', '하체'] },
           '일': { short: '휴식', title: '적극적 휴식 & 폼롤러 스트레칭', slots: [] }
         }
@@ -7828,10 +7828,10 @@
       },
       '4': {
         label: '4분할', sub: '가슴 / 등 / 하체 / 어깨',
-        desc: '부위마다 주 1번, 대신 한 부위를 4종목으로 깊게. 수·토는 근력 쉬고 유산소·복근만.',
+        desc: '부위마다 주 1번, 대신 한 부위를 4종목으로 깊게. 팔 운동은 2종목씩 3세트. 수·토는 근력 쉬고 유산소·복근만.',
         days: {
-          '월': { short: '가슴', title: '가슴 & 삼두 집중 + 러닝 1시간', slots: ['가슴', '가슴', '가슴', '삼두'] },
-          '화': { short: '등', title: '등 & 이두 집중 + 러닝 1시간', slots: ['등', '등', '등', '이두'] },
+          '월': { short: '가슴', title: '가슴 & 삼두 집중 + 러닝 1시간', slots: ['가슴', '가슴', '가슴', '삼두', '삼두'] },
+          '화': { short: '등', title: '등 & 이두 집중 + 러닝 1시간', slots: ['등', '등', '등', '이두', '이두'] },
           '수': { short: '유산소', title: REST_TITLE, slots: [] },
           '목': { short: '하체', title: '하체 집중 + 러닝 1시간', slots: ['하체', '하체', '하체', '하체'] },
           '금': { short: '어깨', title: '어깨 집중 + 러닝 1시간', slots: ['어깨', '어깨', '어깨', '어깨'] },
@@ -7984,29 +7984,35 @@
       showToast(`🗂️ ${plan.label} 루틴으로 바꿨어요!`);
     }
 
-    // 3분할 팔 운동이 2종류(가슴 날 삼두 2 · 등 날 이두 2)로, 팔 운동이 기본 3세트로 바뀐 뒤
+    // 팔 운동이 2종류(그날 하는 이두·삼두를 2종목씩)로, 팔 운동이 기본 3세트로 바뀐 뒤
     // 이미 쓰고 있던 루틴도 한 번만 맞춰줌 ([↩️ 직전 루틴으로 복구]로 되돌릴 수 있음)
-    const ARM2_FLAG = 'myDietArm2_v1';
+    const ARM2_FLAG = 'myDietArm2_v1';  // 1차: 3분할 팔 2종류 + 팔 운동 3세트
+    const ARM2_FLAG2 = 'myDietArm2_v2'; // 2차: 2분할·4분할도 팔 2종류
     const ARM_ADD_ORDER = {
       '삼두': ['ex_overhead_tri_ext', 'ex_cable_pushdown', 'ex_kickback', 'ex_skull_crusher', 'ex_dip_machine', 'ex_close_grip_bench', 'ex_bench_dips'],
       '이두': ['ex_incline_curl', 'ex_cable_curl', 'ex_preacher_curl', 'ex_hammer_curl', 'ex_concentration_curl', 'ex_preacher_curl_machine', 'ex_barbell_curl']
     };
     function migrateArmsToTwo() {
-      if (lsGet(ARM2_FLAG)) return;
+      const did1 = !!lsGet(ARM2_FLAG), did2 = !!lsGet(ARM2_FLAG2);
+      if (did1 && did2) return;
       lsSet(ARM2_FLAG, '1');
+      lsSet(ARM2_FLAG2, '1');
+      // 팔 운동 수가 바뀐 분할 (1차를 이미 했으면 3분할은 맞춰져 있음)
+      const fillSplits = did1 ? ['2', '4'] : ['2', '3', '4'];
+      const split = getCurrentSplit();
       const before = JSON.stringify(workoutData);
       const isArm = it => it && it.cat === 'weight' && inferPartStrict(it) === '팔';
       const keysOf = name => liftKey(name).split('/').filter(Boolean); // '바벨 컬 / 이지바 컬' → 두 이름 모두
       freezeWeekStatus(workoutData); // 바꾸기 전 이번 주 체크 기록 보관
       let setsChanged = 0, added = 0;
-      ALL_DAYS.forEach(day => (workoutData[day] || []).forEach(it => {
+      if (!did1) ALL_DAYS.forEach(day => (workoutData[day] || []).forEach(it => {
         if (!isArm(it) || Number(it.sets) === ARM_SETS) return;
         it.sets = ARM_SETS;
         if ((Number(it.completedSets) || 0) > ARM_SETS) it.completedSets = ARM_SETS;
         setsChanged++;
       }));
-      if (getCurrentSplit() === '3') {
-        const plan = SPLIT_PLANS['3'];
+      if (fillSplits.includes(split)) {
+        const plan = SPLIT_PLANS[split];
         let maxId = 0;
         const inRoutine = new Set();
         ALL_DAYS.forEach(day => (workoutData[day] || []).forEach(it => {
@@ -8327,7 +8333,7 @@
           if (!confirm('지금 앱에 있는 기록을 백업 파일 내용으로 바꿀까요?')) return;
           Object.keys(data).forEach(k => { if (k.startsWith('myDiet')) localStorage.setItem(k, data[k]); });
           // 팔 운동 2종류 변경 전 백업이면, 불러온 루틴에도 다시 맞춰줌
-          if (!('myDietArm2_v1' in data)) { try { localStorage.removeItem('myDietArm2_v1'); } catch (e) {} }
+          ['myDietArm2_v1', 'myDietArm2_v2'].forEach(k => { if (!(k in data)) { try { localStorage.removeItem(k); } catch (e) {} } });
           showToast('✅ 백업을 불러왔어요. 화면을 새로고침합니다.');
           setTimeout(() => location.reload(), 900);
         } catch (e) {
