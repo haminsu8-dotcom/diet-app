@@ -3275,8 +3275,19 @@
     }
 
 
+    // 팔 운동(이두·삼두)은 기본 3세트 (도감에서 고르거나 교체·추가할 때도 3세트로 시작)
+    const ARM_SETS = 3;
+    EXERCISE_CATALOG.forEach(c => { if (c.cat === 'weight' && c.bodyPart === '팔') c.recSets = ARM_SETS; });
+    // 도감 운동으로 기본 루틴 항목 만들기 (도감에 없으면 빼고 진행)
+    function catalogRoutineItem(id, code) {
+      const c = EXERCISE_CATALOG.find(x => x.code === code);
+      if (!c) return [];
+      return [{ id, cat: 'weight', guideKey: c.guideKey, name: c.name, bodyPart: c.bodyPart, detail: c.detail, customTarget: c.target, customSteps: [...(c.steps || [])], customTip: c.tip, weight: c.recWeight, baseWeight: c.recWeight, reps: c.recReps, sets: c.recSets, done: false }];
+    }
+
     // =====================================================
     // ★ 3. 요일별 기본 추천 루틴 데이터 (월~일)
+    // 3분할: 가슴 날엔 삼두 2종류, 등 날엔 이두 2종류 (팔 운동은 3세트)
     // =====================================================
     const defaultData = {
       '월': [
@@ -3285,7 +3296,8 @@
         { id: 3, cat: 'weight', guideKey: 'bench_press', name: '바벨 벤치프레스 (가슴 메인)', detail: '손목 보호대 착용 필수 · 견갑 고정 후 가슴 중앙으로 바벨 내리기', weight: 50, baseWeight: 50, reps: 12, sets: 4, done: false },
         { id: 4, cat: 'weight', guideKey: 'incline_db', name: '인클라인 덤벨프레스 (윗가슴)', detail: '덤벨 1개 기준 중량 · 벤치 30도 세팅 후 쇄골 라인 수직 프레스', weight: 14, baseWeight: 14, reps: 12, sets: 4, done: false },
         { id: 5, cat: 'weight', guideKey: 'chest_machine', name: '체스트 프레스 머신', detail: '등받이에 견갑 밀착 · 가슴 근육 이완과 수축 텐션에 집중', weight: 40, baseWeight: 40, reps: 15, sets: 3, done: false },
-        { id: 6, cat: 'weight', guideKey: 'cable_pushdown', name: '케이블 푸쉬다운 (삼두)', detail: '팔꿈치를 옆구리에 완전 고정 · 아래팔만 움직여 끝까지 수축', weight: 20, baseWeight: 20, reps: 15, sets: 4, done: false },
+        { id: 6, cat: 'weight', guideKey: 'cable_pushdown', name: '케이블 푸쉬다운 (삼두)', detail: '팔꿈치를 옆구리에 완전 고정 · 아래팔만 움직여 끝까지 수축', weight: 20, baseWeight: 20, reps: 15, sets: 3, done: false },
+        ...catalogRoutineItem(11, 'ex_overhead_tri_ext'),
         { id: 7, cat: 'abs', guideKey: 'hanging_leg_raise', name: '[복근 1] 행잉 레그레이즈', detail: '하복부 집중 · 다리 반동 없이 골반을 가슴 쪽으로 말아 올리기', weight: 0, baseWeight: 0, reps: 15, sets: 3, done: false },
         { id: 8, cat: 'abs', guideKey: 'crunch', name: '[복근 2] 기본 크런치', detail: '상복부 집중 · 날개뼈만 바닥에서 떨어지도록 복부 쥐어짜기', weight: 0, baseWeight: 0, reps: 20, sets: 3, done: false },
         { id: 9, cat: 'cardio', guideKey: 'treadmill', name: '러닝머신 인터벌 러닝 (60분)', detail: '5분 워밍업 + [3분 러닝(속도 8~9) + 2분 워킹(속도 5.5)]×10세트 + 5분 쿨다운', done: false },
@@ -3297,7 +3309,8 @@
         { id: 103, cat: 'weight', guideKey: 'lat_pulldown', name: '랫풀다운 (등 너비 메인)', detail: '어깨를 먼저 내린 뒤(견갑 하강) 쇄골 아랫부분으로 바 당기기', weight: 45, baseWeight: 45, reps: 12, sets: 4, done: false },
         { id: 104, cat: 'weight', guideKey: 'seated_row', name: '시티드 케이블 로우 (등 두께)', detail: '허리 중립 유지 · 배꼽 위쪽으로 당기며 등 중앙 조이기', weight: 45, baseWeight: 45, reps: 12, sets: 4, done: false },
         { id: 105, cat: 'weight', guideKey: 'one_arm_row', name: '원암 덤벨 로우 (광배근)', detail: '덤벨 1개 기준 · 골반(바지 주머니) 방향으로 포물선 당기기', weight: 16, baseWeight: 16, reps: 12, sets: 3, done: false },
-        { id: 106, cat: 'weight', guideKey: 'barbell_curl', name: '바벨 컬 (이두 메인)', detail: '팔꿈치 몸통 고정 · 반동 없이 이두근 힘으로만 말아 올리기', weight: 20, baseWeight: 20, reps: 12, sets: 4, done: false },
+        { id: 106, cat: 'weight', guideKey: 'barbell_curl', name: '바벨 컬 (이두 메인)', detail: '팔꿈치 몸통 고정 · 반동 없이 이두근 힘으로만 말아 올리기', weight: 20, baseWeight: 20, reps: 12, sets: 3, done: false },
+        ...catalogRoutineItem(111, 'ex_incline_curl'),
         { id: 107, cat: 'abs', guideKey: 'hanging_leg_raise', name: '[복근 1] 리버스 크런치', detail: '바닥에 누워 골반을 말아 올리며 아랫배 집중 수축', weight: 0, baseWeight: 0, reps: 15, sets: 3, done: false },
         { id: 108, cat: 'abs', guideKey: 'plank', name: '[복근 2] 엘보우 플랭크 (초)', detail: '1세트당 60초 버티기 · 배꼽을 등 쪽으로 당겨 코어 일직선 유지', weight: 0, baseWeight: 0, reps: 60, sets: 3, done: false },
         { id: 109, cat: 'cardio', guideKey: 'treadmill', name: '러닝머신 경사도 워킹 & 조깅 (60분)', detail: '60분 (인클라인 경사도 4~6% 빠른 걸음 + 가벼운 조깅 병행)', done: false },
@@ -3321,7 +3334,8 @@
         { id: 303, cat: 'weight', guideKey: 'bench_press', name: '덤벨 벤치프레스 (가슴)', detail: '덤벨 1개 기준 · 바벨보다 깊은 가동범위로 가슴 이완 후 수축', weight: 18, baseWeight: 18, reps: 12, sets: 4, done: false },
         { id: 304, cat: 'weight', guideKey: 'pec_deck', name: '펙덱 플라이 (가슴 안쪽)', detail: '팔꿈치 살짝 구부린 채 가슴 중앙을 모아 1초간 정지 수축', weight: 35, baseWeight: 35, reps: 15, sets: 4, done: false },
         { id: 305, cat: 'weight', guideKey: 'dips', name: '어시스트 딥스 (아랫가슴/삼두)', detail: '상체 15도 숙이기 · 팔꿈치 90도까지 내려갔다가 밀어 올리기', weight: 20, baseWeight: 20, reps: 12, sets: 3, done: false },
-        { id: 306, cat: 'weight', guideKey: 'cable_pushdown', name: '라잉 트라이셉스 익스텐션', detail: '이지바 기준 · 팔꿈치 고정 후 이마 위로 내렸다가 삼두로 밀기', weight: 20, baseWeight: 20, reps: 12, sets: 4, done: false },
+        { id: 306, cat: 'weight', guideKey: 'cable_pushdown', name: '라잉 트라이셉스 익스텐션', detail: '이지바 기준 · 팔꿈치 고정 후 이마 위로 내렸다가 삼두로 밀기', weight: 20, baseWeight: 20, reps: 12, sets: 3, done: false },
+        ...catalogRoutineItem(311, 'ex_kickback'),
         { id: 307, cat: 'abs', guideKey: 'crunch', name: '[복근 1] 기본 크런치', detail: '호흡을 끝까지 뱉으며 상복부 수축 집중', weight: 0, baseWeight: 0, reps: 20, sets: 3, done: false },
         { id: 308, cat: 'abs', guideKey: 'crunch', name: '[복근 2] 러시안 트위스트', detail: '복사근 자극 · 상체를 살짝 기울여 좌우로 몸통 비틀기', weight: 0, baseWeight: 0, reps: 20, sets: 3, done: false },
         { id: 309, cat: 'cardio', guideKey: 'treadmill', name: '러닝머신 인터벌 러닝 (60분)', detail: '60분 (3분 달리기 + 2분 빠른 걸음 × 10세트)', done: false },
@@ -3333,7 +3347,8 @@
         { id: 403, cat: 'weight', guideKey: 'romanian_dl', name: '루마니안 데드리프트 (등/후면)', detail: '척추 중립 유지 · 엉덩이를 뒤로 빼며 정강이까지 바벨 내리기', weight: 60, baseWeight: 60, reps: 12, sets: 4, done: false },
         { id: 404, cat: 'weight', guideKey: 'lat_pulldown', name: '암풀다운 & 랫풀다운', detail: '광배근 단독 고립 · 겨드랑이 아래 힘으로 바를 끌어내리기', weight: 30, baseWeight: 30, reps: 15, sets: 4, done: false },
         { id: 405, cat: 'weight', guideKey: 'seated_row', name: '바벨 로우 (또는 머신 로우)', detail: '상체 45도 숙임 · 복압 잡고 배꼽 쪽으로 강하게 당기기', weight: 45, baseWeight: 45, reps: 12, sets: 4, done: false },
-        { id: 406, cat: 'weight', guideKey: 'barbell_curl', name: '덤벨 해머 컬 (이두/전완)', detail: '덤벨 1개 기준 · 손바닥이 마주 보게 잡고 팔꿈치 고정 컬', weight: 10, baseWeight: 10, reps: 12, sets: 4, done: false },
+        { id: 406, cat: 'weight', guideKey: 'barbell_curl', name: '덤벨 해머 컬 (이두/전완)', detail: '덤벨 1개 기준 · 손바닥이 마주 보게 잡고 팔꿈치 고정 컬', weight: 10, baseWeight: 10, reps: 12, sets: 3, done: false },
+        ...catalogRoutineItem(411, 'ex_cable_curl'),
         { id: 407, cat: 'abs', guideKey: 'hanging_leg_raise', name: '[복근 1] 행잉 레그레이즈', detail: '하복부 집중 · 내려올 때 버티면서 천천히 이완', weight: 0, baseWeight: 0, reps: 15, sets: 3, done: false },
         { id: 408, cat: 'abs', guideKey: 'plank', name: '[복근 2] 마운틴 클라이머 (회)', detail: '코어 고정 후 무릎을 가슴 쪽으로 리듬감 있게 당기기', weight: 0, baseWeight: 0, reps: 30, sets: 3, done: false },
         { id: 409, cat: 'cardio', guideKey: 'treadmill', name: '러닝머신 인터벌 러닝 (60분)', detail: '60분 (불금 체지방 연소 마무리)', done: false },
@@ -4040,6 +4055,15 @@
       renderDay1ChecklistWidget();
     }
 
+    // 근력 체크 항목 이름은 그날 루틴의 실제 종목 수로 보여줌 (요일·분할마다 종목 수가 달라서)
+    function weightChecklistLabel() {
+      const ws = (workoutData[currentDay] || []).filter(i => i.cat === 'weight');
+      if (!ws.length) return '근력 운동 쉬는 날 (자동 완료)';
+      const sets = ws.map(i => Number(i.sets) || 4);
+      const lo = Math.min(...sets), hi = Math.max(...sets);
+      return `메인 부위 근력 운동 ${ws.length}종목 (${lo === hi ? lo : `${lo}~${hi}`}세트) 완료`;
+    }
+
     function renderDay1ChecklistWidget() {
       const total = day1ChecklistData.length;
       const doneCount = day1ChecklistData.filter(d => d.checked).length;
@@ -4104,7 +4128,7 @@
             <div class="flex-1">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="px-1.5 py-0.2 rounded border text-[10px] font-extrabold ${catColor}">${escapeHtml(item.category)}</span>
-                <span class="text-xs sm:text-sm font-extrabold ${item.checked ? 'line-through text-gray-500' : 'text-white'}">${escapeHtml(item.label)}</span>
+                <span class="text-xs sm:text-sm font-extrabold ${item.checked ? 'line-through text-gray-500' : 'text-white'}">${escapeHtml(item.syncType === 'weight' && !item.isCustom ? weightChecklistLabel() : item.label)}</span>
               </div>
               ${sublinesHtml}
             </div>
@@ -7791,13 +7815,13 @@
       },
       '3': {
         label: '3분할', sub: '가슴 / 등 / 하체',
-        desc: '가슴·삼두 → 등·이두 → 하체·어깨를 주 2번씩. 지금 쓰고 있는 기본 루틴이에요.',
+        desc: '가슴·삼두 → 등·이두 → 하체·어깨를 주 2번씩. 팔 운동은 2종목씩 3세트. 지금 쓰고 있는 기본 루틴이에요.',
         days: {
-          '월': { short: '가슴', title: '가슴 & 삼두 집중 + 러닝 1시간', slots: ['가슴', '가슴', '가슴', '삼두'] },
-          '화': { short: '등', title: '등 & 이두 집중 + 러닝 1시간', slots: ['등', '등', '등', '이두'] },
+          '월': { short: '가슴', title: '가슴 & 삼두 집중 + 러닝 1시간', slots: ['가슴', '가슴', '가슴', '삼두', '삼두'] },
+          '화': { short: '등', title: '등 & 이두 집중 + 러닝 1시간', slots: ['등', '등', '등', '이두', '이두'] },
           '수': { short: '하체', title: '하체 & 어깨 집중 + 러닝 1시간', slots: ['하체', '하체', '어깨', '어깨'] },
-          '목': { short: '가슴', title: '가슴 & 삼두 볼륨 + 러닝 1시간', slots: ['가슴', '가슴', '가슴', '삼두'] },
-          '금': { short: '등', title: '등 & 후면사슬 + 러닝 1시간', slots: ['등', '등', '등', '이두'] },
+          '목': { short: '가슴', title: '가슴 & 삼두 볼륨 + 러닝 1시간', slots: ['가슴', '가슴', '가슴', '삼두', '삼두'] },
+          '금': { short: '등', title: '등 & 후면사슬 + 러닝 1시간', slots: ['등', '등', '등', '이두', '이두'] },
           '토': { short: '하체', title: '하체 & 코어 강화 + 러닝 1시간', slots: ['하체', '하체', '어깨', '어깨'] },
           '일': { short: '휴식', title: '적극적 휴식 & 폼롤러 스트레칭', slots: [] }
         }
@@ -7960,6 +7984,75 @@
       showToast(`🗂️ ${plan.label} 루틴으로 바꿨어요!`);
     }
 
+    // 3분할 팔 운동이 2종류(가슴 날 삼두 2 · 등 날 이두 2)로, 팔 운동이 기본 3세트로 바뀐 뒤
+    // 이미 쓰고 있던 루틴도 한 번만 맞춰줌 ([↩️ 직전 루틴으로 복구]로 되돌릴 수 있음)
+    const ARM2_FLAG = 'myDietArm2_v1';
+    const ARM_ADD_ORDER = {
+      '삼두': ['ex_overhead_tri_ext', 'ex_cable_pushdown', 'ex_kickback', 'ex_skull_crusher', 'ex_dip_machine', 'ex_close_grip_bench', 'ex_bench_dips'],
+      '이두': ['ex_incline_curl', 'ex_cable_curl', 'ex_preacher_curl', 'ex_hammer_curl', 'ex_concentration_curl', 'ex_preacher_curl_machine', 'ex_barbell_curl']
+    };
+    function migrateArmsToTwo() {
+      if (lsGet(ARM2_FLAG)) return;
+      lsSet(ARM2_FLAG, '1');
+      const before = JSON.stringify(workoutData);
+      const isArm = it => it && it.cat === 'weight' && inferPartStrict(it) === '팔';
+      const keysOf = name => liftKey(name).split('/').filter(Boolean); // '바벨 컬 / 이지바 컬' → 두 이름 모두
+      freezeWeekStatus(workoutData); // 바꾸기 전 이번 주 체크 기록 보관
+      let setsChanged = 0, added = 0;
+      ALL_DAYS.forEach(day => (workoutData[day] || []).forEach(it => {
+        if (!isArm(it) || Number(it.sets) === ARM_SETS) return;
+        it.sets = ARM_SETS;
+        if ((Number(it.completedSets) || 0) > ARM_SETS) it.completedSets = ARM_SETS;
+        setsChanged++;
+      }));
+      if (getCurrentSplit() === '3') {
+        const plan = SPLIT_PLANS['3'];
+        let maxId = 0;
+        const inRoutine = new Set();
+        ALL_DAYS.forEach(day => (workoutData[day] || []).forEach(it => {
+          if (typeof it.id === 'number' && it.id > maxId) maxId = it.id;
+          if (it.cat === 'weight') keysOf(it.name).forEach(k => inRoutine.add(k));
+        }));
+        ALL_DAYS.forEach(day => {
+          const list = workoutData[day];
+          if (!Array.isArray(list)) return;
+          ['삼두', '이두'].forEach(slot => {
+            const need = plan.days[day].slots.filter(s => s === slot).length;
+            let have = list.filter(it => isArm(it) && slotOfItem(it) === slot).length;
+            while (have < need) {
+              const dayKeys = new Set();
+              list.forEach(it => { if (it.cat === 'weight') keysOf(it.name).forEach(k => dayKeys.add(k)); });
+              const cands = ARM_ADD_ORDER[slot].map(code => EXERCISE_CATALOG.find(c => c.code === code)).filter(Boolean);
+              // 이번 주 루틴에 없는 운동 먼저, 다 있으면 그날에만 없는 운동
+              const cand = cands.find(c => !keysOf(c.name).some(k => inRoutine.has(k)))
+                || cands.find(c => !keysOf(c.name).some(k => dayKeys.has(k)));
+              if (!cand) break;
+              const it = { id: ++maxId, cat: 'weight', done: false };
+              applyCatalogToItemSilently(it, cand);
+              // 넣을 자리: 그날 같은 팔 운동 바로 뒤 → 마지막 근력 운동 뒤 → 복근·유산소 앞
+              let at = -1;
+              list.forEach((x, i) => { if (isArm(x) && slotOfItem(x) === slot) at = i; });
+              if (at < 0) list.forEach((x, i) => { if (x.cat === 'weight') at = i; });
+              if (at < 0) {
+                const f = list.findIndex(x => x.cat === 'abs' || x.cat === 'cardio' || x.cat === 'night');
+                at = (f < 0 ? list.length : f) - 1;
+              }
+              list.splice(at + 1, 0, it);
+              keysOf(cand.name).forEach(k => inRoutine.add(k));
+              have++; added++;
+            }
+          });
+        });
+      }
+      if (!setsChanged && !added) return;
+      lsSet(ROUTINE_BACKUP_STORAGE, before);
+      lsSet('myDietRoutineBackupAt_v1', getTodayIsoString());
+      try { localStorage.removeItem('myDietSplitBackup_v1'); } catch (e) {}
+      lsSet('myDietRoutine_v6', JSON.stringify(workoutData));
+      const msg = added ? '💪 팔 운동을 2종류로 늘리고 3세트로 맞췄어요' : '💪 이제 팔 운동은 3세트가 기본이에요';
+      setTimeout(() => showToast(msg), 900);
+    }
+
     function previewSplit(key) {
       splitPreviewKey = key === getCurrentSplit() ? null : key;
       renderSplitCard();
@@ -8004,7 +8097,7 @@
         </div>
         <div class="grid grid-cols-4 gap-1.5 mt-2.5">${btns}</div>
         <div class="mt-2.5 p-2.5 rounded-xl bg-[#12161f] border border-[#2a303c]">
-          <div class="text-[11px] text-gray-400 leading-relaxed mb-1.5"><strong class="text-gray-200">${plan.label} · ${plan.sub}</strong><br>${plan.desc}</div>
+          <div class="text-[11px] text-gray-400 leading-relaxed mb-1.5" style="word-break:keep-all"><strong class="text-gray-200">${plan.label} · ${plan.sub}</strong><br>${plan.desc}</div>
           ${rows}
         </div>
         ${action}`;
@@ -8233,6 +8326,8 @@
           if (!data || parsed.app !== 'my-diet-routine') throw new Error('bad');
           if (!confirm('지금 앱에 있는 기록을 백업 파일 내용으로 바꿀까요?')) return;
           Object.keys(data).forEach(k => { if (k.startsWith('myDiet')) localStorage.setItem(k, data[k]); });
+          // 팔 운동 2종류 변경 전 백업이면, 불러온 루틴에도 다시 맞춰줌
+          if (!('myDietArm2_v1' in data)) { try { localStorage.removeItem('myDietArm2_v1'); } catch (e) {} }
           showToast('✅ 백업을 불러왔어요. 화면을 새로고침합니다.');
           setTimeout(() => location.reload(), 900);
         } catch (e) {
@@ -8260,6 +8355,7 @@
       recoverWeekStatusFromBackup();
       recoverMissingNamesFromBackup();
       checkWeeklyRollover(false);
+      migrateArmsToTwo();
       renderSplitDayLabels();
       renderSplitCard();
       renderRunCard();
