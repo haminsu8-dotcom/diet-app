@@ -1088,8 +1088,8 @@
             <p id="card-date" class="text-xs text-gray-400">2026. 11. 08</p>
           </div>
           <div class="text-right">
-            <div id="card-rate" class="text-2xl font-black text-[#00e676]">100%</div>
-            <div id="card-count" class="text-[11px] text-gray-400">10/10 항목 완료</div>
+            <div id="card-count" class="text-[11px] text-gray-400">오늘 한 운동</div>
+            <div id="card-rate" class="text-sm font-black text-[#00e676] leading-snug break-keep max-w-[150px] ml-auto">-</div>
             <div id="card-volume" class="text-[11px] font-extrabold text-[#29b6f6] mt-0.5">총 볼륨 0 kg</div>
           </div>
         </div>
@@ -6012,8 +6012,9 @@
 
       document.getElementById('card-title').innerText = `${currentDay}요일 오운완 리포트`;
       document.getElementById('card-date').innerText = getFormattedDateFromIso(dateStr);
-      document.getElementById('card-rate').innerText = `${percent}%`;
-      document.getElementById('card-count').innerText = `${doneCount}/${total} 항목 완료`;
+      const parts = reportPartsOf(doneItems);
+      document.getElementById('card-rate').innerText = parts.length ? parts.map(p => p.label).join(' · ') : '-';
+      document.getElementById('card-count').innerText = doneCount > 0 ? '오늘 한 운동' : '아직 완료한 운동이 없어요';
       document.getElementById('card-volume').innerText = `총 볼륨 ${totalVol.toLocaleString()} kg`;
 
       document.getElementById('card-day1-row').querySelector('span').innerText = `${d1Done}/${d1Total} 항목 완료`;
@@ -6090,7 +6091,8 @@
 
       let lines = [];
       lines.push(`🔥 [오운완] ${getFormattedDateFromIso(dateStr)} ${currentDay}요일 루틴 완료!`);
-      lines.push(`📊 달성률: ${percent}% (${doneCount}/${total} 완료) | 🏋️ 총 볼륨: ${totalVol.toLocaleString()}kg`);
+      const partsTxt = reportPartsOf(doneItems).map(p => p.label).join(' · ');
+      lines.push(`💪 오늘 한 운동: ${partsTxt || '-'} | 🏋️ 총 볼륨: ${totalVol.toLocaleString()}kg`);
       lines.push(`✅ Day 1 데일리 체크리스트: ${d1Done}/${d1Total} 달성`);
       lines.push(`☀️ 기상 후 몸무게: ${curW.toFixed(1)}kg${diffWStr}`);
       lines.push(`💬 한줄 다짐: "${memoVal}"`);
@@ -6154,6 +6156,23 @@
       }
     }
 
+    // 오운완 리포트: 완료한 운동을 부위로 (예: 하체 · 어깨 · 복근 · 러닝)
+    function reportPartsOf(items) {
+      const out = [];
+      const add = (label, cat) => { if (label && !out.some(o => o.label === label)) out.push({ label, cat }); };
+      items.forEach(it => {
+        if (it.cat === 'weight') {
+          let p = inferPartStrict(it);
+          if (p === '팔') p = armTypeOf(it.name, it.guideKey) || '팔';
+          add(p || '근력', 'weight');
+        } else if (it.cat === 'abs') add('복근', 'abs');
+        else if (it.cat === 'cardio') add(runKind(it) ? (runKind(it) === 'cycle' ? '사이클' : '러닝') : '유산소', 'cardio');
+        else if (it.cat === 'morning') add('아침 유산소', 'morning');
+      });
+      const order = ['가슴', '등', '하체', '어깨', '이두', '삼두', '팔', '근력', '복근', '러닝', '사이클', '유산소', '아침 유산소'];
+      return out.sort((a, b) => order.indexOf(a.label) - order.indexOf(b.label));
+    }
+
     function downloadWorkoutImage() {
       const canvas = document.getElementById('share-canvas');
       const ctx = canvas.getContext('2d');
@@ -6176,7 +6195,22 @@
       const diffWStr = diffW < 0 ? ` (${diffW}kg 감량🔥)` : '';
       const memoVal = document.getElementById('share-memo').value.trim() || '오늘도 나와의 약속 지키기 성공! 🔥';
 
-      const calculatedHeight = Math.max(920, 420 + targetItems.length * 52 + 120);
+      // 완료한 운동 부위 칩 (줄바꿈 계산을 먼저 해서 높이에 반영)
+      const parts = reportPartsOf(doneItems);
+      ctx.font = 'bold 19px Pretendard, sans-serif';
+      const chipRows = [[]];
+      {
+        let x = 56;
+        parts.forEach(pt => {
+          const w = Math.ceil(ctx.measureText(pt.label).width) + 32;
+          if (x + w > 664 && chipRows[chipRows.length - 1].length) { chipRows.push([]); x = 56; }
+          chipRows[chipRows.length - 1].push({ ...pt, x, w });
+          x += w + 10;
+        });
+      }
+      const chipTop = 230;
+      const shift = 86 + (Math.max(1, chipRows.length) - 1) * 46;
+      const calculatedHeight = Math.max(920, 420 + shift + targetItems.length * 52 + 120);
       canvas.width = 720;
       canvas.height = calculatedHeight;
 
@@ -6205,32 +6239,38 @@
       ctx.font = '600 20px Pretendard, sans-serif';
       ctx.fillText(`${getFormattedDateFromIso(dateStr)} · 총 볼륨 ${totalVol.toLocaleString()}kg`, 56, 174);
 
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#00e676';
-      ctx.font = '900 52px Pretendard, sans-serif';
-      ctx.fillText(`${percent}%`, 664, 130);
+      // 오늘 한 운동 (부위)
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = 'bold 17px Pretendard, sans-serif';
+      ctx.fillText(doneCount > 0 ? '💪 오늘 한 운동' : '💪 아직 완료한 운동이 없어요', 56, chipTop - 12);
+      ctx.font = 'bold 19px Pretendard, sans-serif';
+      chipRows.forEach((row, ri) => {
+        const y = chipTop + ri * 46;
+        row.forEach(c => {
+          const col = (categoryMeta[c.cat] && categoryMeta[c.cat].color) || '#00e676';
+          ctx.globalAlpha = 0.16; ctx.fillStyle = col; roundRect(ctx, c.x, y, c.w, 36, 18, true, false);
+          ctx.globalAlpha = 1; ctx.strokeStyle = col; ctx.lineWidth = 1.5; roundRect(ctx, c.x, y, c.w, 36, 18, false, true);
+          ctx.fillStyle = col; ctx.fillText(c.label, c.x + 16, y + 25);
+        });
+      });
 
-      ctx.fillStyle = '#d1d5db';
-      ctx.font = 'bold 20px Pretendard, sans-serif';
-      ctx.fillText(`${doneCount}/${total} 완료`, 664, 165);
-      ctx.textAlign = 'left';
-
+      const by = 200 + shift;
       ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-      roundRect(ctx, 56, 200, 608, 110, 16, true, false);
+      roundRect(ctx, 56, by, 608, 110, 16, true, false);
 
       ctx.fillStyle = '#00e676';
       ctx.font = 'bold 19px Pretendard, sans-serif';
-      ctx.fillText(`✅ 데일리 핵심 체크리스트: ${d1Done}/${d1Total} 완료`, 76, 232);
+      ctx.fillText(`✅ 데일리 핵심 체크리스트: ${d1Done}/${d1Total} 완료`, 76, by + 32);
 
       ctx.fillStyle = '#ffd54f';
       ctx.font = 'bold 19px Pretendard, sans-serif';
-      ctx.fillText(`☀️ 기상 후 몸무게: ${curW.toFixed(1)}kg${diffWStr}  |  🏋️ 볼륨: ${totalVol.toLocaleString()}kg`, 76, 262);
+      ctx.fillText(`☀️ 기상 후 몸무게: ${curW.toFixed(1)}kg${diffWStr}  |  🏋️ 볼륨: ${totalVol.toLocaleString()}kg`, 76, by + 62);
 
       ctx.fillStyle = '#f3f4f6';
       ctx.font = 'italic 19px Pretendard, sans-serif';
-      ctx.fillText(`💬 "${memoVal.slice(0, 32)}"`, 76, 294);
+      ctx.fillText(`💬 "${memoVal.slice(0, 32)}"`, 76, by + 94);
 
-      let yPos = 340;
+      let yPos = 340 + shift;
       targetItems.forEach((item) => {
         ctx.fillStyle = 'rgba(33, 38, 49, 0.9)';
         roundRect(ctx, 56, yPos, 608, 44, 10, true, false);
