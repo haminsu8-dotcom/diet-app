@@ -4984,6 +4984,7 @@
     }
 
     function selectDay(day) {
+      if (day !== currentDay) { makeupOpen = null; makeupPick = {}; }
       currentDay = day;
       document.querySelectorAll('.day-btn').forEach(btn => {
         const isSelected = btn.getAttribute('data-day') === day;
@@ -5076,6 +5077,7 @@
       container.innerHTML = '';
       Object.values(cardTimers).forEach(t => { if (t && t.running) t.remainingSec = timerRemaining(t); });
       const list = workoutData[currentDay] || [];
+      try { const mk = makeupCardHtml(currentDay); if (mk) { const w = document.createElement('div'); w.innerHTML = mk; container.appendChild(w.firstElementChild); } } catch (e) {}
 
       // 식단은 [체크리스트] 탭, 기상 후 몸무게는 [몸무게] 탭에서 관리
       const categories = ['morning', 'weight', 'abs', 'cardio'];
@@ -5413,7 +5415,7 @@
               </div>
               <button type="button" onclick="toggleRoutineCard(${item.id})" class="flex-1 min-w-0 text-left">
                 <div class="text-[13.5px] font-extrabold leading-snug line-clamp-2 break-keep ${item.done ? 'line-through text-gray-500' : 'text-white'}">${escapeHtml(mainName)}</div>
-                <div class="text-[11px] truncate mt-0.5">${item.done ? '<span class="text-emerald-400 font-bold">✔ 완료</span>' : summaryLine}</div>
+                <div class="text-[11px] truncate mt-0.5">${item.makeup ? `<span class="text-[#29b6f6] font-extrabold">↩ ${escapeHtml(item.makeup.from)}요일 운동 · </span>` : ''}${item.done ? '<span class="text-emerald-400 font-bold">✔ 완료</span>' : summaryLine}</div>
               </button>
               ${setBtnHtml}
               <button type="button" onclick="toggleRoutineCard(${item.id})" class="shrink-0 w-9 h-11 -mr-1 flex items-center justify-center text-gray-400 text-base transition ${isOpen ? 'rotate-180 text-[#00e676]' : ''}" aria-label="${isOpen ? '접기' : '펼치기'}" aria-expanded="${isOpen}">▾</button>
@@ -7906,7 +7908,7 @@
       const seen = new Set();
       ALL_DAYS.forEach(day => {
         (data[day] || []).forEach(it => {
-          if (it.cat !== 'weight') return;
+          if (it.cat !== 'weight' || it.makeup) return;
           const slot = slotOfItem(it);
           const lk = liftKey(it.name);
           if (!slot || seen.has(lk)) return;
@@ -7922,7 +7924,7 @@
       ALL_DAYS.forEach(day => {
         const list = data[day] || [];
         const slots = plan.days[day].slots;
-        const keepCustom = list.filter(it => it.cat === 'weight' && !slotOfItem(it)); // 부위를 알 수 없는 직접 추가 운동은 그대로
+        const keepCustom = list.filter(it => it.cat === 'weight' && !it.makeup && !slotOfItem(it)); // 부위를 알 수 없는 직접 추가 운동은 그대로
         const picked = [];
         const dayNames = new Set();
         slots.forEach(slot => {
@@ -8114,6 +8116,116 @@
 
     applySplitTitles(getCurrentSplit());
 
+    // =====================================================
+    // ★ 쉬는 날에 못 한 운동 하기 (모든 분할 공통)
+    // 근력 운동이 없는 날(일요일, 4분할 수·토, 5분할 토)에, 이번 주 지난 요일에 못 한 근력 운동을 골라 넣어요.
+    // 넣은 운동은 그 쉬는 날의 운동으로 기록돼요. (원래 요일은 못 한 그대로)
+    // 다음 주가 시작되면 넣은 운동은 자동으로 빠져요.
+    // =====================================================
+    let makeupPick = {};
+    let makeupOpen = null;
+    function isRestDay(day) {
+      const plan = SPLIT_PLANS[getCurrentSplit()];
+      return !!(plan && plan.days[day] && plan.days[day].slots.length === 0);
+    }
+    function makeupCandidates(restDay) {
+      const ri = WEEK_DAY_ORDER.indexOf(restDay);
+      const todayIso = formatIsoDate(new Date());
+      const added = new Set((workoutData[restDay] || []).filter(i => i.makeup).map(i => i.makeup.src));
+      const plan = SPLIT_PLANS[getCurrentSplit()];
+      const groups = [];
+      WEEK_DAY_ORDER.forEach((d, i) => {
+        if (i >= ri || isRestDay(d)) return;
+        if (!(isoForWeekDay(d) < todayIso)) return; // 지난 요일만 (오늘 운동은 아직 할 수 있으니 제외)
+        const items = (workoutData[d] || []).filter(it => it.cat === 'weight' && !it.makeup && !it.done);
+        if (!items.length) return;
+        groups.push({ day: d, short: (plan.days[d] || {}).short || '', items: items.map(it => ({ it, src: `${d}:${it.id}`, added: added.has(`${d}:${it.id}`) })) });
+      });
+      return groups;
+    }
+    function makeupCardHtml(day) {
+      if (!isRestDay(day)) return '';
+      const iso = isoForWeekDay(day);
+      if (!iso || iso < formatIsoDate(new Date())) return ''; // 지나간 쉬는 날엔 넣을 수 없음
+      const groups = makeupCandidates(day);
+      const addedCount = (workoutData[day] || []).filter(i => i.makeup).length;
+      const when = iso === formatIsoDate(new Date()) ? '오늘' : `${day}요일에`;
+      if (!groups.length) {
+        if (addedCount) return '';
+        return `<div class="px-3 py-2.5 rounded-2xl bg-[#181c24] border border-[#2a303c] text-[11px] text-gray-400">🔁 이번 주에 못 한 근력 운동이 없어요. ${when === '오늘' ? '오늘은' : `${day}요일은`} 푹 쉬어도 돼요.</div>`;
+      }
+      const left = groups.reduce((n, g) => n + g.items.filter(x => !x.added).length, 0);
+      const open = makeupOpen === null ? left > 0 && addedCount === 0 : makeupOpen;
+      const picked = groups.reduce((n, g) => n + g.items.filter(x => !x.added && makeupPick[x.src]).length, 0);
+      const rows = groups.map(g => `
+          <div class="mt-2.5">
+            <div class="text-[11px] font-extrabold text-gray-300 mb-1">${g.day}요일 · ${escapeHtml(g.short)} <span class="text-gray-500 font-bold">못 한 운동 ${g.items.length}개</span></div>
+            ${g.items.map(x => {
+              const it = x.it, w = Number(it.weight) || 0;
+              const nm = String(it.name || '').replace(/\s*\([^)]*\)\s*$/, '') || it.name;
+              const sub = it.reps !== undefined ? `${w > 0 ? w + 'kg × ' : ''}${Number(it.reps) || 0}회 × ${Number(it.sets) || 0}세트` : '';
+              return x.added
+                ? `<div class="flex items-center gap-2.5 min-h-[44px] px-2 rounded-lg text-[12px] text-gray-500"><span class="w-5 text-center text-[#00e676]">✔</span><span class="flex-1 min-w-0 truncate">${escapeHtml(nm)}</span><span class="text-[10px] font-bold text-[#00e676] shrink-0">넣었어요</span></div>`
+                : `<label class="flex items-center gap-2.5 min-h-[44px] px-2 rounded-lg active:bg-[#212631] cursor-pointer"><input type="checkbox" class="custom-checkbox" ${makeupPick[x.src] ? 'checked' : ''} onchange="toggleMakeupPick('${x.src}', this.checked)" aria-label="${escapeHtml(nm)} 고르기"><span class="flex-1 min-w-0"><span class="block text-[12.5px] font-bold text-white truncate">${escapeHtml(nm)}</span><span class="block text-[10.5px] text-gray-400 truncate">${sub}</span></span></label>`;
+            }).join('')}
+          </div>`).join('');
+      return `<div class="bg-[#181c24] border border-[#29b6f6]/45 rounded-2xl p-3">
+          <button type="button" onclick="toggleMakeupCard()" class="w-full flex items-center gap-2 text-left min-h-[44px] -my-1" aria-expanded="${open}">
+            <span class="flex-1 min-w-0"><span class="block text-[13px] font-extrabold text-[#29b6f6]">🔁 못 한 운동 ${when} 하기</span>
+            <span class="block text-[11px] text-gray-400 mt-0.5">${left > 0 ? `이번 주에 못 한 근력 운동 <b class="text-white">${left}개</b>` : '고른 운동을 모두 넣었어요'}${addedCount ? ` · 넣은 운동 ${addedCount}개` : ''}</span></span>
+            <span class="text-gray-400 text-base transition ${open ? 'rotate-180' : ''}">▾</span>
+          </button>
+          ${open ? `<p class="text-[11px] text-gray-400 mt-1.5 leading-snug">골라서 넣으면 ${day}요일 운동이 돼요. 하고 나서 체크하면 ${day}요일에 한 운동으로 기록되고, 원래 요일은 못 한 그대로 남아요.</p>
+          ${rows}
+          ${left > 0 ? `<div class="flex gap-2 mt-3">
+            <button type="button" onclick="pickAllMakeup()" class="px-3 py-2.5 rounded-xl bg-[#212631] border border-gray-700 text-gray-200 text-xs font-bold">모두 고르기</button>
+            <button type="button" onclick="addMakeupToDay()" ${picked ? '' : 'disabled'} class="flex-1 py-2.5 rounded-xl text-xs font-extrabold ${picked ? 'bg-[#29b6f6] text-black active:scale-95' : 'bg-[#212631] text-gray-500'}">${picked ? `고른 ${picked}개 ${day}요일 루틴에 넣기` : '넣을 운동을 골라 주세요'}</button>
+          </div>` : ''}` : ''}
+        </div>`;
+    }
+    function toggleMakeupCard() {
+      const groups = makeupCandidates(currentDay);
+      const left = groups.reduce((n, g) => n + g.items.filter(x => !x.added).length, 0);
+      const addedCount = (workoutData[currentDay] || []).filter(i => i.makeup).length;
+      const cur = makeupOpen === null ? left > 0 && addedCount === 0 : makeupOpen;
+      makeupOpen = !cur;
+      renderRoutine();
+    }
+    function toggleMakeupPick(src, on) {
+      if (on) makeupPick[src] = true; else delete makeupPick[src];
+      renderRoutine();
+    }
+    function pickAllMakeup() {
+      makeupCandidates(currentDay).forEach(g => g.items.forEach(x => { if (!x.added) makeupPick[x.src] = true; }));
+      renderRoutine();
+    }
+    function addMakeupToDay() {
+      const day = currentDay;
+      if (!isRestDay(day)) return;
+      const chosen = [];
+      makeupCandidates(day).forEach(g => g.items.forEach(x => { if (!x.added && makeupPick[x.src]) chosen.push(x); }));
+      if (!chosen.length) return;
+      let maxId = 0;
+      ALL_DAYS.forEach(d => (workoutData[d] || []).forEach(it => { if (typeof it.id === 'number' && it.id > maxId) maxId = it.id; }));
+      const copies = chosen.map(x => Object.assign(JSON.parse(JSON.stringify(x.it)), {
+        id: ++maxId, done: false, completedSets: 0, makeup: { src: x.src, from: x.src.split(':')[0] }
+      }));
+      const list = workoutData[day] || [];
+      // 근력 운동 자리: 이미 넣은 근력 운동 뒤, 없으면 복근·유산소·몸무게 앞
+      let at = -1;
+      list.forEach((it, i) => { if (it.cat === 'weight') at = i + 1; });
+      if (at < 0) { at = list.findIndex(it => it.cat === 'abs' || it.cat === 'cardio' || it.cat === 'night'); if (at < 0) at = list.length; }
+      workoutData[day] = list.slice(0, at).concat(copies, list.slice(at));
+      makeupPick = {};
+      makeupOpen = false;
+      saveData();
+      showToast(`🔁 못 한 운동 ${copies.length}개를 ${day}요일 루틴에 넣었어요!`);
+    }
+    // 새 주가 되면 지난주에 넣은 운동은 빼요
+    function removeMakeupItems() {
+      ALL_DAYS.forEach(d => { if (workoutData[d]) workoutData[d] = workoutData[d].filter(it => !it.makeup); });
+    }
+
     // 새 주가 시작됐는지 확인 → 체크 초기화(+랜덤 교체)
     function checkWeeklyRollover(renderNow) {
       const key = currentWeekKey();
@@ -8127,6 +8239,7 @@
         return false;
       }
 
+      removeMakeupItems();
       resetAllWeeklyChecks();
       let swapped = 0;
       if (isAutoRandomOn()) swapped = doRandomizeAllExercises();
