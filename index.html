@@ -1087,10 +1087,10 @@
             </span>
             <h3 id="card-title" class="text-base font-black text-white">월요일 루틴 완료 리포트</h3>
             <p id="card-date" class="text-xs text-gray-400">2026. 11. 08</p>
+            <p id="card-parts" class="text-[11px] font-bold text-gray-300 mt-1 break-keep">-</p>
           </div>
           <div class="text-right">
-            <div id="card-count" class="text-[11px] text-gray-400">오늘 한 운동</div>
-            <div id="card-rate" class="text-sm font-black text-[#00e676] leading-snug break-keep max-w-[150px] ml-auto">-</div>
+            <div id="card-rate" class="text-sm font-black text-[#00e676] leading-snug whitespace-nowrap">-</div>
             <div id="card-volume" class="text-[11px] font-extrabold text-[#29b6f6] mt-0.5">총 볼륨 0 kg</div>
           </div>
         </div>
@@ -1104,7 +1104,7 @@
         <div id="card-exercise-list" class="space-y-2 text-xs max-h-60 overflow-y-auto pr-1"></div>
 
         <div class="mt-3 pt-2.5 border-t border-gray-800/80 flex justify-between items-center text-[10px] text-gray-500">
-          <span>🏃 줄넘기 · 웨이트 · 복근 · 러닝60분 · 체중체크</span>
+          <span>🏋️ 웨이트 · 복근 · 러닝 · 체중체크</span>
           <span class="font-bold text-gray-400">마이 다이어트 매니저</span>
         </div>
       </div>
@@ -6057,7 +6057,7 @@
       const diffW = Number((curW - startW).toFixed(1));
       const memoVal = document.getElementById('share-memo').value.trim();
 
-      const list = workoutData[currentDay] || [];
+      const list = shareListOf(currentDay);
       const doneItems = list.filter(i => i.done);
       const targetItems = doneItems.length > 0 ? doneItems : list;
 
@@ -6072,8 +6072,11 @@
       document.getElementById('card-title').innerText = `${currentDay}요일 오운완 리포트`;
       document.getElementById('card-date').innerText = getFormattedDateFromIso(dateStr);
       const parts = reportPartsOf(doneItems);
-      document.getElementById('card-rate').innerText = parts.length ? parts.map(p => p.label).join(' · ') : '-';
-      document.getElementById('card-count').innerText = doneCount > 0 ? '오늘 한 운동' : '아직 완료한 운동이 없어요';
+      document.getElementById('card-parts').innerText = parts.length ? `💪 ${parts.map(p => p.label).join(' · ')}` : '💪 아직 완료한 운동이 없어요';
+      const rates = reportRatesOf(list);
+      document.getElementById('card-rate').innerHTML = rates.length
+        ? rates.map(r => `<div><span class="text-[11px] text-gray-400 font-bold">${r.label}</span> <span style="color:${categoryMeta[r.cat].color}">${r.pct}%</span> <span class="text-[10px] text-gray-500 font-semibold">${r.done}/${r.total}</span></div>`).join('')
+        : '-';
       document.getElementById('card-volume').innerText = `총 볼륨 ${totalVol.toLocaleString()} kg`;
 
       document.getElementById('card-day1-row').querySelector('span').innerText = `${d1Done}/${d1Total} 항목 완료`;
@@ -6131,7 +6134,7 @@
 
     function buildShareText() {
       const dateStr = getActiveDateIso();
-      const list = workoutData[currentDay] || [];
+      const list = shareListOf(currentDay);
       const doneItems = list.filter(i => i.done);
       const targetItems = doneItems.length > 0 ? doneItems : list;
       const total = list.length;
@@ -6152,6 +6155,8 @@
       lines.push(`🔥 [오운완] ${getFormattedDateFromIso(dateStr)} ${currentDay}요일 루틴 완료!`);
       const partsTxt = reportPartsOf(doneItems).map(p => p.label).join(' · ');
       lines.push(`💪 오늘 한 운동: ${partsTxt || '-'} | 🏋️ 총 볼륨: ${totalVol.toLocaleString()}kg`);
+      const ratesTxt = reportRatesOf(list).map(r => `${r.label} ${r.pct}%(${r.done}/${r.total})`).join(' · ');
+      if (ratesTxt) lines.push(`📊 달성률: ${ratesTxt}`);
       lines.push(`✅ Day 1 데일리 체크리스트: ${d1Done}/${d1Total} 달성`);
       lines.push(`☀️ 기상 후 몸무게: ${curW.toFixed(1)}kg${diffWStr}`);
       lines.push(`💬 한줄 다짐: "${memoVal}"`);
@@ -6179,7 +6184,7 @@
         });
       });
 
-      lines.push(`\n#오운완 #다이어트기록 #Day1체크리스트 #기상후몸무게 #무선줄넘기 ${getRunProfile().minutes === 60 ? '#러닝머신1시간' : `#러닝머신${getRunProfile().minutes}분`}`);
+      lines.push(`\n#오운완 #다이어트기록 #Day1체크리스트 #기상후몸무게 ${getRunProfile().minutes === 60 ? '#러닝머신1시간' : `#러닝머신${getRunProfile().minutes}분`}`);
       return lines.join('\n');
     }
 
@@ -6215,6 +6220,23 @@
       }
     }
 
+    // 공유용 목록: 아침 운동은 내 체크용이라 공유에서 뺌
+    function shareListOf(day) {
+      return (workoutData[day] || []).filter(i => i.cat !== 'morning');
+    }
+
+    // 오운완 리포트 달성률: 저녁운동(근력) · 복근운동 · 러닝 각각
+    function reportRatesOf(list) {
+      const defs = [['weight', '저녁운동'], ['abs', '복근운동'], ['cardio', null]];
+      return defs.map(([cat, label]) => {
+        const its = list.filter(i => i.cat === cat);
+        if (!its.length) return null;
+        if (!label) { const k = runKind(its[0]); label = k === 'cycle' ? '사이클' : (k ? '러닝' : '유산소'); }
+        const done = its.filter(i => i.done).length;
+        return { cat, label, done, total: its.length, pct: Math.round(done / its.length * 100) };
+      }).filter(Boolean);
+    }
+
     // 오운완 리포트: 완료한 운동을 부위로 (예: 하체 · 어깨 · 복근 · 러닝)
     function reportPartsOf(items) {
       const out = [];
@@ -6237,7 +6259,7 @@
       const ctx = canvas.getContext('2d');
       const dateStr = getActiveDateIso();
 
-      const list = workoutData[currentDay] || [];
+      const list = shareListOf(currentDay);
       const doneItems = list.filter(i => i.done);
       const targetItems = doneItems.length > 0 ? doneItems : list;
       const total = list.length;
@@ -6267,8 +6289,10 @@
           x += w + 10;
         });
       }
-      const chipTop = 230;
-      const shift = 86 + (Math.max(1, chipRows.length) - 1) * 46;
+      const rates = reportRatesOf(list);
+      const statTop = 200, statH = rates.length ? 84 : 0;
+      const chipTop = 230 + (statH ? statH + 20 : 0);
+      const shift = 86 + (statH ? statH + 20 : 0) + (Math.max(1, chipRows.length) - 1) * 46;
       const calculatedHeight = Math.max(920, 420 + shift + targetItems.length * 52 + 120);
       canvas.width = 720;
       canvas.height = calculatedHeight;
@@ -6297,6 +6321,27 @@
       ctx.fillStyle = '#9ca3af';
       ctx.font = '600 20px Pretendard, sans-serif';
       ctx.fillText(`${getFormattedDateFromIso(dateStr)} · 총 볼륨 ${totalVol.toLocaleString()}kg`, 56, 174);
+
+      // 달성률 박스: 저녁운동 · 복근운동 · 러닝
+      if (rates.length) {
+        const gap = 12, bw = (608 - gap * (rates.length - 1)) / rates.length;
+        rates.forEach((r, i) => {
+          const x = 56 + i * (bw + gap);
+          const col = categoryMeta[r.cat].color;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+          roundRect(ctx, x, statTop, bw, statH, 14, true, false);
+          ctx.fillStyle = col;
+          roundRect(ctx, x, statTop, bw, 5, 3, true, false);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#9ca3af';
+          ctx.font = 'bold 17px Pretendard, sans-serif';
+          ctx.fillText(`${r.label} ${r.done}/${r.total}`, x + bw / 2, statTop + 32);
+          ctx.fillStyle = col;
+          ctx.font = '900 32px Pretendard, sans-serif';
+          ctx.fillText(`${r.pct}%`, x + bw / 2, statTop + 70);
+          ctx.textAlign = 'left';
+        });
+      }
 
       // 오늘 한 운동 (부위)
       ctx.fillStyle = '#9ca3af';
