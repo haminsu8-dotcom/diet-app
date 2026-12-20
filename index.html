@@ -2688,7 +2688,7 @@
         X('ex_hack_squat','해크 스쿼트 머신 (허벅지 앞 집중)','하체','weight','leg_press','대퇴사두근 · 둔근','등을 패드에 밀착하고 허리 부담 적게 허벅지 앞 공략',['어깨 패드에 몸을 붙이고 발을 어깨너비로 둡니다.','무릎이 90도가 될 때까지 천천히 내려갑니다.','발바닥 전체로 밀어 올립니다. 무릎은 완전히 잠그지 않습니다.'],'⚠️ 주의: 발을 낮게 두면 무릎 부담이 커집니다.',60,12,4,90),
         X('ex_glute_bridge','글루트 브릿지 (엉덩이 · 허리 부담 적음)','하체','weight','hip_thrust','대둔근 · 햄스트링','바닥에 누워 골반을 들어 올려 엉덩이 쥐어짜기',['바닥에 누워 무릎을 세우고 발을 골반 너비로 둡니다.','엉덩이 힘으로 골반을 끝까지 들어 올립니다.','정점에서 1초 조인 뒤 천천히 내립니다.'],'💡 팁: 허리를 젖히지 말고 엉덩이로만 올리세요.',0,15,3,45),
         // [어깨 +5]
-        X('ex_cable_lateral','케이블 레터럴 레이즈 (측면어깨 지속 긴장)','어깨','weight','lateral_raise','측면 삼각근','케이블로 내릴 때도 긴장이 유지되는 측면어깨 운동',['케이블 옆에 서서 먼 쪽 손으로 손잡이를 잡습니다.','팔꿈치를 살짝 굽힌 채 어깨 높이까지 옆으로 듭니다.','천천히 버티며 내립니다. (한 팔 기준)'],'💡 팁: 승모근이 올라가지 않게 어깨를 눌러주세요.',5,15,3,45),
+        X('ex_cable_lateral','케이블 레터럴 레이즈 (측면어깨 지속 긴장)','어깨','weight','lateral_raise','측면 삼각근','케이블로 내릴 때도 긴장이 유지되는 측면어깨 운동',['양쪽 아래 도르래 사이 가운데에 앉아 손을 교차해 반대편 손잡이를 잡습니다.','팔꿈치를 살짝 굽힌 채 양팔을 어깨 높이까지 옆으로 듭니다.','천천히 버티며 내립니다. (한 팔씩 서서 해도 됩니다)'],'💡 팁: 승모근이 올라가지 않게 어깨를 눌러주세요.',5,15,3,45),
         X('ex_upright_row','업라이트 로우 (어깨·승모)','어깨','weight','front_raise','측면 삼각근 · 승모근 상부','바를 몸에 붙여 가슴 높이까지 끌어올리기',['어깨너비로 바를 잡고 허벅지 앞에 둡니다.','팔꿈치를 손보다 높게 하며 가슴 높이까지 올립니다.','천천히 내립니다.'],'⚠️ 주의: 어깨가 불편하면 팔꿈치를 어깨 아래까지만 올리세요.',20,12,3,60),
         X('ex_barbell_ohp','바벨 오버헤드 프레스 (어깨 고중량)','어깨','weight','shoulder_press','전면·측면 삼각근 · 삼두근 · 코어','선 자세로 바벨을 머리 위로 밀어 올리는 어깨 대표 운동',['바를 쇄골 위에 두고 복부와 엉덩이에 힘을 줍니다.','고개를 살짝 피하며 바를 머리 위로 밀어 올립니다.','귀 옆으로 천천히 내립니다.'],'⚠️ 주의: 허리가 꺾이지 않게 복압을 유지하세요.',30,8,4,90),
         X('ex_db_shrug','덤벨 슈러그 (승모근)','어깨','weight','lateral_raise','승모근 상부','덤벨을 든 채 어깨를 위로 으쓱 올려 승모근 수축',['덤벨을 양손에 들고 팔을 몸 옆에 둡니다.','어깨를 귀 쪽으로 수직으로 끝까지 올립니다.','1초 정지 후 천천히 내립니다.'],'💡 팁: 어깨를 돌리지 말고 위아래로만 움직이세요.',20,15,3,45),
@@ -3121,7 +3121,7 @@
       hack_squat:{p:['quads'],s:['glutes']},
       bike:{p:['quads'],s:['hamstrings','calves','glutes']},
       bulgarian:{p:['quads','glutes'],s:['hamstrings']},
-      step_up:{p:['glutes','quads'],s:['hamstrings','calves']},
+      db_step_up:{p:['glutes','quads'],s:['hamstrings','calves']},
       smith_lunge:{p:['quads','glutes'],s:['hamstrings']},
       sumo_squat:{p:['glutes','quads'],s:['hamstrings']},
       glute_bridge:{p:['glutes'],s:['hamstrings']},
@@ -3157,8 +3157,7 @@
       wrist_curl:{p:['forearms'],s:[]},
       pullup:{p:['lats'],s:['biceps','rear_delts','abs']},
       crunch_machine:{p:['abs'],s:['obliques']},
-      knee_raise_bars:{p:['abs'],s:['obliques']},
-      wide_pulldown:{p:['lats'],s:['biceps','rear_delts']}
+      knee_raise_bars:{p:['abs'],s:['obliques']}
     });
 
     // 운동 이름 → 전용 사진 (위에서부터 먼저 맞는 규칙 적용, 'svg' = 사진 없이 움직이는 그림)
@@ -3223,14 +3222,14 @@
       [/클로즈\s*그립\s*랫/, 'close_pulldown'],
       [/맨몸\s*풀\s*업/, 'pullup'],
       [/풀\s*업|턱걸이/, 'assisted_pullup'],
-      [/와이드\s*풀\s*다운\s*머신/, 'wide_pulldown'],
+      [/와이드\s*풀\s*다운\s*머신/, 'high_row'],
       [/하이\s*로우/, 'high_row'],
       [/랫\s*풀\s*다운/, 'lat_pulldown'],
       [/페이스\s*풀/, 'face_pull'],
       [/인버티드/, 'inverted_row'],
       [/체스트\s*서포티드/, 'chest_supported_row'],
       [/로우\s*로우\s*머신/, 'iso_row'],
-      [/원\s*암\s*시티드/, 'one_arm_cable_row'],
+      [/원\s*암\s*시티드/, 'iso_row'],
       [/원\s*암\s*케이블/, 'one_arm_cable_row'],
       [/업라이트/, 'upright_row'],
       [/T\s*바/i, 'tbar_row'],
@@ -3265,7 +3264,7 @@
       [/브이\s*스쿼트|펜듈럼/, 'v_squat'],
       [/레그\s*프레스/, 'leg_press'],
       [/불가리안/, 'bulgarian'],
-      [/스텝\s*업/, 'step_up'],
+      [/스텝\s*업/, 'db_step_up'],
       [/런지/, 'lunge'],
       [/스모/, 'sumo_squat'],
       [/고블릿/, 'goblet_squat'],
