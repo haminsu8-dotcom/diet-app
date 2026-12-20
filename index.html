@@ -382,11 +382,11 @@
               <span class="text-[11px] font-bold text-gray-400">⏱️ 운동 시간</span>
               <span id="wt-status" class="px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 font-extrabold text-[10px]">대기중</span>
             </div>
-            <div id="wt-display" class="text-2xl font-black tracking-wide text-[#00e676] tabular-nums leading-tight mt-0.5">00:00:00</div>
+            <div id="wt-display" class="text-2xl font-black tracking-wide text-gray-500 tabular-nums leading-tight mt-0.5">00:00:00</div>
             <div id="wt-startinfo" class="text-[10px] text-gray-500 truncate"></div>
           </div>
           <button id="wt-btn-start" onclick="startWorkoutSession()" class="px-4 py-2.5 rounded-xl bg-[#00e676] text-black font-extrabold text-sm transition shrink-0">▶ 운동 시작</button>
-          <button id="wt-btn-cancel" onclick="cancelWorkoutSession()" class="px-2.5 py-2.5 rounded-xl bg-gray-800 text-gray-300 font-bold text-xs transition shrink-0 opacity-40">취소</button>
+          <button id="wt-btn-cancel" onclick="cancelWorkoutSession()" class="px-2.5 py-2.5 rounded-xl bg-gray-800 text-gray-300 font-bold text-xs transition shrink-0 hidden">취소</button>
         </div>
         <details class="mt-2 group">
           <summary class="list-none cursor-pointer flex items-center justify-between text-[11px] text-gray-400">
@@ -5151,6 +5151,9 @@
 
       // 식단은 [체크리스트] 탭, 기상 후 몸무게는 [몸무게] 탭에서 관리
       const categories = ['morning', 'weight', 'abs', 'cardio'];
+      // 지금 할 운동: 저녁 운동(근력 → 복근 → 유산소) 중 아직 안 한 첫 번째
+      const nextUpItem = ['weight', 'abs', 'cardio'].map(c => list.find(i => i.cat === c && !i.done)).find(Boolean);
+      const nextUpId = nextUpItem ? nextUpItem.id : null;
       categories.forEach(cat => {
         const items = list.filter(item => item.cat === cat);
         if (items.length === 0) return;
@@ -5460,11 +5463,11 @@
             const ds = Number(item.completedSets) || 0;
             const assistedS = isAssistedExercise(item.name);
             const wPart = w > 0 ? `${assistedS ? '도움 ' : ''}${w}kg × ` : '';
-            summaryLine = `<span class="text-gray-200 font-bold">${wPart}${r}회 × ${sTot}세트</span>` + (ds > 0 && !item.done ? ` <span class="text-[#00e676] font-extrabold">· ${ds}/${sTot} 세트</span>` : '');
+            summaryLine = `<span class="tabular-nums">${w > 0 ? `<span class="text-white font-extrabold whitespace-nowrap">${assistedS ? '도움 ' : ''}${w}kg</span> <span class="text-gray-600">·</span> ` : ''}<span class="text-gray-300 font-bold whitespace-nowrap">${r}회</span> <span class="text-gray-600">·</span> <span class="text-gray-300 font-bold whitespace-nowrap">${sTot}세트</span></span>`;
             const sug = !item.done ? getOverloadSuggestion(item) : null;
             if (sug) summaryLine += ` <span class="text-[#ffd54f] font-extrabold">· 📈 ${sug.label} 도전</span>`;
             if (!item.done && (item.cat === 'weight' || item.cat === 'abs')) {
-              setBtnHtml = `<button type="button" onclick="event.stopPropagation(); completeSetAndStartRestTimer(${item.id})" class="shrink-0 px-2.5 py-2 rounded-lg bg-[#00e676]/15 border border-[#00e676]/50 text-[#00e676] font-extrabold text-[11px] leading-none active:scale-95 transition">세트 ✓<span class="block text-[10px] font-bold text-gray-300 mt-1">${ds}/${sTot}</span></button>`;
+              setBtnHtml = `<button type="button" onclick="event.stopPropagation(); completeSetAndStartRestTimer(${item.id})" aria-label="세트 완료 (${ds}/${sTot})" class="shrink-0 w-12 h-12 rounded-xl border flex flex-col items-center justify-center leading-none active:scale-95 transition ${ds > 0 ? 'bg-[#00e676]/15 border-[#00e676]/60' : 'bg-white/[0.04] border-white/10'}"><span class="text-[10px] font-bold ${ds > 0 ? 'text-[#00e676]' : 'text-gray-400'}">세트 ✓</span><span class="text-[14px] font-black tabular-nums mt-1 ${ds > 0 ? 'text-[#00e676]' : 'text-white'}">${ds}/${sTot}</span></button>`;
             }
           } else {
             summaryLine = `<span class="text-gray-400">${escapeHtml(String(item.detail || '').replace(/\s*\(.*$/, ''))}</span>`;
@@ -5474,7 +5477,7 @@
           card.className = `rounded-xl border transition ${isOpen ? 'p-3' : 'p-2.5'} ${
             item.done
               ? 'bg-[#12151b] border-emerald-500/25'
-              : (isOpen ? 'bg-[#212631] border-[#00e676]/50' : 'bg-[#212631]/90 border-[#2a303c]')
+              : (isOpen ? 'bg-[#212631] border-[#00e676]/50' : (item.id === nextUpId ? 'bg-[#212631] border-[#00e676]/45' : 'bg-[#212631]/90 border-[#2a303c]'))
           }`;
 
           const compactRow = `
@@ -5484,11 +5487,11 @@
                 <div class="w-full h-full svg-motion">${guide.svg}</div>
               </div>
               <button type="button" onclick="toggleRoutineCard(${item.id})" class="flex-1 min-w-0 text-left">
-                <div class="text-[13.5px] font-extrabold leading-snug line-clamp-2 break-keep ${item.done ? 'line-through text-gray-500' : 'text-white'}">${escapeHtml(mainName)}</div>
-                <div class="text-[11px] truncate mt-0.5">${item.makeup ? `<span class="text-[#29b6f6] font-extrabold">↩ ${escapeHtml(item.makeup.from)}요일 운동 · </span>` : ''}${item.done ? '<span class="text-emerald-400 font-bold">✔ 완료</span>' : summaryLine}</div>
+                ${item.id === nextUpId ? '<div class="text-[10px] font-extrabold text-[#00e676] leading-none mb-1">▶ 지금 할 운동</div>' : ''}<div class="text-[13.5px] font-extrabold leading-snug line-clamp-2 break-keep ${item.done ? 'line-through text-gray-500' : 'text-white'}">${escapeHtml(mainName)}</div>
+                <div class="text-[11.5px] leading-snug mt-0.5 line-clamp-2">${item.makeup ? `<span class="text-[#29b6f6] font-extrabold">↩ ${escapeHtml(item.makeup.from)}요일 운동 · </span>` : ''}${item.done ? '<span class="text-emerald-400 font-bold">✔ 완료</span>' : summaryLine}</div>
               </button>
               ${setBtnHtml}
-              <button type="button" onclick="toggleRoutineCard(${item.id})" class="shrink-0 w-9 h-11 -mr-1 flex items-center justify-center text-gray-400 text-base transition ${isOpen ? 'rotate-180 text-[#00e676]' : ''}" aria-label="${isOpen ? '접기' : '펼치기'}" aria-expanded="${isOpen}">▾</button>
+              <button type="button" onclick="toggleRoutineCard(${item.id})" class="shrink-0 w-7 h-11 -mr-1.5 -ml-1 flex items-center justify-center text-gray-500 text-base transition ${isOpen ? 'rotate-180 text-[#00e676]' : ''}" aria-label="${isOpen ? '접기' : '펼치기'}" aria-expanded="${isOpen}">▾</button>
             </div>`;
 
           const expandedBody = isOpen ? `
@@ -5922,7 +5925,8 @@
         status.innerText = '🔥 운동중';
         status.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-[#00e676] font-extrabold text-[10px]';
         info.innerText = `시작 시각 ${wtClock(wtSession.startTs)}`;
-        cancelBtn.classList.remove('opacity-40');
+        cancelBtn.classList.remove('hidden');
+        disp.classList.replace('text-gray-500', 'text-[#00e676]');
         if (!wtTicker) wtBeginTicker();
       } else {
         disp.innerText = '00:00:00';
@@ -5931,7 +5935,8 @@
         status.innerText = '대기중';
         status.className = 'px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 font-extrabold text-[10px]';
         info.innerText = '';
-        cancelBtn.classList.add('opacity-40');
+        cancelBtn.classList.add('hidden');
+        disp.classList.replace('text-[#00e676]', 'text-gray-500');
       }
 
       const todayKey = getTodayIsoString();
