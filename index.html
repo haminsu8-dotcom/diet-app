@@ -570,7 +570,7 @@
          VIEW 2: 체크리스트
          ========================================== -->
     <div id="view-checklist" class="pb-10">
-      <div id="day1-checklist-widget" class="bg-gradient-to-br from-[#142029] via-[#181c24] to-[#141c24] border-2 border-[#00e676] rounded-2xl p-4 mb-4">
+      <div id="day1-checklist-widget" class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 mb-4">
         <!-- Widget Header -->
         <div class="flex items-start justify-between gap-2 pb-3 mb-3 border-b border-gray-800">
           <div>
@@ -635,16 +635,16 @@
          VIEW 3: 몸무게 측정 & 변화
          ========================================== -->
     <div id="view-weight" class="hidden space-y-4 pb-10">
-      <div id="bedtime-weight-card" class="bg-gradient-to-br from-[#211d13] via-[#181c24] to-[#141822] border-2 border-[#ffd54f] rounded-2xl p-4 mb-4 new-feature-glow">
+      <div id="bedtime-weight-card" class="bg-[#181c24] border border-[#ffd54f]/45 rounded-2xl p-4 mb-4">
         <div class="flex items-start justify-between gap-2 pb-3 mb-3 border-b border-amber-400/25">
           <label class="flex items-start gap-3 cursor-pointer select-none flex-1">
             <input type="checkbox" id="top-bedtime-checkbox" class="gold-checkbox mt-0.5" onchange="toggleBedtimeWeightChecklist(this.checked)">
             <div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-sm sm:text-base font-black text-[#ffd54f]">☀️ 매일 아침 기상 후 오늘의 몸무게 체크</span>
+                <span class="text-base font-black text-[#ffd54f]">☀️ 오늘 아침 몸무게</span>
               </div>
               <p class="text-xs text-gray-300 mt-1">
-                아침에 일어나 측정한 오늘의 체중을 조절하고 아래 기록 완료 버튼을 눌러주세요!
+                일어나서 잰 몸무게를 맞추고 아래 버튼을 눌러 기록해요.
               </p>
             </div>
           </label>
@@ -671,7 +671,7 @@
               -0.1
             </button>
 
-            <div class="flex-1 min-w-0 flex items-center justify-center bg-[#181c24] border-2 border-[#ffd54f]/70 rounded-xl py-1.5 px-1.5">
+            <div class="flex-1 min-w-0 flex items-center justify-center bg-[#11141b] border border-[#ffd54f]/60 rounded-xl py-1.5 px-1.5">
               <input type="number" step="0.1" id="bedtime-weight-input" value="80.0" oninput="onBedtimeWeightDirectInput(this.value, false)" onchange="onBedtimeWeightDirectInput(this.value, true)" class="w-full min-w-0 bg-transparent text-center font-black text-2xl sm:text-3xl text-white focus:outline-none">
               <span class="text-sm font-extrabold text-[#ffd54f] ml-0.5">kg</span>
             </div>
@@ -704,9 +704,9 @@
 
           <!-- Goal Achievement Bar -->
           <div class="mt-2.5">
-            <div class="flex justify-between text-[11px] font-bold mb-1">
-              <span class="text-gray-400">🎯 목표 감량 달성률</span>
-              <span id="weight-goal-progress-text" class="text-[#00e676]">목표까지 8.0kg 남음 (0%)</span>
+            <div class="flex justify-between items-baseline gap-2 text-[11px] font-bold mb-1">
+              <span class="text-gray-400 whitespace-nowrap">🎯 목표까지</span>
+              <span id="weight-goal-progress-text" class="text-[#00e676] text-right tabular-nums">8.0kg 남음 · 0%</span>
             </div>
             <div class="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
               <div id="weight-goal-progress-bar" class="h-full bg-gradient-to-r from-[#ffd54f] to-[#00e676] w-0 transition-all duration-300"></div>
@@ -714,14 +714,14 @@
           </div>
         </div>
 
-        <button onclick="recordBedtimeWeightAndCheck()" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#ffd54f] to-[#00e676] hover:opacity-95 text-black font-black text-sm shadow-lg active:scale-[0.99] transition flex items-center justify-center gap-2">
-          <span>⚖️ 오늘 기상 후 몸무게 기록 & 체크 완료</span>
+        <button onclick="recordBedtimeWeightAndCheck()" class="w-full min-h-[48px] py-3 rounded-xl bg-[#ffd54f] hover:bg-amber-300 text-black font-black text-sm active:scale-[0.98] transition flex items-center justify-center gap-2">
+          <span>⚖️ 오늘 몸무게 기록 & 체크</span>
         </button>
 
         <!-- Recent Recorded Weights Strip Inside Card -->
         <div class="mt-3 pt-2.5 border-t border-amber-400/20">
           <div class="flex justify-between items-center mb-1.5">
-            <span class="text-[11px] font-bold text-gray-400">📉 최근 기록된 기상 후 몸무게 추이</span>
+            <span class="text-[11px] font-bold text-gray-400">📉 최근 기록</span>
             <button onclick="document.getElementById('weight-chart-container').scrollIntoView({behavior:'smooth', block:'center'})" class="py-2 -my-2 text-[11px] font-bold text-[#29b6f6] hover:underline">전체 그래프 보기 ↓</button>
           </div>
           <div id="recent-weight-mini-strip" class="flex gap-1.5 overflow-x-auto pb-1"></div>
@@ -733,7 +733,7 @@
         <div id="weight-change-summary" class="grid grid-cols-2 gap-2"></div>
       </div>
 
-      <div class="bg-[#181c24] border-2 border-[#ffd54f]/60 rounded-2xl p-4 shadow-lg">
+      <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 shadow-lg">
         <div class="flex flex-wrap justify-between items-center gap-2 mb-3 pb-2 border-b border-gray-800">
           <div>
             <h3 class="text-sm font-extrabold text-[#ffd54f] flex items-center gap-1.5">
@@ -741,7 +741,7 @@
             </h3>
             <p class="text-[11px] text-gray-400 mt-0.5">점은 매일 잰 몸무게, 초록 선은 최근 7일 평균이에요. 매일 오르내려도 선이 내려가면 잘 빠지고 있는 거예요.</p>
           </div>
-          <span id="weight-trend-summary-badge" class="px-2.5 py-1 rounded-lg bg-[#ffd54f]/20 text-[#ffd54f] font-extrabold text-xs">
+          <span id="weight-trend-summary-badge" class="hidden">
             시작 대비 0.0kg
           </span>
         </div>
@@ -757,38 +757,27 @@
          ========================================== -->
     <div id="view-analytics" class="hidden space-y-5 pb-10">
       
-      <!-- Top Banner & Demo Data Helper -->
-      <div class="bg-gradient-to-r from-emerald-950/60 via-[#181c24] to-amber-950/40 border border-emerald-500/30 rounded-2xl p-4 shadow-lg">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span class="text-[11px] font-extrabold text-[#00e676] uppercase tracking-wider">Weekly & Weight Analytics</span>
-            <h2 class="text-base sm:text-lg font-black text-white mt-0.5">주간 운동 출석 & 체중·중량 성장 리포트</h2>
-            <p class="text-xs text-gray-400 mt-0.5">운동을 한 날 vs 안 한 날 출석 현황과 기상 후 체중 변화·근력 증량 추이를 비교합니다.</p>
-          </div>
-        </div>
-      </div>
-
       <!-- KPI Summary Cards (4 Metrics) -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5">
-          <span class="text-[11px] text-gray-400 font-semibold">이번 주 운동 출석 <span class="text-gray-500 font-normal">(50% 이상)</span></span>
-          <div id="kpi-weekly-days" class="text-xl font-black text-[#00e676] mt-1">0 / 7일</div>
+          <span class="text-[11px] text-gray-400 font-bold">이번 주 운동한 날</span>
+          <div id="kpi-weekly-days" class="text-2xl font-black text-[#00e676] mt-1 tabular-nums">0 / 7일</div>
           <span id="kpi-weekly-status" class="text-[11px] text-gray-400">운동 한 날 0 · 안 한 날 0</span>
         </div>
         <div class="bg-[#181c24] border border-[#ffd54f]/40 rounded-2xl p-3.5">
           <span class="text-[11px] text-[#ffd54f] font-bold">☀️ 기상 후 체중 변화</span>
-          <div id="kpi-weight-change" class="text-xl font-black text-[#ffd54f] mt-1">0.0 kg</div>
+          <div id="kpi-weight-change" class="text-2xl font-black text-[#ffd54f] mt-1 tabular-nums">0.0 kg</div>
           <span id="kpi-weight-sub" class="text-[11px] text-gray-400">시작 80.0kg → 현재 80.0kg</span>
         </div>
         <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5">
-          <span class="text-[11px] text-gray-400 font-semibold">이번 주 누적 볼륨</span>
-          <div id="kpi-weekly-volume" class="text-xl font-black text-[#29b6f6] mt-1">0 kg</div>
-          <span class="text-[11px] text-gray-400">무게×횟수×세트 합산</span>
+          <span class="text-[11px] text-gray-400 font-bold">이번 주 볼륨</span>
+          <div id="kpi-weekly-volume" class="text-2xl font-black text-[#29b6f6] mt-1 tabular-nums">0 kg</div>
+          <span class="text-[11px] text-gray-500">무게×횟수×세트</span>
         </div>
         <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5">
-          <span class="text-[11px] text-gray-400 font-semibold">총 누적 운동일</span>
-          <div id="kpi-total-days" class="text-xl font-black text-purple-400 mt-1">0일</div>
-          <span class="text-[11px] text-gray-400">저장된 기록 중 운동 50% 이상</span>
+          <span class="text-[11px] text-gray-400 font-bold">지금까지 운동한 날</span>
+          <div id="kpi-total-days" class="text-2xl font-black text-white mt-1 tabular-nums">0일</div>
+          <span class="text-[11px] text-gray-500">운동 절반 이상 한 날</span>
         </div>
       </div>
 
@@ -797,11 +786,11 @@
         <div class="flex justify-between items-center mb-3">
           <div>
             <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
-              <span>🗓️</span> 이번 주 운동 한 날 vs 안 한 날 지표 (월~일)
+              <span>🗓️</span> 이번 주 (월~일)
             </h3>
-            <p class="text-[11px] text-gray-400 mt-0.5">날짜 카드를 클릭하면 해당 날짜의 기록을 조회하거나 수정할 수 있습니다.</p>
+            <p class="text-[11px] text-gray-400 mt-0.5">날짜를 누르면 그날 기록을 볼 수 있어요.</p>
           </div>
-          <span id="current-week-summary-badge" class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-[#00e676] font-extrabold text-xs">
+          <span id="current-week-summary-badge" class="hidden">
             출석률 0%
           </span>
         </div>
@@ -865,7 +854,7 @@
       <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 shadow-lg">
         <div class="flex justify-between items-center mb-3 pb-2 border-b border-gray-800">
           <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
-            <span>📝</span> 일자별 운동 완료 & 기상 후 몸무게 히스토리
+            <span>📝</span> 날짜별 기록
           </h3>
           <span id="history-total-count" class="text-xs font-bold text-gray-400">총 0건</span>
         </div>
@@ -1598,7 +1587,7 @@
         summary: '매일 아침 같은 시간대(기상 직후) 몸무게를 측정해 전날의 식단과 운동 밸런스를 점검합니다.',
         steps: [
           '아침에 일어나 화장실을 다녀온 뒤, 먹거나 마시기 전에 가벼운 복장으로 체중계에 올라갑니다.',
-          '상단 황금색 체중 카드에서 오늘의 몸무게(kg)를 맞추고 [기록 & 체크 완료]를 누릅니다.',
+          '몸무게 탭 위쪽 [오늘 아침 몸무게] 카드에서 몸무게(kg)를 맞추고 [오늘 몸무게 기록 & 체크]를 누릅니다.',
           '일희일비하지 않고 주간 평균 체중이 우하향하는지 지표 탭에서 흐름을 확인합니다.'
         ],
         tip: '☀️ 팁: 근력운동 초반에는 근육 내 수분 저장으로 체중이 살짝 유지될 수 있으니 눈바디와 중량 성장을 함께 보세요!',
@@ -4544,7 +4533,9 @@
       const diffFromPrev = prevWeight !== null ? Number((curW - prevWeight).toFixed(1)) : null;
 
       let badgesHtml = '';
-      if (diffFromStart < 0) {
+      if (diffFromPrev !== null) {
+        // 시작 대비는 아래 '몸무게 변화 요약'에 있으니 여기선 직전 대비만
+      } else if (diffFromStart < 0) {
         badgesHtml += `<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/40 text-[#00e676] font-extrabold text-[11px]">🔥 시작(${startW}kg) 대비 ${diffFromStart}kg 감량!</span>`;
       } else if (diffFromStart > 0) {
         badgesHtml += `<span class="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold text-[11px]">시작 대비 +${diffFromStart}kg</span>`;
@@ -4574,8 +4565,8 @@
       const goalBarEl = document.getElementById('weight-goal-progress-bar');
       if (goalTextEl && goalBarEl) {
         goalTextEl.innerText = remainKg <= 0
-          ? `🎉 목표 체중(${targetW}kg) 달성 완료! (100%)`
-          : `목표(${targetW}kg)까지 -${remainKg}kg 남음 (달성률 ${goalPct}%)`;
+          ? `🎉 목표 ${targetW}kg 달성!`
+          : `${remainKg}kg 남음 · ${goalPct}%`;
         goalBarEl.style.width = `${goalPct}%`;
       }
 
@@ -4587,7 +4578,7 @@
           .slice(-7);
 
         if (weightEntries.length === 0) {
-          stripEl.innerHTML = `<div class="text-[11px] text-gray-500 py-1">아직 저장된 체중 기록이 없습니다. 위 [오늘 기상 후 몸무게 기록 & 체크 완료] 버튼을 눌러 첫 기록을 남겨보세요!</div>`;
+          stripEl.innerHTML = `<div class="text-[11px] text-gray-500 py-1">아직 저장된 체중 기록이 없습니다. 위 [오늘 몸무게 기록 & 체크] 버튼을 눌러 첫 기록을 남겨보세요!</div>`;
         } else {
           stripEl.innerHTML = weightEntries.map((dKey, idx) => {
             const wNum = Number(workoutHistory[dKey].bodyWeightNum).toFixed(1);
@@ -7191,7 +7182,7 @@
       const container = document.getElementById('history-log-list');
       container.innerHTML = '';
       const sortedDates = Object.keys(workoutHistory).sort().reverse();
-      document.getElementById('history-total-count').innerText = `총 ${sortedDates.length}일 기록됨`;
+      document.getElementById('history-total-count').innerText = `${sortedDates.length}일`;
 
       if (sortedDates.length === 0) {
         container.innerHTML = `
@@ -7213,21 +7204,23 @@
           .join(' · ');
 
         const item = document.createElement('div');
+        const [yy, mm, dd] = String(log.date).split('-');
+        const dateLabel = `${yy === String(new Date().getFullYear()) ? '' : yy + '. '}${Number(mm)}/${Number(dd)} (${log.day})`;
+        const exT = Number(log.exTotal) || 0, exD = Number(log.exDone) || 0;
+        const rateLabel = exT > 0 ? `운동 ${Math.round(exD / exT * 100)}% · ${exD}/${exT}` : `달성 ${log.rate}% · ${log.doneCount}/${log.totalCount}`;
         item.className = 'p-3 rounded-xl bg-[#212631]/70 border border-[#2a303c] flex flex-col gap-1.5';
         item.innerHTML = `
-          <div class="flex justify-between items-center">
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-[#00e676] font-extrabold text-xs">${log.date} (${log.day})</span>
-              <span class="text-xs font-extrabold text-white">달성률 ${log.rate}% (${log.doneCount}/${log.totalCount})</span>
-            </div>
-            <div class="flex items-center gap-2">
-              ${log.bodyWeightNum ? `<span class="px-2 py-0.5 rounded bg-amber-400/20 text-[#ffd54f] font-extrabold text-xs">☀️ ${log.bodyWeightNum}kg</span>` : ''}
-              ${log.workoutSec ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-[#00e676] font-extrabold text-xs">⏱ ${wtFmtMin(log.workoutSec)}</span>` : ''}
-              <span class="text-xs font-bold text-[#29b6f6]">볼륨 ${(log.totalVolume || 0).toLocaleString()}kg</span>
-              <button onclick="deleteHistoryDate('${log.date}')" class="w-8 h-8 -my-1 shrink-0 flex items-center justify-center rounded-lg text-gray-500 hover:text-rose-400 text-sm" title="기록 삭제" aria-label="${log.date} 기록 삭제">✕</button>
-            </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[13px] font-extrabold text-white tabular-nums whitespace-nowrap">${dateLabel}</span>
+            <span class="text-[11px] font-bold text-gray-400 tabular-nums whitespace-nowrap">${rateLabel}</span>
+            <button onclick="deleteHistoryDate('${log.date}')" class="ml-auto w-9 h-9 -my-2 -mr-1.5 shrink-0 flex items-center justify-center rounded-lg text-gray-500 hover:text-rose-400 text-sm" title="기록 삭제" aria-label="${log.date} 기록 삭제">✕</button>
           </div>
-          ${strengthSummary ? `<div class="text-[11px] text-gray-300 truncate">🏋️ ${escapeHtml(strengthSummary)}</div>` : ''}
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] font-bold tabular-nums">
+            ${log.bodyWeightNum ? `<span class="text-[#ffd54f] whitespace-nowrap">☀️ ${log.bodyWeightNum}kg</span>` : ''}
+            ${log.workoutSec ? `<span class="text-gray-300 whitespace-nowrap">⏱ ${wtFmtMin(log.workoutSec)}</span>` : ''}
+            ${log.totalVolume ? `<span class="text-[#29b6f6] whitespace-nowrap">볼륨 ${(log.totalVolume || 0).toLocaleString()}kg</span>` : ''}
+          </div>
+          ${strengthSummary ? `<div class="text-[11px] text-gray-400 truncate">🏋️ ${escapeHtml(strengthSummary)}</div>` : ''}
           ${log.memo ? `<div class="text-[11px] text-gray-400">💬 ${escapeHtml(log.memo)}</div>` : ''}
         `;
         container.appendChild(item);
