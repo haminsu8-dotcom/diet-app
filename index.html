@@ -4288,6 +4288,13 @@
       return list.find(i => i.cat === 'night' || i.isBedtimeWeight);
     }
 
+    // 그 날짜에 아침 체크로 기록된 몸무게 (없으면 현재 몸무게)
+    function bodyWeightForDate(dateStr) {
+      const e = workoutHistory[dateStr];
+      const n = e && Number(e.bodyWeightNum);
+      return n > 0 ? n : Number(weightConfig.currentWeight || 80.0);
+    }
+
     function getPreviousRecordedBodyWeight(activeDateStr) {
       const sortedDates = Object.keys(workoutHistory).sort();
       let prevWeight = null;
@@ -5973,7 +5980,7 @@
       const doneCount = list.filter(i => i.done).length;
       const rate = total === 0 ? 0 : Math.round((doneCount / total) * 100);
       const totalVolume = calculateDayVolume(list, true);
-      const curBodyW = Number(weightConfig.currentWeight || 80.0);
+      const curBodyW = bodyWeightForDate(dateStr);
 
       itemsToLog.forEach(item => recordLastLift(item, dateStr));
       saveData();
@@ -6012,7 +6019,7 @@
 
     function saveTodayWorkoutAndOpenModal() {
       if (saveTodayWorkoutRecord() === false) return;
-      document.getElementById('share-weight').value = Number(weightConfig.currentWeight || 80.0).toFixed(1);
+      document.getElementById('share-weight').value = bodyWeightForDate(getActiveDateIso()).toFixed(1);
       document.getElementById('share-memo').value = weightConfig.memo || '';
       updateShareCardPreview();
       document.getElementById('share-modal').classList.remove('hidden');
@@ -6052,7 +6059,7 @@
 
     function updateShareCardPreview() {
       const dateStr = getActiveDateIso();
-      const curW = Number(weightConfig.currentWeight || 80.0);
+      const curW = bodyWeightForDate(dateStr);
       const startW = Number(weightConfig.startWeight || 80.0);
       const diffW = Number((curW - startW).toFixed(1));
       const memoVal = document.getElementById('share-memo').value.trim();
@@ -6145,7 +6152,7 @@
       const d1Done = day1ChecklistData.filter(d => d.checked).length;
       const d1Total = day1ChecklistData.length;
 
-      const curW = Number(weightConfig.currentWeight || 80.0);
+      const curW = bodyWeightForDate(dateStr);
       const startW = Number(weightConfig.startWeight || 80.0);
       const diffW = Number((curW - startW).toFixed(1));
       const diffWStr = diffW < 0 ? ` (시작 대비 ${diffW}kg 감량!)` : '';
@@ -6270,7 +6277,7 @@
       const d1Done = day1ChecklistData.filter(d => d.checked).length;
       const d1Total = day1ChecklistData.length;
 
-      const curW = Number(weightConfig.currentWeight || 80.0);
+      const curW = bodyWeightForDate(dateStr);
       const startW = Number(weightConfig.startWeight || 80.0);
       const diffW = Number((curW - startW).toFixed(1));
       const diffWStr = diffW < 0 ? ` (${diffW}kg 감량🔥)` : '';
