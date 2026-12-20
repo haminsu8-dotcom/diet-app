@@ -1080,8 +1080,8 @@
 
       <!-- Visual Summary Card Preview -->
       <div id="visual-share-card" class="bg-gradient-to-br from-[#141820] via-[#181d26] to-[#10141b] border-2 border-[#00e676]/50 rounded-2xl p-4 mb-4 shadow-inner">
-        <div class="flex justify-between items-start border-b border-gray-800 pb-3 mb-3">
-          <div>
+        <div class="flex justify-between items-start gap-2 border-b border-gray-800 pb-3 mb-3">
+          <div class="min-w-0">
             <span class="inline-block px-2 py-0.5 rounded bg-[#00e676]/20 text-[#00e676] font-extrabold text-[10px] mb-1">
               #오운완 #Day1체크리스트 #기상후체중
             </span>
@@ -1111,16 +1111,20 @@
 
       <div class="space-y-2">
         <div class="grid grid-cols-2 gap-2">
-          <button onclick="copyWorkoutText()" class="py-3 px-3 rounded-xl bg-[#212631] hover:bg-gray-700 border border-gray-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
-            <span>📋</span> 텍스트 복사하기
+          <button onclick="shareWorkoutImage()" class="py-3.5 px-3 rounded-xl bg-[#00e676] hover:bg-[#00c853] text-black font-black text-sm flex items-center justify-center gap-1.5 transition shadow-lg">
+            <span>🖼️</span> 사진으로 공유
           </button>
-          <button onclick="shareWorkoutNative()" class="py-3 px-3 rounded-xl bg-[#29b6f6] hover:bg-sky-400 text-black font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
-            <span>📤</span> 카톡/SNS 공유하기
+          <button onclick="shareWorkoutNative()" class="py-3.5 px-3 rounded-xl bg-[#29b6f6] hover:bg-sky-400 text-black font-black text-sm flex items-center justify-center gap-1.5 transition">
+            <span>💬</span> 텍스트로 공유
           </button>
         </div>
-        <button onclick="downloadWorkoutImage()" class="w-full py-3.5 px-4 rounded-xl bg-[#00e676] hover:bg-[#00c853] text-black font-black text-sm flex items-center justify-center gap-2 transition shadow-lg">
-          <span>🖼️</span> 오운완 인증샷 이미지(PNG) 저장
-        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="copyWorkoutText()" class="py-2.5 px-3 rounded-xl bg-[#212631] hover:bg-gray-700 border border-gray-700 text-gray-300 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            <span>📋</span> 텍스트 복사
+          </button>
+          <button onclick="downloadWorkoutImage()" class="py-2.5 px-3 rounded-xl bg-[#212631] hover:bg-gray-700 border border-gray-700 text-gray-300 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+            <span>⬇️</span> 사진 저장
+          </button>
       </div>
     </div>
   </div>
@@ -6220,7 +6224,6 @@
             title: `🔥 ${currentDay}요일 오운완 & 체중 리포트`,
             text: text
           });
-          showToast('📤 공유 창을 열었습니다!');
         } catch (err) {}
       } else {
         copyWorkoutText();
@@ -6261,7 +6264,38 @@
       return out.sort((a, b) => order.indexOf(a.label) - order.indexOf(b.label));
     }
 
-    function downloadWorkoutImage() {
+    function downloadWorkoutImage(silent) {
+      const { dataUrl, fileName } = renderWorkoutImage();
+      const link = document.createElement('a');
+      link.download = fileName;
+      link.href = dataUrl;
+      link.click();
+      if (!silent) showToast('🖼️ 오운완 인증샷 이미지가 저장되었습니다!');
+    }
+
+    // 사진으로 바로 공유 (카톡 등 공유 창). 공유가 안 되는 기기면 저장으로 대신함
+    async function shareWorkoutImage() {
+      const { dataUrl, fileName } = renderWorkoutImage();
+      let file = null;
+      try {
+        const bin = atob(dataUrl.split(',')[1]);
+        const bytes = new Uint8Array(bin.length);
+        for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+        file = new File([bytes], fileName, { type: 'image/png' });
+      } catch (e) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: `${currentDay}요일 오운완 리포트` });
+        } catch (err) {
+          if (err && err.name !== 'AbortError') { downloadWorkoutImage(true); showToast('⚠️ 바로 공유가 안 돼서 사진으로 저장했어요.'); }
+        }
+        return;
+      }
+      downloadWorkoutImage(true);
+      showToast('⚠️ 이 브라우저는 사진 공유를 지원하지 않아 저장했어요.');
+    }
+
+    function renderWorkoutImage() {
       const canvas = document.getElementById('share-canvas');
       const ctx = canvas.getContext('2d');
       const dateStr = getActiveDateIso();
@@ -6425,13 +6459,8 @@
       ctx.textAlign = 'left';
 
       const dataUrl = canvas.toDataURL('image/png');
-      const link = document.createElement('a');
       const compactDate = dateStr.replace(/-/g, '');
-      link.download = `오운완_${currentDay}요일_${compactDate}.png`;
-      link.href = dataUrl;
-      link.click();
-
-      showToast('🖼️ 오운완 인증샷 이미지가 저장되었습니다!');
+      return { dataUrl, fileName: `오운완_${currentDay}요일_${compactDate}.png` };
     }
 
     function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
