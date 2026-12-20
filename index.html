@@ -1037,7 +1037,8 @@
         <button onclick="setSwapFilter('등')" data-part="등" class="swap-tab-btn px-2.5 py-1.5 rounded-xl font-bold text-xs bg-[#212631] text-gray-300 border border-gray-700">등</button>
         <button onclick="setSwapFilter('하체')" data-part="하체" class="swap-tab-btn px-2.5 py-1.5 rounded-xl font-bold text-xs bg-[#212631] text-gray-300 border border-gray-700">하체</button>
         <button onclick="setSwapFilter('어깨')" data-part="어깨" class="swap-tab-btn px-2.5 py-1.5 rounded-xl font-bold text-xs bg-[#212631] text-gray-300 border border-gray-700">어깨</button>
-        <button onclick="setSwapFilter('팔')" data-part="팔" class="swap-tab-btn px-2.5 py-1.5 rounded-xl font-bold text-xs bg-[#212631] text-gray-300 border border-gray-700">팔(이두/삼두)</button>
+        <button onclick="setSwapFilter('이두')" data-part="이두" class="swap-tab-btn px-2.5 py-1.5 rounded-xl font-bold text-xs bg-[#212631] text-gray-300 border border-gray-700">이두</button>
+        <button onclick="setSwapFilter('삼두')" data-part="삼두" class="swap-tab-btn px-2.5 py-1.5 rounded-xl font-bold text-xs bg-[#212631] text-gray-300 border border-gray-700">삼두</button>
         <button onclick="setSwapFilter('복근')" data-part="복근" class="swap-tab-btn px-2.5 py-1.5 rounded-xl font-bold text-xs bg-[#212631] text-gray-300 border border-gray-700">🍫 복근/코어</button>
         <button onclick="setSwapFilter('유산소')" data-part="유산소" class="swap-tab-btn px-2.5 py-1.5 rounded-xl font-bold text-xs bg-[#212631] text-gray-300 border border-gray-700">🏃 유산소</button>
         <button onclick="setSwapFilter('CUSTOM')" data-part="CUSTOM" class="swap-tab-btn px-2.5 py-1.5 rounded-xl font-bold text-xs bg-[#212631] text-[#ffd54f] border border-amber-500/40">✏️ 직접 입력</button>
@@ -4621,6 +4622,17 @@
       return '가슴';
     }
 
+    // 운동 변경 도감: 팔 운동은 이두 · 삼두로 나눠서 보여줘요
+    function swapPartOf(item) {
+      const p = inferBodyPartForItem(item);
+      return p === '팔' ? (armTypeOf(item.name, item.guideKey) || '삼두') : p;
+    }
+    function swapCatalogFor(part) {
+      if (part === '이두' || part === '삼두') return EXERCISE_CATALOG.filter(c => c.bodyPart === '팔' && (armTypeOf(c.name, c.guideKey) || '삼두') === part);
+      if (part === '팔') return EXERCISE_CATALOG.filter(c => c.bodyPart === '팔');
+      return EXERCISE_CATALOG.filter(c => c.bodyPart === part);
+    }
+
     function openSwapModal(id) {
       const list = workoutData[currentDay] || [];
       const item = list.find(i => i.id === id);
@@ -4629,7 +4641,7 @@
       currentSwapTargetId = id;
       currentSwapFilter = 'RECOMMENDED';
 
-      const inferredPart = inferBodyPartForItem(item);
+      const inferredPart = swapPartOf(item);
       document.getElementById('swap-current-info').innerHTML = `현재 선택된 운동: <strong class="text-[#00e676]">${escapeHtml(item.name)}</strong> <span class="text-gray-500">(${inferredPart} 부위)</span>`;
 
       renderSwapModalContent();
@@ -4651,7 +4663,7 @@
       const currentItem = list.find(i => i.id === currentSwapTargetId);
       if (!currentItem) return;
 
-      const targetPart = inferBodyPartForItem(currentItem);
+      const targetPart = swapPartOf(currentItem);
 
       // 탭 스타일 업데이트
       document.querySelectorAll('.swap-tab-btn').forEach(btn => {
@@ -4746,7 +4758,7 @@
       }
 
       const activePart = currentSwapFilter === 'RECOMMENDED' ? targetPart : currentSwapFilter;
-      const candidates = EXERCISE_CATALOG.filter(c => c.bodyPart === activePart);
+      const candidates = swapCatalogFor(activePart);
 
       container.innerHTML = candidates.map(cand => {
         const baseG = exerciseGuideLibrary[cand.guideKey] || exerciseGuideLibrary.bench_press;
