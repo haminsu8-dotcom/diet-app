@@ -17,13 +17,16 @@ const APP_SHELL = [
 const CDN_HOSTS = ['cdn.jsdelivr.net'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(APP_SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(APP_SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // 새 버전 확인 때 쌓인 사본(?v=...) 정리
+      .then(() => caches.open(CACHE))
+      .then((c) => c.keys().then((rs) => Promise.all(rs.filter((r) => r.url.startsWith(self.location.origin) && r.url.includes('?')).map((r) => c.delete(r)))))
       .then(() => self.clients.claim())
   );
 });
@@ -57,13 +60,16 @@ self.addEventListener('fetch', (e) => {
 
   // 같은 주소의 파일(앱 아이콘 등): 인터넷 되면 최신본, 안 되면 저장본
   if (url.origin === self.location.origin) {
+    // 'no-cache': 브라우저가 잠깐 보관해 둔 예전 파일을 그냥 쓰지 않고, 바뀌었는지 서버에 꼭 확인
+    // 저장할 때는 주소의 ?v= 번호를 떼서 한 파일만 남김 (예전 번호가 쌓이지 않게)
+    const key = url.origin + url.pathname;
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
-          if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+          if (res && res.ok && !(url.search && url.pathname.endsWith('/index.html'))) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); }
           return res;
         })
-        .catch(() => caches.match(req, { ignoreSearch: true }))
+        .catch(() => caches.match(key))
     );
     return;
   }

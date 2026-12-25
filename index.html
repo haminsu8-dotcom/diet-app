@@ -6,8 +6,8 @@
   <title>마이 다이어트 & 루틴 매니저 (Day 1 체크리스트 · 자세 가이드 · 체중/중량 지표)</title>
   <!-- 디자인(Tailwind CSS): 미리 만들어 둔 app.css 사용 → 빠르게 열리고 처음부터 오프라인 OK
        새 Tailwind 클래스를 추가하면 다시 만들어야 해요:
-       npx tailwindcss@3.4.17 -i tailwind.input.css --content index.html -o app.css --minify -->
-  <link rel="stylesheet" href="app.css">
+       ./build.sh  (아래 ?v= 번호까지 같이 바뀌어야 휴대폰이 새 모양을 바로 받아요) -->
+  <link rel="stylesheet" href="app.css?v=717aab99">
   <!-- Pretendard Font -->
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style>
@@ -1249,8 +1249,9 @@
         <p class="text-xs text-gray-400 px-1">칼로리는 공식으로 계산한 추정값이라 사람마다 차이가 나요. 임신 중이거나 지병, 복용 중인 약이 있으면 의사와 먼저 상의하세요.</p>
         <button type="button" id="plan-stop" onclick="stopPlan()" class="hidden w-full min-h-[44px] text-[13px] font-bold text-gray-300 underline">계획 그만하기</button>
       </div>
-      <div id="plan-footer" class="hidden shrink-0 border-t border-[#2a303c] bg-[#181c24] px-3 pb-3">
-        <label class="flex items-center gap-2.5 min-h-[48px] text-[13px] font-bold text-white cursor-pointer"><input type="checkbox" id="plan-apply" class="custom-checkbox shrink-0" checked><span>운동 요일과 러닝도 이대로 바꾸기 <span class="block text-xs font-normal text-gray-400">무게는 그대로예요. 빠지는 운동이 있어도 되돌릴 수 있어요</span></span></label>
+      <div id="plan-footer" class="shrink-0 border-t border-[#2a303c] bg-[#181c24] px-3 pb-3">
+        <button type="button" id="plan-need" onclick="goPlanNeed()" class="hidden w-full min-h-[48px] mt-3 px-3 rounded-xl border border-[#66572a] bg-[#12161f] text-[#ffd54f] text-sm font-extrabold"></button>
+        <label id="plan-apply-row" class="flex items-center gap-2.5 min-h-[48px] text-[13px] font-bold text-white cursor-pointer"><input type="checkbox" id="plan-apply" class="custom-checkbox shrink-0" checked><span>운동 요일과 러닝도 이대로 바꾸기 <span class="block text-xs font-normal text-gray-400">무게는 그대로예요. 빠지는 운동이 있어도 되돌릴 수 있어요</span></span></label>
         <button type="button" id="plan-start" onclick="startPlan()" class="w-full min-h-[48px] rounded-xl bg-[#00e676] text-black text-sm font-extrabold active:scale-[0.98] transition mt-1"></button>
       </div>
     </div>
@@ -10028,6 +10029,12 @@
     function setPlanInput(k, v) { planDraft[k] = Number(String(v).replace(',', '.')) || 0; planDraft.edited = true; drawPlanModal(); }
     function setPlanField(k, v) { planDraft[k] = k === 'sex' ? v : Number(v); planDraft.edited = true; drawPlanModal(); }
     function setPlanWeeks(n) { planDraft.weeks = Math.max(4, Math.min(PLAN_MAX_WEEKS, n)); planDraft.edited = true; drawPlanModal(); }
+    const planMissing = d => [['지금 몸무게', 'cur', 'plan-cur'], ['목표 몸무게', 'tgt', 'plan-tgt'], ['키', 'h', 'plan-h'], ['나이', 'age', 'plan-age'], ['성별', 'sex', 'plan-sex']].filter(x => !d[x[1]]);
+    function goPlanNeed() {
+      const m = planMissing(planDraft)[0], el = document.getElementById(m ? m[2] : 'plan-status');
+      el.scrollIntoView({ block: 'center' });
+      if (m && m[1] !== 'sex') el.focus();
+    }
     function drawPlanModal() {
       const d = planDraft, $p = id => document.getElementById(id), saved = getPlan();
       const end = planAddDays(getTodayIsoString(), d.weeks * 7);
@@ -10042,7 +10049,12 @@
       const viewing = saved && !d.edited, c = viewing ? null : planCalc(d);
       $p('plan-stop').classList.toggle('hidden', !saved);
       $p('plan-result').classList.toggle('hidden', !viewing && !!c.err);
-      $p('plan-footer').classList.toggle('hidden', viewing || !!c.err || c.over);
+      // 아직 시작할 수 없으면 무엇을 하면 되는지 창 아래에 항상 보여 줌
+      const need = viewing ? '' : c.ask === true ? '안 넣은 값: ' + planMissing(d).map(x => x[0]).join(', ') : c.err ? '목표 값을 확인해 주세요' : c.over ? '기간이 짧아요. 알맞은 기간 보기' : '';
+      $p('plan-footer').classList.toggle('hidden', !!viewing);
+      $p('plan-need').classList.toggle('hidden', !need);
+      $p('plan-need').textContent = need;
+      ['plan-apply-row', 'plan-start'].forEach(id => $p(id).classList.toggle('hidden', !!need));
       $p('plan-start').textContent = saved ? '이 계획으로 바꾸기' : '이 계획으로 시작하기';
       const st = $p('plan-status');
       let kcal, pro, each, W, chart;

@@ -33,7 +33,7 @@
 
 ## 빌드
 - 스타일은 미리 빌드한 `app.css`. 클래스를 새로 쓰면 꼭 다시 빌드:
-  `npx tailwindcss@3.4.17 -i tailwind.input.css --content index.html -o app.css --minify`
+  `./build.sh` (모양 파일 번호 `?v=` 까지 같이 바꿈. 번호가 그대로면 휴대폰이 예전 모양을 써서 화면이 깨짐)
 
 ## 화면 공통
 - 섹션 카드: `bg-[#181c24] border border-[#2a303c] rounded-2xl p-4`. 두꺼운(`border-2`) 색 테두리·그라데이션 배경·빛나는 효과 쓰지 않음.
