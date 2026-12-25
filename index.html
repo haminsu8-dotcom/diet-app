@@ -464,6 +464,14 @@
             <span class="text-[11px] text-gray-400">기존 운동을 바꾸려면 각 카드의 <strong class="text-[#00e676]">[🔄 운동 변경]</strong>을 누르세요!</span>
           </div>
           <div class="space-y-3">
+            <!-- 도감에서 검색해 자동 채우기 -->
+            <div>
+              <div class="relative">
+                <input type="text" id="new-search" inputmode="search" enterkeyhint="search" autocomplete="off" aria-label="운동 검색" placeholder="🔍 운동 검색 (예: 스쿼트, 가슴 머신)" oninput="searchNewExercise(this.value)" onkeydown="if (event.key === 'Enter' && !event.isComposing) this.blur()" class="w-full h-11 pl-3 pr-11 rounded-xl bg-[#12161f] border border-gray-700 text-white text-base font-bold placeholder:text-sm placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:border-[#29b6f6]">
+                <button type="button" id="new-search-clear" onclick="searchNewExercise('')" aria-label="검색 지우기" class="hidden absolute right-0 top-0 w-11 h-11 text-gray-400 font-bold">✕</button>
+              </div>
+              <div id="new-search-results" class="space-y-1.5 overflow-y-auto" style="max-height:22rem"></div>
+            </div>
             <!-- 빠른 도감 선택으로 자동 채우기 -->
             <div class="p-2.5 rounded-xl bg-[#12161f] border border-sky-500/30">
               <label class="text-[11px] text-[#00e676] font-extrabold block mb-1">📚 추천운동 도감에서 골라 자동 채우기 (선택 시 자세·하는법·추천무게 자동 입력)</label>
@@ -1016,7 +1024,7 @@
        MODAL 5: 🔄 추천운동 변경 & 자세/하는법 자동 변경 도감 모달 (NEW)
        ========================================== -->
   <div id="swap-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-    <div class="bg-[#181c24] border-2 border-[#00e676] rounded-3xl max-w-lg w-full p-4 sm:p-5 shadow-2xl my-auto max-h-[92vh] flex flex-col">
+    <div class="bg-[#181c24] border-2 border-[#00e676] rounded-3xl max-w-lg w-full p-4 sm:p-5 shadow-2xl my-auto h-[92vh] flex flex-col">
       <!-- Modal Header -->
       <div class="flex justify-between items-start gap-2 pb-3 mb-3 border-b border-gray-800 shrink-0">
         <div>
@@ -1027,6 +1035,12 @@
           <p id="swap-current-info" class="text-xs text-gray-400 mt-0.5">현재 운동: 벤치프레스</p>
         </div>
         <button onclick="closeSwapModal()" aria-label="닫기" class="w-9 h-9 rounded-full bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center font-bold shrink-0">✕</button>
+      </div>
+
+      <!-- 검색: 쓰는 동안에는 부위 탭 대신 전체에서 찾은 결과를 보여줌 -->
+      <div class="relative mb-3 shrink-0">
+        <input type="text" id="swap-search" inputmode="search" enterkeyhint="search" autocomplete="off" aria-label="운동 검색" placeholder="🔍 운동 검색 (예: 스쿼트, 가슴 머신, ㅅㅋㅌ)" oninput="searchSwap(this.value)" onkeydown="if (event.key === 'Enter' && !event.isComposing) this.blur()" class="w-full h-11 pl-3 pr-11 rounded-xl bg-[#12161f] border border-gray-700 text-white text-base font-bold placeholder:text-sm placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:border-[#29b6f6]">
+        <button type="button" id="swap-search-clear" onclick="searchSwap('')" aria-label="검색 지우기" class="hidden absolute right-0 top-0 w-11 h-11 text-gray-400 font-bold">✕</button>
       </div>
 
       <!-- Body Part Filter Tabs -->
@@ -5471,6 +5485,86 @@
       return EXERCISE_CATALOG.filter(c => c.bodyPart === part);
     }
 
+    // =====================================================
+    // ★ 운동 검색 (운동 변경 창 · 운동 추가 공통)
+    // 띄어쓰기 무시 · 자주 쓰는 다른 표기 · 초성(ㅅㅋㅌ) · 부위와 기구를 같이 쓴 검색(가슴 머신)
+    // =====================================================
+    const SEARCH_SPELLING = [
+      [/팔굽혀펴기/g, '푸쉬업'], [/푸시/g, '푸쉬'], [/렛풀/g, '랫풀'], [/사레레/g, '사이드레터럴레이즈'], [/래터럴|레트럴/g, '레터럴'],
+      [/머쉰/g, '머신'], [/런닝|달리기/g, '러닝'], [/트레드밀/g, '러닝머신'], [/걷기/g, '워킹'], [/자전거/g, '사이클'], [/아령/g, '덤벨'],
+      [/윗몸일으키기/g, '크런치'], [/스쿼드/g, '스쿼트'], [/핵스쿼트/g, '해크스쿼트'], [/스러스트|쓰러스터/g, '쓰러스트'], [/브리지/g, '브릿지'],
+      [/쉬러그|쉬럭/g, '슈러그'], [/엘립티컬/g, '일립티컬'], [/티바/g, 't바'], [/밀리터리|ohp/g, '오버헤드'], [/브이업|vup/g, '브이업']
+    ];
+    const searchText = t => SEARCH_SPELLING.reduce((s, [re, to]) => s.replace(re, to), String(t || '').toLowerCase().replace(/[^0-9a-zㄱ-ㅎ가-힣]/g, ''));
+
+    // 글자 → 찾을 모양. 초성은 그 초성의 모든 글자, writing 이면 마지막 글자를 아직 쓰는 중으로 봄 (스쿹 → 스쿼트)
+    function searchPattern(word, writing) {
+      const FIRST = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', LAST = ' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+      const range = (from, n) => `[${String.fromCharCode(from)}-${String.fromCharCode(from + n - 1)}]`;
+      const starting = ch => FIRST.includes(ch) ? range(0xAC00 + FIRST.indexOf(ch) * 588, 588) : ch;
+      return new RegExp([...word].map((ch, i) => {
+        const code = ch.charCodeAt(0) - 0xAC00;
+        if (code < 0 || code > 11171) return starting(ch);
+        if (!writing || i < word.length - 1) return ch;
+        const last = code % 28, open = 0xAC00 + code - last;
+        return last ? `(?:${ch}|${String.fromCharCode(open)}${starting(LAST[last])})` : range(open, 28 * ({ 8: 4, 13: 4, 18: 2 }[code % 588 / 28] || 1));   // ㅗ ㅜ ㅡ 는 ㅘ ㅝ ㅢ 로 이어질 수 있음
+      }).join(''));
+    }
+
+    // 도감에서 찾기: 부위 이름 → 운동 이름 → 괄호 설명 → 이름을 줄여 쓴 것(덤벨프레스) → 타겟 근육 순서
+    function searchExercises(query) {
+      const words = String(query || '').split(/\s+/).map(searchText).filter(Boolean);
+      if (!words.length) return [];
+      const find = writing => {
+        const tests = words.map(w => ({ w, re: searchPattern(w, writing), short: w.length > 2 && new RegExp([...w].map(ch => searchPattern(ch).source).join('.*')) }));
+        return EXERCISE_CATALOG.map(c => {
+          const full = c.name.replace(/^\[[^\]]*\]\s*/, ''), name = searchText(full.replace(/\(.*$/, '')), all = searchText(full), target = searchText(c.target);
+          const parts = [c.bodyPart, c.bodyPart === '팔' ? swapPartOf(c) : ''];
+          const rank = tests.map(({ w, re, short }) => parts.includes(w) ? 0 : re.test(name) ? 1 : re.test(all) ? 2 : short && short.test(name) ? 3 : !/[ㄱ-ㅎ]/.test(w) && re.test(target) ? 4 : 9);
+          return { c, rank: Math.max(...rank) };
+        }).filter(x => x.rank < 9).sort((a, b) => a.rank - b.rank).map(x => x.c);
+      };
+      const found = find(false);
+      return found.length ? found : find(true);
+    }
+
+    let swapQuery = '';
+    function setSearchBox(id, text) {
+      const input = document.getElementById(id);
+      if (input.value !== text) input.value = text;      // 쓰는 중에는 건드리지 않음 (한글 조합이 끊기지 않게)
+      document.getElementById(id + '-clear').classList.toggle('hidden', !text);
+    }
+    function searchSwap(text) {
+      swapQuery = text;
+      renderSwapModalContent();
+      document.getElementById('swap-candidates-list').scrollTop = 0;
+    }
+    // 도감에 없는 운동: 쓴 이름 그대로 직접 입력으로
+    function customFromSearch() {
+      const name = swapQuery.trim();
+      setSwapFilter('CUSTOM');
+      document.getElementById('swap-custom-name').value = name;
+    }
+
+    // 운동 추가 화면: 결과를 누르면 이름 · 자세 · 추천 무게를 채움
+    function searchNewExercise(text) {
+      setSearchBox('new-search', text);
+      const found = searchExercises(text);
+      document.getElementById('new-search-results').innerHTML = !text.trim() ? '' : `<div class="text-xs text-gray-400 pt-2">${found.length ? `찾은 운동 ${found.length}개` : '도감에 없어요. 아래에 이름을 직접 써서 추가하세요.'}</div>` + found.map(c => `
+        <button type="button" onclick="pickNewExercise('${c.code}')" class="w-full p-2 rounded-xl bg-[#212631] border border-gray-700 flex items-center gap-2.5 text-left">
+          <span class="block w-16 h-12 shrink-0">${exerciseVisualHtml(c.name, c.guideKey)}</span>
+          <span class="flex-1 min-w-0">
+            <span class="block text-sm font-extrabold text-white leading-snug break-keep">${escapeHtml(c.name)}</span>
+            <span class="block text-xs text-gray-400 mt-0.5">${swapPartOf(c)}</span>
+          </span>
+        </button>`).join('');
+    }
+    function pickNewExercise(code) {
+      document.getElementById('new-preset-selector').value = code;
+      onSelectNewExercisePreset(code);
+      searchNewExercise('');
+    }
+
     function openSwapModal(id) {
       const list = workoutData[currentDay] || [];
       const item = list.find(i => i.id === id);
@@ -5478,6 +5572,7 @@
 
       currentSwapTargetId = id;
       currentSwapFilter = 'RECOMMENDED';
+      swapQuery = '';
 
       const inferredPart = swapPartOf(item);
       document.getElementById('swap-current-info').innerHTML = `현재 선택된 운동: <strong class="text-[#00e676]">${escapeHtml(item.name)}</strong> <span class="text-gray-500">(${inferredPart} 부위)</span>`;
@@ -5493,6 +5588,7 @@
 
     function setSwapFilter(part) {
       currentSwapFilter = part;
+      swapQuery = '';
       renderSwapModalContent();
     }
 
@@ -5502,6 +5598,9 @@
       if (!currentItem) return;
 
       const targetPart = swapPartOf(currentItem);
+      const searching = !!swapQuery.trim();
+      setSearchBox('swap-search', swapQuery);
+      document.getElementById('swap-filter-tabs').classList.toggle('hidden', searching);
 
       // 탭 스타일 업데이트
       document.querySelectorAll('.swap-tab-btn').forEach(btn => {
@@ -5521,7 +5620,7 @@
       const container = document.getElementById('swap-candidates-list');
 
       // ✏️ 직접 입력하여 변경 탭일 때
-      if (currentSwapFilter === 'CUSTOM') {
+      if (!searching && currentSwapFilter === 'CUSTOM') {
         const guide = getResolvedGuideForItem(currentItem);
         openPoseForm(currentItem, guide);
         const curGKey = currentItem.guideKey || inferGuideKeyFromName(currentItem.name, currentItem.cat);
@@ -5597,9 +5696,14 @@
       }
 
       const activePart = currentSwapFilter === 'RECOMMENDED' ? targetPart : currentSwapFilter;
-      const candidates = swapCatalogFor(activePart);
+      const candidates = searching ? searchExercises(swapQuery) : swapCatalogFor(activePart);
+      const summary = !searching ? '' : candidates.length ? `<div class="text-xs text-gray-400">찾은 운동 ${candidates.length}개</div>` : `
+        <div class="py-6 text-center">
+          <div class="text-sm font-bold text-gray-300 mb-3">'${escapeHtml(swapQuery.trim())}' 운동이 도감에 없어요</div>
+          <button type="button" onclick="customFromSearch()" class="min-h-[44px] px-4 rounded-xl bg-[#212631] border border-gray-700 text-white font-bold text-xs">이 이름으로 직접 입력하기</button>
+        </div>`;
 
-      container.innerHTML = candidates.map(cand => {
+      container.innerHTML = summary + candidates.map(cand => {
         const baseG = exerciseGuideLibrary[cand.guideKey] || exerciseGuideLibrary.bench_press;
         const isCurrentSame = currentItem.name.includes(cand.name.split(' ')[0]) && currentItem.guideKey === cand.guideKey;
         const weightBadge = cand.cat === 'weight'
