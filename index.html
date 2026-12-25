@@ -210,6 +210,9 @@
     .mmap-svg { width: 100%; height: 100%; display: block; }
     #guide-modal-svg .exph img { object-fit: contain; }
     #guide-modal-svg .exph-mmap { height: 40%; }
+    /* 운동 캐릭터 (움직이는 그림) */
+    exercise-character { display: block; width: 100%; height: 100%; border-radius: 10px; overflow: hidden; background: #253149; }
+    exercise-character canvas { display: block; width: 100%; height: 100%; }
     @media (prefers-reduced-motion: reduce) {
       .exph .exph-b { animation: none; opacity: 0; }
     }
@@ -410,6 +413,9 @@
           </button>
         </div>
       </div>
+
+      <!-- 오늘 쓴 근육 한 줄 (누르면 지표 탭의 내 근육) -->
+      <button type="button" id="muscle-strip" onclick="openMuscleCard()" class="w-full min-h-[44px] flex items-center gap-3 mb-4 px-3 py-2 rounded-2xl bg-[#181c24] border border-[#2a303c]"></button>
 
       <!-- ============================================================
            ★ 3 & 4. 요일별 운동 루틴 (운동 자세 SVG 그림 + 하는 법 가이드 + 추천 무게/횟수 조절)
@@ -781,6 +787,9 @@
         </div>
       </div>
 
+      <!-- 내 근육: 오늘 쓴 근육 · 회복도 · 균형도 -->
+      <section id="muscle-card" aria-label="내 근육" class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 scroll-mt-24"></section>
+
       <!-- 1. Weekly Attendance Stamp Card -->
       <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 shadow-lg">
         <div class="flex justify-between items-center mb-3">
@@ -895,7 +904,8 @@
         <button onclick="closeGuideModal()" aria-label="닫기" class="w-9 h-9 rounded-full bg-gray-800 text-gray-400 hover:text-white flex items-center justify-center font-bold shrink-0">✕</button>
       </div>
 
-      <div id="guide-modal-svg" class="w-full h-56 bg-[#11141b] border border-gray-800 rounded-2xl flex items-center justify-center p-1 mb-4"></div>
+      <div id="guide-modal-svg" class="w-full h-56 bg-[#11141b] border border-gray-800 rounded-2xl flex items-center justify-center p-1"></div>
+      <div id="guide-modal-media" class="mt-2 mb-4 empty:mt-0"></div>
 
       <div class="space-y-3 text-xs">
         <div class="bg-[#11141b] border border-gray-800 rounded-xl p-3">
@@ -3083,6 +3093,300 @@
         </div>`;
     }
 
+    // =====================================================
+    // ★ 운동 캐릭터: 운동 사진에서 뽑은 시작·마무리 자세 사이를 이어서 움직이는 그림
+    // CHARACTER_SETUP 에 있는 운동만 캐릭터로, 나머지는 사진으로 보여줍니다 (목록 · 운동 변경 · 자세 창 공통)
+    // 좌표는 480x320 사진 기준 · no 코 hd 머리 ey 눈 mo 입 / s 어깨 e 팔꿈치 w 손목 h 골반 k 무릎 a 발목 t 발끝 (L·R = 왼쪽·오른쪽)
+    // u 몸 크기 · near 보는 쪽 팔다리 · floor 바닥 높이 · 색칠하는 근육은 EXERCISE_MUSCLES 를 그대로 사용
+    // =====================================================
+    const CHARACTER_POSES = {
+      squat: [
+        { no: [293, 34], sL: [292, 68], sR: [260, 70], eL: [298, 92], eR: [238, 106], wL: [311, 60], wR: [238, 66], hL: [284, 157], hR: [262, 156], kL: [289, 218], kR: [257, 224], aL: [288, 278], aR: [253, 290], tL: [311, 294], tR: [274, 308], hd: [280, 36], ey: [289, 31], mo: [292, 41] },
+        { no: [308, 145], sL: [301, 166], sR: [264, 171], eL: [309, 178], eR: [249, 200], wL: [321, 147], wR: [243, 164], hL: [266, 227], hR: [245, 226], kL: [315, 228], kR: [275, 236], aL: [288, 278], aR: [253, 290], tL: [311, 294], tR: [274, 308], hd: [295, 144], ey: [304, 141], mo: [306, 150] }
+      ],
+      shoulder_press: [
+        { no: [242, 89], sL: [270, 121], sR: [229, 119], eL: [297, 140], eR: [201, 132], wL: [288, 103], wR: [206, 99], hL: [245, 199], hR: [219, 193], kL: [203, 212], kR: [162, 207], aL: [207, 282], aR: [160, 273], tL: [187, 305], tR: [133, 292], hd: [253, 87], ey: [246, 84], mo: [243, 95] },
+        { no: [244, 90], sL: [272, 116], sR: [232, 111], eL: [273, 76], eR: [222, 81], wL: [266, 39], wR: [227, 41], hL: [245, 199], hR: [219, 193], kL: [202, 216], kR: [161, 210], aL: [208, 284], aR: [162, 276], tL: [188, 305], tR: [135, 293], hd: [254, 89], ey: [248, 86], mo: [245, 97] }
+      ],
+      lat_pulldown: [
+        { no: [329, 137], sL: [316, 155], sR: [345, 153], eL: [295, 134], eR: [357, 133], wL: [283, 104], wR: [360, 105], hL: [318, 223], hR: [336, 219], kL: [277, 229], kR: [319, 222], aL: [297, 268], aR: [323, 255], tL: [279, 274], tR: [311, 262], hd: [333, 139], ey: [331, 135], mo: [328, 141] },
+        { no: [330, 140], sL: [324, 169], sR: [351, 166], eL: [312, 199], eR: [361, 190], wL: [289, 179], wR: [357, 169], hL: [319, 222], hR: [335, 220], kL: [279, 232], kR: [317, 228], aL: [297, 273], aR: [322, 262], tL: [278, 278], tR: [305, 266], hd: [337, 142], ey: [334, 138], mo: [331, 145] }
+      ],
+      lunge: [
+        { no: [226, 55], sL: [279, 91], sR: [235, 90], eL: [295, 148], eR: [241, 144], wL: [287, 202], wR: [232, 184], hL: [274, 197], hR: [241, 195], kL: [312, 262], kR: [201, 251], aL: [352, 316], aR: [188, 319], tL: [340, 346], tR: [166, 348], hd: [242, 48], ey: [230, 48], mo: [231, 62] },
+        { no: [219, 114], sL: [268, 156], sR: [226, 152], eL: [279, 216], eR: [232, 210], wL: [270, 269], wR: [225, 253], hL: [264, 253], hR: [235, 244], kL: [290, 322], kR: [171, 241], aL: [352, 316], aR: [188, 319], tL: [340, 346], tR: [166, 348], hd: [236, 110], ey: [224, 107], mo: [222, 121] }
+      ],
+      lateral_raise: [
+        { no: [225, 66], sL: [252, 94], sR: [206, 94], eL: [262, 126], eR: [200, 126], wL: [260, 157], wR: [195, 155], hL: [240, 158], hR: [216, 158], kL: [245, 204], kR: [214, 204], aL: [247, 245], aR: [211, 243], tL: [242, 260], tR: [199, 255], hd: [228, 65], ey: [226, 63], mo: [226, 71] },
+        { no: [226, 65], sL: [252, 92], sR: [207, 92], eL: [286, 90], eR: [173, 90], wL: [319, 92], wR: [140, 92], hL: [239, 156], hR: [217, 155], kL: [244, 201], kR: [215, 201], aL: [247, 245], aR: [211, 243], tL: [242, 260], tR: [199, 255], hd: [230, 64], ey: [227, 63], mo: [227, 70] }
+      ],
+      pushup: [
+        { no: [146, 131], sL: [210, 111], sR: [165, 114], eL: [239, 175], eR: [163, 161], wL: [239, 232], wR: [162, 212], hL: [269, 120], hR: [246, 129], kL: [312, 149], kR: [298, 153], aL: [349, 166], aR: [340, 170], tL: [351, 188], tR: [338, 189], hd: [150, 114], ey: [142, 125], mo: [155, 131] },
+        { no: [148, 193], sL: [212, 180], sR: [170, 170], eL: [262, 186], eR: [204, 176], wL: [239, 232], wR: [162, 212], hL: [272, 164], hR: [250, 164], kL: [316, 176], kR: [302, 176], aL: [349, 166], aR: [340, 170], tL: [351, 188], tR: [338, 189], hd: [152, 176], ey: [144, 187], mo: [157, 193] }
+      ]
+    };
+    const CHARACTER_SETUP = {
+      squat: { name: '바벨 스쿼트', u: 88, near: 'R', floor: 296, bar: [[155, 64, 345, 50], [168, 181, 362, 131]] },
+      shoulder_press: { name: '덤벨 숄더 프레스', u: 80, near: 'L', floor: 290, dumbbell: 0.2, front: true, headTop: true, scene: 'bench' },
+      lat_pulldown: { name: '랫풀다운', u: 70, near: 'L', floor: 280, back: true, pullBar: true, scene: 'tower' },
+      lunge: { name: '덤벨 런지', u: 100, near: 'L', floor: 340, dumbbell: 0 },
+      lateral_raise: { name: '사이드 레터럴 레이즈', u: 66, near: 'L', floor: 262, dumbbell: 'front', front: true, standing: true },
+      pushup: { name: '푸쉬업', u: 78, near: 'L', floor: 236, handsDown: true }
+    };
+
+    const drawCharacter = (() => {
+      const LINE = '#1a1420', STEEL = '#c7d0de', IRON = '#39445a';
+      const HOT = { main: '#ff4f45', sub: '#ffa25e' };
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+      const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k];
+      const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+      const len = a => Math.hypot(a[0], a[1]);
+      const unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l]; };
+
+      // 뼈 하나를 각도로 이어서 움직임 (팔을 자연스럽게 돌리기)
+      function swing(a0, b0, a1, b1, t) {
+        const v = sub(b0, a0), w = sub(b1, a1), p = Math.atan2(v[1], v[0]);
+        let d = Math.atan2(w[1], w[0]) - p;
+        if (d > Math.PI) d -= 2 * Math.PI;
+        if (d < -Math.PI) d += 2 * Math.PI;
+        const r = lerp(len(v), len(w), t), g = p + d * t;
+        return [Math.cos(g) * r, Math.sin(g) * r];
+      }
+      // 손발이 바닥에 붙어 있을 때: 가운데 관절(무릎·팔꿈치)만 계산
+      function hinge(r0, m0, e0, r1, m1, e1, root, end, t) {
+        const local = (r, m, e) => { const v = sub(e, r), l = len(v) || 1, x = unit(v), d = sub(m, r); return [(d[0] * x[0] + d[1] * x[1]) / l, d[1] * x[0] - d[0] * x[1]]; };
+        const q = mix(local(r0, m0, e0), local(r1, m1, e1), t), v = sub(end, root), x = unit(v), l = len(v);
+        return [root[0] + x[0] * q[0] * l - x[1] * q[1], root[1] + x[1] * q[0] * l + x[0] * q[1]];
+      }
+      function poseAt(key, t) {
+        const [a, b] = CHARACTER_POSES[key], x = CHARACTER_SETUP[key], j = {};
+        for (const n of ['no', 'hd', 'ey', 'mo', 'sL', 'sR', 'hL', 'hR', 'aL', 'aR', 'tL', 'tR']) j[n] = mix(a[n], b[n], t);
+        for (const s of 'LR') {
+          const [S, E, W, H, K, A] = ['s', 'e', 'w', 'h', 'k', 'a'].map(n => n + s);
+          j[K] = hinge(a[H], a[K], a[A], b[H], b[K], b[A], j[H], j[A], t);
+          if (x.handsDown) {
+            j[W] = mix(a[W], b[W], t);
+            j[E] = hinge(a[S], a[E], a[W], b[S], b[E], b[W], j[S], j[W], t);
+          } else {
+            j[E] = add(j[S], swing(a[S], a[E], b[S], b[E], t));
+            j[W] = add(j[E], swing(a[E], a[W], b[E], b[W], t));
+          }
+        }
+        return j;
+      }
+      // 한 번 동작하는 동안 몸과 기구가 모두 들어오는 범위 (움직여도 화면이 흔들리지 않게)
+      const frames = {};
+      function frameOf(key) {
+        if (frames[key]) return frames[key];
+        const x = CHARACTER_SETUP[key], u = x.u;
+        let l = 1e9, t = 1e9, r = -1e9, b = -1e9;
+        for (let i = 0; i <= 8; i++) for (const p of Object.values(poseAt(key, i / 8))) { l = Math.min(l, p[0]); t = Math.min(t, p[1]); r = Math.max(r, p[0]); b = Math.max(b, p[1]); }
+        l -= u * 0.3; r += u * 0.3; t -= u * 0.32; b = Math.max(b, x.floor) + u * 0.12;
+        if (x.bar) { l = Math.min(l, 150); r = Math.max(r, 372); t = Math.min(t, 8); }
+        if (x.scene === 'tower') { l = 212; t = 26; }
+        return frames[key] = [l, t, r, b];
+      }
+
+      // t: 0 = 시작 자세, 1 = 마무리 자세
+      return function (canvas, key, t) {
+        const size = canvas.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
+        const W = Math.round(size.width * dpr), H = Math.round(size.height * dpr);
+        if (!W || !H) return;
+        if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+        const c = canvas.getContext('2d'), x = CHARACTER_SETUP[key], u = x.u, lw = u * 0.045, f = frameOf(key);
+        const z = Math.min(W / (f[2] - f[0]), H / (f[3] - f[1])) * 0.95;
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.clearRect(0, 0, W, H);
+        c.setTransform(z, 0, 0, z, W / 2 - (f[0] + f[2]) / 2 * z, H / 2 - (f[1] + f[3]) / 2 * z);
+        c.lineJoin = c.lineCap = 'round';
+
+        const j = poseAt(key, t), chestMid = mix(j.sL, j.sR, 0.5), hipMid = mix(j.hL, j.hR, 0.5);
+        const near = x.near, far = near === 'L' ? 'R' : 'L';
+        const used = EXERCISE_MUSCLES[key], hot = m => used.p.includes(m) ? HOT.main : used.s.includes(m) ? HOT.sub : null;
+
+        // --- 그리기 도구 ---
+        const capsule = (a, b, ra, rb) => {
+          const d = len(sub(b, a)), g = Math.atan2(b[1] - a[1], b[0] - a[0]), o = d > Math.abs(ra - rb) ? Math.acos((ra - rb) / d) : 0;
+          c.beginPath(); c.arc(a[0], a[1], ra, g + o, g - o + 2 * Math.PI); c.arc(b[0], b[1], rb, g - o, g + o); c.closePath();
+        };
+        const limb = parts => {
+          c.strokeStyle = LINE; c.lineWidth = lw * 2;
+          parts.forEach(q => { capsule(...q); c.stroke(); });
+          parts.forEach(q => { capsule(...q); c.fillStyle = q[4]; c.fill(); });
+        };
+        const muscle = (a, b, ra, rb, color, alpha = 1) => {
+          if (!color) return;
+          c.globalAlpha = alpha; capsule(a, b, ra * u, rb * u); c.fillStyle = color; c.fill(); c.globalAlpha = 1;
+        };
+        const line = (a, b, w, color) => { c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.lineWidth = w; c.strokeStyle = color; c.stroke(); };
+        const rod = (a, b, w, color) => { line(a, b, w + lw * 1.6, LINE); line(a, b, w, color); };
+        const disc = (p, r, color, hub) => {
+          c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fillStyle = color; c.fill(); c.lineWidth = lw; c.strokeStyle = LINE; c.stroke();
+          if (hub) { c.beginPath(); c.arc(p[0], p[1], r * 0.34, 0, 7); c.fillStyle = STEEL; c.fill(); }
+        };
+        const plate = (p, rx, ry) => [[1, '#2b3446'], [0.72, '#3b4760']].forEach(([k, color]) => {
+          c.beginPath(); c.ellipse(p[0], p[1], rx * k, ry * k, 0.05, 0, 7); c.fillStyle = color; c.fill();
+          if (k === 1) { c.lineWidth = lw * 1.4; c.strokeStyle = LINE; c.stroke(); }
+        });
+
+        // --- 바닥 그림자와 기구 (몸 뒤쪽) ---
+        c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath();
+        c.ellipse((mix(j.aL, j.aR, 0.5)[0] + (x.handsDown ? mix(j.wL, j.wR, 0.5) : hipMid)[0]) / 2, x.floor, u * (x.handsDown ? 1.3 : 0.85), u * 0.1, 0, 0, 7); c.fill();
+        if (x.scene === 'bench') {
+          rod([236, 218], [240, 282], 7, '#8793a8'); rod([214, 284], [286, 284], 6, '#5d687c'); rod([268, 196], [286, 284], 6, '#8793a8');
+          rod([212, 218], [262, 216], 15, IRON); rod([266, 208], [288, 122], 15, IRON);
+        }
+        if (x.scene === 'tower') {
+          rod([228, 36], [228, 278], 8, '#8793a8'); rod([250, 36], [250, 278], 8, '#8793a8');
+          for (let i = 0; i < 6; i++) { const y = 150 + i * 17 + (i < 3 ? -26 * t : 0); rod([232, y], [246, y], 11, IRON); }
+          rod([224, 34], [326, 34], 8, '#8793a8'); rod([326, 244], [326, 276], 7, '#8793a8'); rod([306, 238], [346, 238], 13, IRON);
+        }
+        let bar = null, barDir = null;
+        if (x.bar) {
+          const q = x.bar[0].map((v, i) => lerp(v, x.bar[1][i], t));
+          bar = [[q[0], q[1]], [q[2], q[3]]]; barDir = sub(bar[1], bar[0]);
+          plate(add(bar[0], barDir, 0.94), 25, 31); rod(bar[0], bar[1], 5, STEEL);
+        }
+        if (x.pullBar) {
+          const v = unit(sub(j.wR, j.wL)); bar = [add(j.wL, v, -14), add(j.wR, v, 14)];
+          line([320, 36], mix(bar[0], bar[1], 0.5), 2.2, STEEL); rod(bar[0], bar[1], 5, STEEL);
+        }
+        const dumbbell = s => {
+          if (typeof x.dumbbell !== 'number') return;
+          const h = add(j['w' + s], unit(sub(j['w' + s], j['e' + s])), u * 0.09), v = [Math.cos(x.dumbbell), Math.sin(x.dumbbell)], w = u * 0.17;
+          rod(add(h, v, -w), add(h, v, w), u * 0.06, STEEL);
+          [-1, 1].forEach(e => rod(add(add(h, v, e * w), [-v[1], v[0]], -u * 0.07), add(add(h, v, e * w), [-v[1], v[0]], u * 0.07), u * 0.12, IRON));
+        };
+
+        // --- 몸 (dim = 뒤쪽에 있는 팔다리라 어둡게) ---
+        const leg = (s, dim) => {
+          const h = j['h' + s], k = j['k' + s], a = j['a' + s], skin = dim ? '#dc9468' : '#f6bd94';
+          const toe = sub(j['t' + s], a); if (!x.handsDown) toe[1] *= 0.6;
+          limb([[a, add(a, toe, 0.9), u * 0.1, u * 0.08, dim ? '#00b85f' : '#00e676']]);
+          limb([[k, a, u * 0.125, u * 0.07, skin], [h, k, u * 0.18, u * 0.125, skin]]);
+          limb([[h, mix(h, k, 0.55), u * 0.195, u * 0.17, dim ? '#2a3fa6' : '#3b57d6']]);
+          muscle(mix(h, k, 0.22), mix(h, k, 0.82), 0.1, 0.075, hot('quads') || hot('hamstrings'), dim ? 0.6 : 0.95);
+          muscle(mix(k, a, 0.15), mix(k, a, 0.5), 0.075, 0.05, hot('calves'), dim ? 0.6 : 0.9);
+          muscle(h, add(h, [0, 1]), 0.13, 0.13, hot('glutes'), dim ? 0.5 : 0.95);
+        };
+        const arm = (s, dim) => {
+          const a = j['s' + s], e = j['e' + s], w = j['w' + s], skin = dim ? '#dc9468' : '#f6bd94';
+          if (dim) dumbbell(s);
+          if (x.dumbbell === 'front') disc(add(w, [u * 0.06, -u * 0.07]), u * 0.115, '#2b3446');
+          limb([[e, w, u * 0.095, u * 0.065, skin], [a, e, u * 0.13, u * 0.095, skin]]);
+          muscle(mix(a, e, 0.32), mix(a, e, 0.85), 0.075, 0.055, hot('biceps') || hot('triceps'), dim ? 0.6 : 0.95);
+          muscle(a, add(a, [0, 1]), 0.105, 0.105, hot(x.back ? 'rear_delts' : 'shoulders'), dim ? 0.6 : 0.98);
+          if (!dim) dumbbell(s);
+          const hand = add(w, unit(sub(w, e)), u * 0.06);
+          disc(hand, u * 0.085, skin);
+          if (x.dumbbell === 'front') disc(add(hand, [-u * 0.045, u * 0.085]), u * 0.14, IRON, true);
+        };
+        const torso = () => {
+          const down = unit(sub(hipMid, chestMid)), q = [add(j.sL, down, u * 0.05), add(j.sR, down, u * 0.05), j.hR, j.hL];
+          const path = () => { c.beginPath(); c.moveTo(...q[0]); q.slice(1).forEach(p => c.lineTo(...p)); c.closePath(); };
+          limb([[chestMid, mix(chestMid, j.hd, 0.6), u * 0.1, u * 0.09, '#dc9468']]);
+          path(); c.lineWidth = u * 0.27 + lw * 2; c.strokeStyle = LINE; c.stroke();
+          path(); c.lineWidth = u * 0.27; c.strokeStyle = c.fillStyle = '#ffffff'; c.stroke(); c.fill();
+          muscle(j.hL, j.hR, 0.15, 0.15, '#3b57d6');
+          const on = (sx, sy) => mix(mix(j.sR, j.sL, sx), mix(j.hR, j.hL, sx), sy);
+          muscle(on(0.2, 0.2), on(0.42, 0.24), 0.12, 0.12, hot('chest'), 0.95);
+          muscle(on(0.58, 0.24), on(0.8, 0.2), 0.12, 0.12, hot('chest'), 0.95);
+          muscle(on(0.08, 0.28), on(0.3, 0.66), 0.12, 0.06, hot('lats'), 0.95);
+          muscle(on(0.92, 0.28), on(0.7, 0.66), 0.12, 0.06, hot('lats'), 0.95);
+          if (!x.handsDown) muscle(on(0.5, 0.5), on(0.5, 0.8), 0.1, 0.08, hot('abs'), 0.85);
+          muscle(chestMid, on(0.18, 0.02), 0.06, 0.04, hot('traps'), 0.9);
+          muscle(chestMid, on(0.82, 0.02), 0.06, 0.04, hot('traps'), 0.9);
+        };
+        const head = () => {
+          const up = x.back ? [0, -1] : unit(sub(j.ey, j.mo)), side = [-up[1], up[0]], R = u * 0.265;
+          const o = add(j.hd, unit(sub(j.hd, chestMid)), u * 0.06), look = sub(j.no, j.hd);
+          const turn = Math.max(-1, Math.min(1, (look[0] * side[0] + look[1] * side[1]) / (u * 0.17)));
+          const effort = Math.sin(Math.PI * Math.min(1, t));   // 가운데에서 가장 힘든 표정
+          c.save(); c.translate(...o); c.transform(side[0], side[1], -up[0], -up[1], 0, 0);
+          const ball = () => { c.beginPath(); c.ellipse(0, 0, R * 0.94, R, 0, 0, 7); };
+          ball(); c.lineWidth = lw * 2; c.strokeStyle = LINE; c.stroke(); c.fillStyle = '#f6bd94'; c.fill();
+          ball(); c.clip();
+          c.fillStyle = '#5a3524';
+          if (x.back) c.fillRect(-R, -R, 2 * R, R * 1.55);
+          else {
+            c.beginPath(); c.moveTo(-R * 1.1, -R * 1.1); c.lineTo(R * 1.1, -R * 1.1); c.lineTo(R * 1.1, turn < -0.3 ? R * 0.25 : -R * 0.3);
+            c.quadraticCurveTo(turn * R * 0.6, -R * 0.62, -R * 1.1, turn > 0.3 ? R * 0.25 : -R * 0.3); c.fill();
+          }
+          c.fillStyle = '#00e676'; c.beginPath(); c.ellipse(0, -R * 0.42, R * 1.05, R * 0.17, 0, 0, 7); c.fill();
+          if (!x.back) {
+            const cx = turn * R * 0.42, gap = R * 0.36 * (1 - Math.abs(turn) * 0.35);
+            c.strokeStyle = LINE;
+            [-1, 1].forEach(s => {
+              const ex = cx + s * gap;
+              c.beginPath();
+              if (effort > 0.75) { c.lineWidth = R * 0.09; c.moveTo(ex - R * 0.12, R * 0.02); c.quadraticCurveTo(ex, R * 0.13, ex + R * 0.12, R * 0.02); c.stroke(); }
+              else { c.fillStyle = LINE; c.ellipse(ex, R * 0.05, R * 0.085, R * 0.13, 0, 0, 7); c.fill(); }
+              c.fillStyle = 'rgba(255,95,80,.35)'; c.beginPath(); c.arc(ex + s * R * 0.14, R * 0.36, R * 0.13, 0, 7); c.fill();
+            });
+            c.beginPath(); c.lineWidth = R * 0.08; c.moveTo(cx - R * 0.13, R * 0.42); c.quadraticCurveTo(cx, R * (0.42 + 0.14 * (1 - effort)), cx + R * 0.13, R * 0.42); c.stroke();
+          }
+          c.restore();
+        };
+
+        // --- 겹치는 순서 ---
+        const headLast = x.handsDown || x.headTop;
+        leg(far, !x.front);
+        if (x.standing) leg(near, false);
+        if (!x.front) arm(far, true);
+        torso();
+        if (x.front) arm(far, false);
+        if (!x.standing) leg(near, false);
+        if (x.scene === 'tower') rod([262, 218], [284, 218], 12, IRON);
+        if (!headLast) head();
+        arm(near, false);
+        if (headLast) head();
+        if (x.bar) { const q = add(bar[0], barDir, 0.17); plate(q, 30, 37); rod(q, add(bar[0], barDir, 0.06), 6, STEEL); }
+      };
+    })();
+
+    // <exercise-character data-key="squat">: 화면에 보일 때만 움직이고, 안 보이면 멈춤 (배터리 절약)
+    // 휴대폰에서 '애니메이션 줄이기'를 켰으면 마무리 자세로 멈춘 그림
+    (() => {
+      const visible = new Set(), fresh = new Set();
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let frame = 0, last = 0;
+      // 한 번 왕복 3.3초: 힘주기 → 잠깐 멈춤 → 천천히 돌아오기 → 잠깐 멈춤
+      const beat = ms => {
+        const ease = v => (1 - Math.cos(Math.PI * v)) / 2, q = ms % 3300;
+        return q < 1100 ? ease(q / 1100) : q < 1450 ? 1 : q < 2950 ? 1 - ease((q - 1450) / 1500) : 0;
+      };
+      const paint = (el, t) => drawCharacter(el.firstElementChild, el.dataset.key, still.matches ? 1 : t);
+      const next = () => { if (!frame && (fresh.size || (visible.size && !still.matches))) frame = requestAnimationFrame(tick); };
+      function tick(now) {
+        frame = 0;
+        const t = beat(now);
+        fresh.forEach(el => paint(el, t));
+        fresh.clear();
+        if (now - last > 30) { last = now; visible.forEach(el => paint(el, t)); }
+        next();
+      }
+      const watcher = new IntersectionObserver(list => {
+        list.forEach(e => { if (e.isIntersecting) { visible.add(e.target); fresh.add(e.target); } else visible.delete(e.target); });
+        next();
+      });
+      customElements.define('exercise-character', class extends HTMLElement {
+        connectedCallback() {
+          if (!this.firstElementChild) this.appendChild(document.createElement('canvas'));
+          fresh.add(this); watcher.observe(this); next();
+        }
+        disconnectedCallback() { watcher.unobserve(this); visible.delete(this); fresh.delete(this); }
+      });
+    })();
+
+    function exerciseCharacterHtml(key) {
+      return `<exercise-character data-key="${key}" role="img" aria-label="${CHARACTER_SETUP[key].name} 동작"></exercise-character>`;
+    }
+    // 캐릭터가 있으면 캐릭터, 없으면 사진
+    function exerciseMediaHtml(key) {
+      return CHARACTER_SETUP[key] ? exerciseCharacterHtml(key) : exercisePhotoHtml(key);
+    }
+
     // 운동 이름별 전용 사진의 근육 지도
     Object.assign(EXERCISE_MUSCLES, {
       close_bench:{p:['triceps'],s:['chest','shoulders']},
@@ -3285,18 +3589,25 @@
       return null;
     }
 
-    // 운동 이름에 맞는 사진(없으면 고른 자세 그림)을 돌려줍니다
+    // 자세 설명에 쓸 운동: 캐릭터가 있는 운동은 이름대로 (런지에 스쿼트 설명이 나오던 것 방지)
+    function guideKeyForItem(item) {
+      const pk = photoKeyForName(item.name);
+      if (CHARACTER_SETUP[pk] && exerciseGuideLibrary[pk]) return pk;
+      return item.guideKey || inferGuideKeyFromName(item.name, item.cat);
+    }
+
+    // 운동 이름에 맞는 캐릭터나 사진(없으면 고른 자세 그림)을 돌려줍니다
     function exerciseVisualHtml(name, guideKey) {
       const pk = photoKeyForName(name);
       if (pk === 'svg') return ANIM_SVGS[guideKey] || (exerciseGuideLibrary[guideKey] || {}).svg || '';
-      if (pk) return exercisePhotoHtml(pk);
+      if (pk) return exerciseMediaHtml(pk);
       const g = exerciseGuideLibrary[guideKey] || exerciseGuideLibrary.bench_press;
       return g ? g.svg : '';
     }
 
     (function applyExercisePhotos() {
       EXERCISE_PHOTO_KEYS.forEach(k => {
-        if (exerciseGuideLibrary[k]) exerciseGuideLibrary[k].svg = exercisePhotoHtml(k);
+        if (exerciseGuideLibrary[k]) exerciseGuideLibrary[k].svg = exerciseMediaHtml(k);
       });
     })();
 
@@ -3460,6 +3771,7 @@
         total: ex.length,
         done: ex.filter(it => it.done).length,
         names: ex.map(it => it.name),
+        sets: ex.map(it => Number(it.sets) || 0),
         miss: ex.filter(it => !it.done).map(it => it.name)
       };
     }
@@ -4412,17 +4724,20 @@
     }
 
     function saveBedtimeWeightToDateHistory(dateStr, weightNum) {
-      const list = workoutData[currentDay] || [];
+      // 보고 있는 요일 탭이 아니라 그 날짜의 요일 루틴으로 기록
+      const existing = workoutHistory[dateStr] || {};
+      const day = existing.day || DAY_NAMES[new Date(dateStr + 'T00:00:00').getDay()];
+      const list = workoutData[day] || [];
       const doneItems = list.filter(i => i.done);
       const total = list.length;
       const doneCount = doneItems.length;
       const rate = total === 0 ? 0 : Math.round((doneCount / total) * 100);
       const totalVolume = calculateDayVolume(list, true);
 
-      const existing = workoutHistory[dateStr] || {};
       workoutHistory[dateStr] = {
+        ...existing,
         date: dateStr,
-        day: currentDay,
+        day,
         rate: rate,
         doneCount: doneCount,
         totalCount: total,
@@ -4604,7 +4919,7 @@
     // ★ 운동 자세 일러스트 아코디언 & 크게 보기 모달 (커스텀 하는법 연동 지원)
     // =====================================================
     function getResolvedGuideForItem(item) {
-      const gKey = item.guideKey || inferGuideKeyFromName(item.name, item.cat);
+      const gKey = guideKeyForItem(item);
       const baseGuide = exerciseGuideLibrary[gKey] || exerciseGuideLibrary.bench_press;
       return {
         target: item.customTarget || baseGuide.target,
@@ -4965,12 +5280,13 @@
       const item = list.find(i => i.id === id);
       if (!item) return;
 
-      const gKey = item.guideKey || inferGuideKeyFromName(item.name, item.cat);
+      const gKey = guideKeyForItem(item);
       const guide = exerciseGuideLibrary[gKey] || exerciseGuideLibrary.bench_press;
 
       document.getElementById('guide-modal-target').innerText = `🎯 타겟: ${guide.target}`;
       document.getElementById('guide-modal-title').innerText = item.name;
       document.getElementById('guide-modal-svg').innerHTML = exerciseVisualHtml(item.name, gKey);
+      renderGuideMedia(photoKeyForName(item.name) || gKey, false);
       document.getElementById('guide-modal-summary').innerText = `💡 핵심 요약: ${guide.summary}`;
 
       document.getElementById('guide-modal-steps').innerHTML = guide.steps.map((step, idx) => `
@@ -4985,6 +5301,21 @@
       document.getElementById('guide-modal-yt-link').href = `https://www.youtube.com/results?search_query=${cleanQuery}`;
 
       document.getElementById('guide-modal').classList.remove('hidden');
+    }
+
+    // 캐릭터가 있는 운동: 근육 색 설명 + [실제 사진 보기] ↔ [캐릭터 보기]
+    function renderGuideMedia(key, photo) {
+      const row = document.getElementById('guide-modal-media');
+      if (!CHARACTER_SETUP[key]) { row.innerHTML = ''; return; }
+      document.getElementById('guide-modal-svg').innerHTML = photo ? exercisePhotoHtml(key) : exerciseCharacterHtml(key);
+      row.innerHTML = `
+        <div class="flex items-center justify-between gap-3">
+          <div class="space-y-1 text-[11px] font-bold text-gray-300">${photo ? '' : `
+            <div class="flex items-center gap-1.5">${muscleDot('main')}주로 쓰는 근육</div>
+            <div class="flex items-center gap-1.5">${muscleDot('sub')}같이 쓰는 근육</div>`}
+          </div>
+          <button type="button" onclick="renderGuideMedia('${key}', ${!photo})" class="min-h-[44px] px-4 shrink-0 rounded-xl bg-[#212631] border border-gray-700 text-white font-bold text-xs">${photo ? '캐릭터 보기' : '실제 사진 보기'}</button>
+        </div>`;
     }
 
     function closeGuideModal() {
@@ -5134,6 +5465,7 @@
     }
 
     function renderRoutine() {
+      renderMuscleStrip();
       const container = document.getElementById('routine-container');
       container.innerHTML = '';
       Object.values(cardTimers).forEach(t => { if (t && t.running) t.remainingSec = timerRemaining(t); });
@@ -6009,6 +6341,7 @@
         exDone: countWorkoutItems(list).done,
         exercises: loggedExercises,
         workoutSec: wtDaySeconds(dateStr),
+        workoutSavedAt: Date.now(),
         savedAt: Date.now()
       };
 
@@ -6494,10 +6827,326 @@
 
     function renderAnalyticsDashboard() {
       renderWeeklyStampAndKpis();
+      renderMuscleCard();
       renderDayStatusDetail();
       renderBedtimeWeightTrendChart();
       renderWeightProgressionTable();
       renderHistoryLogList();
+    }
+
+    // =====================================================
+    // ★ 내 근육: 오늘 쓴 근육 · 회복도 · 균형도 (근력·복근 운동만 계산, 러닝·줄넘기는 제외)
+    // 세트: 주로 쓰는 근육은 1세트, 같이 쓰는 근육은 0.5세트로 셈
+    // 회복도: 한 근육을 10세트 하면 완전히 지친 것으로 보고 72시간에 걸쳐 회복 (적게 하면 더 빨리). 복근 운동은 맨몸이라 절반으로 계산
+    // 균형도: 최근 7일 부위별 세트(부위당 10세트까지만)의 평균 ÷ 가장 많이 채운 부위
+    // 기준: 부위당 주 10세트 정도(ACSM 2026 권고), 근력 운동 뒤 회복 48~72시간. 몸을 잰 값이 아니라 기록으로 계산한 예상값
+    // =====================================================
+    const MUSCLE_NAMES = {
+      chest: '가슴', shoulders: '어깨', rear_delts: '어깨 뒤', lats: '등', traps: '승모', lower_back: '허리', biceps: '이두', triceps: '삼두',
+      forearms: '전완', abs: '복근', obliques: '옆구리', quads: '허벅지 앞', hamstrings: '허벅지 뒤', glutes: '엉덩이', calves: '종아리'
+    };
+    const PART_MUSCLES = {
+      '가슴': ['chest'], '등': ['lats', 'traps', 'lower_back'], '어깨': ['shoulders', 'rear_delts'], '이두': ['biceps', 'forearms'],
+      '삼두': ['triceps'], '하체': ['quads', 'hamstrings', 'glutes', 'calves'], '복근': ['abs', 'obliques']
+    };
+    const WEEK_TARGET_SETS = 10, TIRED_SETS = 10, RECOVERY_HOURS = 72, RECOVERED_PCT = 90;
+    const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+    const isStrengthItem = i => i.cat === 'weight' || i.cat === 'abs';
+    const catalogByName = {};
+    function catalogOf(name) {
+      if (!(name in catalogByName)) catalogByName[name] = EXERCISE_CATALOG.find(c => c.name === name) || EXERCISE_CATALOG.find(c => liftKey(c.name) === liftKey(name)) || null;
+      return catalogByName[name];
+    }
+    // 이름만 남은 기록을 근력·복근 운동으로 되돌림 (줄넘기·러닝·식단이면 null)
+    function itemFromName(name) {
+      const c = catalogOf(name);
+      if (c) return isStrengthItem(c) ? { name, cat: c.cat, sets: c.recSets } : null;
+      if (/^\s*\[(복근|코어)/.test(name)) return { name, cat: 'abs' };
+      return inferPartStrict({ name, cat: 'weight' }) ? { name, cat: 'weight' } : null;
+    }
+
+    // 운동 하나의 부위와 쓰는 근육 { part, main, sub }
+    function muscleInfoOf(item) {
+      const cat = catalogOf(item.name), guideKey = item.guideKey || (cat && cat.guideKey), isAbs = item.cat === 'abs';
+      const byName = EXERCISE_MUSCLES[photoKeyForName(item.name)], used = byName || EXERCISE_MUSCLES[guideKey] || { p: [], s: [] };
+      let main = used.p, sub = used.s;
+      let part = isAbs ? '복근' : inferPartStrict({ name: item.name, cat: 'weight', bodyPart: item.bodyPart || (cat && cat.bodyPart) });
+      if (part === '팔') part = armTypeOf(item.name, guideKey) || '삼두';
+      if (isAbs) {
+        // 복근 운동에서 다리·어깨는 거드는 근육으로
+        const core = PART_MUSCLES['복근'];
+        sub = sub.concat(main.filter(m => !core.includes(m)));
+        main = main.filter(m => core.includes(m));
+      }
+      // 직접 추가한 운동: 이름의 부위와 고른 자세의 근육이 다르면 부위를 따름
+      if ((!byName || !main.length) && PART_MUSCLES[part] && !main.some(m => PART_MUSCLES[part].includes(m))) { main = [PART_MUSCLES[part][0]]; sub = []; }
+      if (!PART_MUSCLES[part]) part = Object.keys(PART_MUSCLES).find(p => PART_MUSCLES[p].includes(main[0])) || null;
+      return { part, main, sub };
+    }
+
+    // 그날 실제로 한 근력·복근 운동 [{ name, cat, sets … }]
+    // 세 가지 기록에서 운동마다 가장 많이 한 쪽: 이번 주 체크 상태 · 저장한 기록 · 그날 기억해 둔 목록(루틴이 바뀌어도 남음)
+    function strengthDoneOn(iso) {
+      if (iso > formatIsoDate(new Date())) return [];
+      const dayOf = d => DAY_NAMES[new Date(d + 'T00:00:00').getDay()], day = dayOf(iso);
+      const from = getMondayOfCurrentWeek(new Date(iso + 'T00:00:00')), to = new Date(from);
+      to.setDate(to.getDate() + 6);
+      const weekFrom = formatIsoDate(from), weekTo = formatIsoDate(to), thisWeek = weekFrom === formatIsoDate(getMondayOfCurrentWeek(new Date()));
+      const list = workoutData[day] || [], names = new Set(list.map(i => i.name)), snap = dayStatusSnap[iso] || {};
+
+      // [운동 완료 저장]으로 남긴 기록만 사용 (몸무게만 저장해도 기록이 생김). 그날 기억해 둔 목록이 없으면 예전 기록도 사용
+      let log = workoutHistory[iso];
+      if (log && !log.workoutSavedAt && (snap.names || log.day !== day)) log = null;
+      // 다른 요일 탭의 운동을 이 주의 다른 날짜로 저장했으면 한 날짜에서만 셈
+      const otherLogs = Object.values(workoutHistory).filter(h => h && h.workoutSavedAt && h.date !== iso && h.date >= weekFrom && h.date <= weekTo);
+      if (!log && otherLogs.some(h => h.day === day)) return [];
+      if (log && log.day !== day && otherLogs.some(h => dayOf(h.date) === log.day)) log = null;
+
+      const done = new Map();
+      const count = rows => {
+        const sum = new Map();   // 같은 운동을 두 번 넣었으면 더함
+        rows.forEach(([item, sets]) => { if (sets > 0) sum.set(item.name, { ...item, sets: sets + (sum.has(item.name) ? sum.get(item.name).sets : 0) }); });
+        sum.forEach((item, name) => { if (!done.has(name) || done.get(name).sets < item.sets) done.set(name, item); });
+      };
+      const allSets = item => Number(item.sets) || 3;
+
+      // 1) 체크 상태 ('그날 다 했어요'로 바꾼 날은 그날 루틴 전부)
+      if (thisWeek || snap.manual) count(list.filter(isStrengthItem).map(i => [i, snap.manual || i.done ? allSets(i) : Number(i.completedSets) || 0]));
+
+      // 2) 저장한 기록 (저장한 뒤 이름만 고친 운동은 1에서 이미 셈)
+      const logged = ((log && log.exercises) || []).filter(isStrengthItem);
+      const renamedIds = new Set(thisWeek ? list.filter(i => i.done && !logged.some(e => e.name === i.name)).map(i => i.id) : []);
+      count(logged.filter(e => names.has(e.name) || !renamedIds.has(e.id)).map(e => [e, allSets(e)]));
+
+      // 3) 그날 기억해 둔 목록에서 한 운동 (같은 자리에서 이름만 고친 운동은 1에서 이미 셈)
+      const seen = snap.names || [], missed = [...(snap.miss || [])], slots = list.filter(i => WORKOUT_CATS.includes(i.cat));
+      const renamed = (name, k) => thisWeek && slots.length === seen.length && slots[k].done && !names.has(name) && !seen.includes(slots[k].name);
+      const kept = [];
+      seen.forEach((name, k) => {
+        const at = missed.indexOf(name);
+        if (at >= 0) { missed.splice(at, 1); return; }
+        const item = list.find(i => i.name === name) || logged.find(e => e.name === name) || itemFromName(name);
+        if (item && isStrengthItem(item) && !renamed(name, k)) kept.push([item, (snap.sets && snap.sets[k]) || allSets(item)]);
+      });
+      count(kept);
+      return [...done.values()];
+    }
+
+    // 그날 운동이 끝난 시각: 운동 시간 기록 → [운동 완료 저장]을 누른 시각 → (모르면) 저녁 8시
+    function strengthEndTime(iso) {
+      const now = Date.now(), isToday = iso === formatIsoDate(new Date()), saved = (workoutHistory[iso] || {}).workoutSavedAt;
+      if (isToday && wtSession) return now;
+      const ends = (workoutTimeLog[iso] || []).map(x => x.end || 0);
+      if (ends.length) return Math.min(now, Math.max(...ends));
+      if (saved && formatIsoDate(new Date(saved)) === iso) return Math.min(now, saved);
+      return isToday ? now : new Date(iso + 'T20:00:00').getTime();
+    }
+
+    function lastSevenDays() {
+      return [6, 5, 4, 3, 2, 1, 0].map(n => { const d = new Date(); d.setDate(d.getDate() - n); return formatIsoDate(d); });
+    }
+
+    // 오늘: { parts: {부위: 세트}, main: [근육], sub: [근육] }
+    function musclesToday() {
+      const parts = {}, main = new Set(), sub = new Set();
+      strengthDoneOn(formatIsoDate(new Date())).forEach(item => {
+        const info = muscleInfoOf(item);
+        if (info.part) parts[info.part] = (parts[info.part] || 0) + item.sets;
+        info.main.forEach(m => main.add(m));
+        info.sub.forEach(m => sub.add(m));
+      });
+      const order = set => Object.keys(MUSCLE_NAMES).filter(m => set.has(m));
+      return { parts, main: order(main), sub: order(sub).filter(m => !main.has(m)) };
+    }
+
+    // 회복도: { 근육: { pct, hours } }, hours = 회복됨(90%)까지 남은 시간
+    function muscleRecovery() {
+      const tired = {}, at = {}, rest = (m, t) => Math.max(0, (tired[m] || 0) - (t - (at[m] || t)) / 3600000 / RECOVERY_HOURS);
+      lastSevenDays().forEach(iso => {
+        const load = {}, items = strengthDoneOn(iso);
+        if (!items.length) return;
+        items.forEach(item => {
+          const info = muscleInfoOf(item), sets = item.sets * (item.cat === 'abs' ? 0.5 : 1);
+          info.main.forEach(m => { load[m] = (load[m] || 0) + sets; });
+          info.sub.forEach(m => { load[m] = (load[m] || 0) + sets * 0.5; });
+        });
+        const t = strengthEndTime(iso);
+        Object.keys(load).forEach(m => { tired[m] = Math.min(1, rest(m, t) + load[m] / TIRED_SETS); at[m] = t; });
+      });
+      const now = Date.now(), out = {};
+      Object.keys(MUSCLE_NAMES).forEach(m => {
+        const left = rest(m, now);
+        out[m] = { pct: Math.round((1 - left) * 100), hours: Math.max(0, (left - (1 - RECOVERED_PCT / 100)) * RECOVERY_HOURS) };
+      });
+      return out;
+    }
+
+    // 균형도: { sets: {부위: 최근 7일 세트}, pct }
+    function muscleBalance() {
+      const sets = {};
+      Object.keys(PART_MUSCLES).forEach(p => { sets[p] = 0; });
+      lastSevenDays().forEach(iso => {
+        strengthDoneOn(iso).forEach(item => { const { part } = muscleInfoOf(item); if (part) sets[part] += item.sets; });
+      });
+      const filled = Object.values(sets).map(n => Math.min(1, n / WEEK_TARGET_SETS)), top = Math.max(...filled);
+      return { sets, pct: top ? Math.round(filled.reduce((a, b) => a + b, 0) / filled.length / top * 100) : null };
+    }
+
+    // "내일 점심쯤" 처럼 언제 회복되는지
+    function recoveryTimeLabel(hours) {
+      const d = new Date(Date.now() + hours * 3600000), h = d.getHours();
+      const days = Math.round((new Date(formatIsoDate(d) + 'T00:00:00') - new Date(formatIsoDate(new Date()) + 'T00:00:00')) / 86400000);
+      const part = h < 6 ? '새벽' : h < 11 ? '아침' : h < 14 ? '점심' : h < 18 ? '오후' : h < 22 ? '저녁' : '밤';
+      return `${['오늘', '내일', '모레'][days] || DAY_NAMES[d.getDay()] + '요일'} ${part}`;
+    }
+
+    // 몸 그림 (왼쪽 = 앞, 오른쪽 = 뒤). levels: { 근육: MUSCLE_COLORS 의 단계 }
+    // 오른쪽 반만 그려 두고 좌우로 뒤집어 씀. 근육 이름은 EXERCISE_MUSCLES 와 같음
+    const BODY_MAP_FRONT = {
+      shoulders: '<ellipse cx="25" cy="45" rx="7" ry="7.4"/>',
+      chest: '<path d="M1 42.5C7 40 14.5 40.5 18 44c1.2 6.5-2 13.2-9 13.8-4 .3-7.2-1-8-3z"/>',
+      biceps: '<ellipse cx="30.2" cy="61" rx="4.4" ry="8.2" transform="rotate(-15 30.2 61)"/>',
+      forearms: '<ellipse cx="35.8" cy="84" rx="3.7" ry="9" transform="rotate(-11 35.8 84)"/>',
+      abs: '<rect x="1" y="60.5" width="6.4" height="7" rx="2.2"/><rect x="1" y="69" width="6.4" height="7" rx="2.2"/><rect x="1" y="77.5" width="6.4" height="10.5" rx="2.6"/>',
+      obliques: '<path d="M9 61.5c3.2-.4 6-1.8 7.8-4 .4 10.5-.6 21-2.8 30L9 88z"/>',
+      quads: '<path d="M10.6 97c5-2 9 3 8.9 13-.1 9.5-2.5 17-5.5 17.5-3.5-3-5-19-3.4-30.5z"/><path d="M8.6 99c-.8 10.5.8 20 .4 25.5-3.5 1.5-6.5-8-6-17.5.2-5 2.6-8.5 5.6-8z"/>',
+      calves: '<ellipse cx="15.6" cy="147" rx="2.7" ry="10.5"/><ellipse cx="9.4" cy="146" rx="2.5" ry="9.5"/>'
+    };
+    const BODY_MAP_BACK = {
+      traps: '<path d="M0 32.5c2 4.5 7 7 16 8.5-5 3.5-10 8-11.4 14.5C3.5 61 2 65.5 0 68.5z"/>',
+      rear_delts: '<ellipse cx="25" cy="45" rx="7" ry="7.4"/>',
+      triceps: '<ellipse cx="30.2" cy="60.5" rx="4.6" ry="9" transform="rotate(-15 30.2 60.5)"/>',
+      forearms: '<ellipse cx="35.8" cy="84" rx="3.7" ry="9" transform="rotate(-11 35.8 84)"/>',
+      lats: '<path d="M6.5 55.5C8.5 50.5 13 46.5 17.5 46c2.5 9-.5 24.5-9.5 32.5-2.5-4-3.8-8.5-3.9-12 1.2-3.5 1.7-7 2.4-11z"/>',
+      lower_back: '<path d="M1 71.5c.9-1.2 1.7-2.5 2.3-4 .7 5.5 2.7 10.5 5.7 14.5l.3 6H1z"/>',
+      glutes: '<path d="M1 91.5c5-2 13-2 16.5 1.5 2.5 5.5.5 13-6.5 14-5 .7-9-1-10-4.5z"/>',
+      hamstrings: '<ellipse cx="14.8" cy="120" rx="4.1" ry="11.5"/><ellipse cx="6.5" cy="120.5" rx="3.3" ry="11"/>',
+      calves: '<ellipse cx="15.7" cy="146" rx="3.3" ry="11"/><ellipse cx="9.2" cy="145.5" rx="3" ry="12"/>'
+    };
+    function bodyMapSvg(levels, label) {
+      const LINE = '#1a1420', BODY = '#2f3a4f', SKIN = '#f6bd94';
+      const both = s => `<g>${s}</g><g transform="scale(-1 1)">${s}</g>`;
+      const limbs = '<path d="M25 46l8 25 5.5 25" stroke-width="W1"/><path d="M10.5 94l1.7 34 .3 38" stroke-width="W2"/>';
+      const trunk = '<path d="M-17 43h34l-4 24v24h-26v-24z" stroke-width="W3"/>';
+      const body = (add, color) => {
+        const fill = s => s.replace('W1', 11 + add).replace('W2', 18 + add).replace('W3', 14 + add);
+        return `<g fill="${color}" stroke="${color}" stroke-linejoin="round" stroke-linecap="round">${both(fill(limbs).replace(/<path/g, '<path fill="none"'))}${fill(trunk)}<path d="M0 26v10" stroke-width="${10 + add}"/>${both(`<path d="M12.5 172h5.5" stroke-width="${9 + add}"/>`)}</g>`;
+      };
+      const hand = both(`<circle cx="39.8" cy="102" r="5" fill="${SKIN}" stroke="${LINE}" stroke-width="2"/>`);
+      const muscles = map => Object.keys(map).map(m => {
+        const level = levels[m] || 'none';
+        return `<g data-m="${m}" data-level="${level}" fill="${MUSCLE_COLORS[level]}"><title>${MUSCLE_NAMES[m]}</title>${both(map[m])}</g>`;
+      }).join('');
+      // 얼굴 원(반지름 12.5) 안에 딱 맞게 그린 머리카락과 머리띠
+      const head = back => `<circle cx="0" cy="16.5" r="13.5" fill="${LINE}"/><circle cx="0" cy="16.5" r="12.5" fill="${SKIN}"/>
+        <path d="${back ? 'M-10.7 23A12.5 12.5 0 1 1 10.7 23Q0 28-10.7 23z' : 'M-11.8 12.5A12.5 12.5 0 0 1 11.8 12.5Q0 7.5-11.8 12.5z'}" fill="#5a3524"/>
+        <path d="M-10 9Q0 12 10 9A12.5 12.5 0 0 1 12.1 13.5Q0 16.5-12.1 13.5A12.5 12.5 0 0 1-10 9z" fill="#00e676"/>
+        ${back ? '' : `<ellipse cx="-4.5" cy="18.5" rx="1.2" ry="1.8" fill="${LINE}"/><ellipse cx="4.5" cy="18.5" rx="1.2" ry="1.8" fill="${LINE}"/><path d="M-2.5 22.8q2.5 2.2 5 0" fill="none" stroke="${LINE}" stroke-width="1.2" stroke-linecap="round"/>`}`;
+      const figure = (x, map, back) => `<g transform="translate(${x} 0)">${hand}${body(4, LINE)}${body(0, BODY)}${muscles(map)}${head(back)}</g>`;
+      return `<svg viewBox="0 0 220 182" class="block w-full h-auto" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${figure(55, BODY_MAP_FRONT, false)}${figure(165, BODY_MAP_BACK, true)}</svg>`;
+    }
+
+    const MUSCLE_COLORS = {
+      none: '#465066',
+      main: '#ff4f45', sub: '#ffa25e',                     // 오늘 (운동 캐릭터와 같은 색)
+      low: '#ff4f45', mid: '#ffd54f', ready: '#22a565',    // 회복도 (색약에서도 구분되는 조합)
+      w1: '#2b6f97', w2: '#2a93c9', w3: '#29b6f6'          // 균형도 (많이 할수록 밝은 파랑)
+    };
+    const muscleDot = level => `<i class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:${MUSCLE_COLORS[level]}" aria-hidden="true"></i>`;
+    const muscleNamesText = list => list.map(m => MUSCLE_NAMES[m]).join(' · ');
+    function todayMuscleLevels(today) {
+      const levels = {};
+      today.sub.forEach(m => { levels[m] = 'sub'; });
+      today.main.forEach(m => { levels[m] = 'main'; });
+      return levels;
+    }
+
+    // 막대 한 줄: 이름 | 막대 | 숫자 | (덧붙이는 말)
+    function muscleRowHtml(key, name, ratio, level, value, note) {
+      return `<div data-row="${key}" class="flex items-center gap-2.5 min-h-[26px]">
+          <span class="w-[62px] shrink-0 text-[13px] font-bold text-gray-200 whitespace-nowrap">${name}</span>
+          <span class="flex-1 min-w-0 h-2 rounded-full overflow-hidden bg-white/[0.07]"><span class="block h-full rounded-full" style="width:${Math.round(Math.min(1, ratio) * 100)}%;background:${MUSCLE_COLORS[level]}"></span></span>
+          <span class="w-[46px] shrink-0 text-right text-[13px] font-extrabold text-white tabular-nums whitespace-nowrap">${value}</span>
+          ${note === undefined ? '' : `<span class="w-[68px] shrink-0 text-right text-[11px] text-gray-400 whitespace-nowrap">${note}</span>`}
+        </div>`;
+    }
+
+    let muscleView = null;   // today | recovery | balance (null = 오늘 운동했으면 오늘, 아니면 회복도)
+    function setMuscleView(view) { muscleView = view; renderMuscleCard(); }
+
+    function renderMuscleCard() {
+      const card = document.getElementById('muscle-card');
+      if (!card) return;
+      const today = musclesToday(), hasToday = today.main.length > 0;
+      const view = muscleView || (hasToday ? 'today' : 'recovery');
+      let levels = {}, label = '', body = '';
+
+      if (view === 'today') {
+        levels = todayMuscleLevels(today);
+        label = hasToday ? `오늘 쓴 근육: ${muscleNamesText(today.main)}` : '오늘 쓴 근육 없음';
+        const top = Math.max(1, ...Object.values(today.parts));
+        body = hasToday ? `
+          <div class="space-y-1 text-[13px] leading-snug">
+            <div class="flex items-baseline gap-2">${muscleDot('main')}<span class="text-gray-400 shrink-0">주로 쓴 근육</span> <b class="text-white">${muscleNamesText(today.main)}</b></div>
+            ${today.sub.length ? `<div class="flex items-baseline gap-2">${muscleDot('sub')}<span class="text-gray-400 shrink-0">같이 쓴 근육</span> <b class="text-gray-200">${muscleNamesText(today.sub)}</b></div>` : ''}
+          </div>
+          <div class="mt-3 pt-3 border-t border-gray-800">${Object.keys(PART_MUSCLES).filter(p => today.parts[p]).map(p => muscleRowHtml(p, p, today.parts[p] / top, 'main', `${today.parts[p]}세트`)).join('')}</div>`
+          : '<p class="text-[13px] text-gray-300 text-center py-1">오늘 한 근력 운동이 아직 없어요.<br>세트를 체크하면 쓴 근육이 바로 칠해져요.</p>';
+        body += '<p class="text-[11px] text-gray-500 mt-2.5">근력·복근 운동만 계산해요. 러닝과 줄넘기는 빼요.</p>';
+      } else if (view === 'recovery') {
+        const rec = muscleRecovery(), all = Object.keys(rec);
+        const tired = all.filter(m => rec[m].pct < RECOVERED_PCT).sort((a, b) => rec[a].pct - rec[b].pct), ready = all.filter(m => !tired.includes(m));
+        all.forEach(m => { levels[m] = rec[m].pct >= RECOVERED_PCT ? 'ready' : rec[m].pct < 50 ? 'low' : 'mid'; });
+        label = tired.length ? `회복 중인 근육: ${muscleNamesText(tired)}` : '모든 근육이 회복됨';
+        body = `
+          <div class="flex items-center justify-between gap-2 text-[11px] text-gray-400 mb-1.5">
+            <span class="flex items-center gap-3">${[['low', '휴식 필요'], ['mid', '회복 중'], ['ready', '회복됨']].map(([l, t]) => `<span class="inline-flex items-center gap-1.5 whitespace-nowrap">${muscleDot(l)}${t}</span>`).join('')}</span>
+            ${tired.length ? '<span class="shrink-0">회복 예상</span>' : ''}
+          </div>
+          ${tired.map(m => muscleRowHtml(m, MUSCLE_NAMES[m], rec[m].pct / 100, levels[m], `${rec[m].pct}%`, recoveryTimeLabel(rec[m].hours))).join('')}
+          <p class="text-[13px] text-gray-300 leading-snug ${tired.length ? 'mt-2.5 pt-2.5 border-t border-gray-800' : ''}">${tired.length ? `<b class="text-white">회복됨</b> ${muscleNamesText(ready)}` : '모두 회복됐어요. 어느 부위든 운동해도 좋아요.'}</p>
+          <p class="text-[11px] text-gray-500 mt-2.5">운동 기록으로 계산한 예상이에요. 많이 한 근육은 72시간쯤, 적게 한 근육은 더 빨리 회복돼요. 통증이 있으면 쉬세요.</p>`;
+      } else {
+        const bal = muscleBalance(), parts = Object.keys(bal.sets), low = Math.min(...Object.values(bal.sets));
+        const short = parts.filter(p => bal.sets[p] < WEEK_TARGET_SETS && bal.sets[p] <= Math.max(low, WEEK_TARGET_SETS * 0.6)).sort((a, b) => bal.sets[a] - bal.sets[b]);
+        parts.forEach(p => { const r = bal.sets[p] / WEEK_TARGET_SETS; PART_MUSCLES[p].forEach(m => { levels[m] = !r ? 'none' : r < 0.7 ? 'w1' : r < 1 ? 'w2' : 'w3'; }); });
+        label = bal.pct === null ? '최근 7일 운동 기록 없음' : `운동 균형도 ${bal.pct}%`;
+        body = bal.pct === null
+          ? '<p class="text-[13px] text-gray-300 text-center py-1">최근 7일 동안 한 근력 운동이 없어요.<br>세트를 체크하면 부위별로 쌓여요.</p>'
+          : `<div class="flex items-center gap-3 mb-2.5">
+              <span class="text-[32px] font-black text-white leading-none">${bal.pct}%</span>
+              <span class="min-w-0 text-[13px] text-gray-300 leading-snug">${short.length ? `<b class="text-white">${short.join(' · ')}</b> 운동이 부족해요.` : '모든 부위를 고르게 하고 있어요.'}</span>
+            </div>
+            ${parts.map(p => muscleRowHtml(p, p, bal.sets[p] / WEEK_TARGET_SETS, 'w3', `${bal.sets[p]}세트`)).join('')}
+            <p class="text-[11px] text-gray-500 mt-2.5">최근 7일 기록이에요. 부위마다 10세트면 막대가 꽉 차고, 고르게 할수록 100%에 가까워요.</p>`;
+      }
+
+      card.innerHTML = `
+        <h3 class="text-[15px] font-extrabold text-white mb-3">💪 내 근육</h3>
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#12161f] border border-[#2a303c]" role="group" aria-label="근육 보기 바꾸기">
+          ${[['today', '오늘'], ['recovery', '회복도'], ['balance', '균형도']].map(([v, name]) => `<button type="button" data-muscle-view="${v}" onclick="setMuscleView('${v}')" aria-pressed="${v === view}" class="min-h-[44px] rounded-lg text-[13px] font-extrabold transition ${v === view ? 'bg-[#29b6f6] text-black' : 'text-gray-400'}">${name}</button>`).join('')}
+        </div>
+        <div class="mx-auto my-3 w-full max-w-[260px]">${bodyMapSvg(levels, label)}</div>
+        ${body}`;
+    }
+
+    // 오늘의 운동 탭: 오늘 쓴 근육 한 줄 (누르면 지표 탭의 회복도로)
+    function renderMuscleStrip() {
+      const strip = document.getElementById('muscle-strip');
+      if (!strip) return;
+      const today = musclesToday(), parts = Object.keys(PART_MUSCLES).filter(p => today.parts[p]);
+      strip.innerHTML = `
+        <span class="w-[58px] shrink-0 block">${bodyMapSvg(todayMuscleLevels(today))}</span>
+        <span class="flex-1 min-w-0 text-left">
+          <span class="block text-[11px] font-bold text-gray-400">오늘 쓴 근육</span>
+          <span class="block text-[13px] font-extrabold leading-snug line-clamp-2 ${parts.length ? 'text-white' : 'text-gray-400'}">${parts.length ? parts.map((p, i) => `<span class="whitespace-nowrap">${p} ${today.parts[p]}세트${i < parts.length - 1 ? ' ·' : ''}</span>`).join(' ') : '아직 없어요'}</span>
+        </span>
+        <span class="shrink-0 text-[11px] font-bold text-[#29b6f6]">회복도 · 균형도 ›</span>`;
+    }
+    function openMuscleCard() {
+      muscleView = 'recovery';
+      switchMainView('analytics');
+      document.getElementById('muscle-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     // =====================================================
