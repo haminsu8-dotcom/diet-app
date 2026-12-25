@@ -2206,7 +2206,7 @@
         bodyPart: '복근',
         cat: 'abs',
         guideKey: 'crunch',
-        target: '내·외복사근(러브핸들 제거) · 코어 회전력',
+        target: '내·외복사근(옆구리) · 코어 회전력',
         detail: '앉아서 상체를 45도 뒤로 기울인 채 복부 힘으로 몸통을 좌우로 회전하기',
         steps: [
           '바닥에 앉아 무릎을 살짝 구부리고 상체를 뒤로 45도 기울여 복부에 텐션을 줍니다.',
@@ -2976,6 +2976,8 @@
     EXTRA_GUIDE_LABELS.dip_machine = '🔽 딥스 머신 (삼두 메인)';
     EXTRA_GUIDE_LABELS.preacher_curl_machine = '💪 프리처 컬 머신 (이두 고립)';
 
+    // 직접 쓴 기본 자세 설명만 따로 기억 (아래에서 도감 문구로 채우는 묶음은 제외)
+    const BASIC_GUIDES = { ...exerciseGuideLibrary };
     (function applyAnimatedGuides() {
       EXERCISE_CATALOG.forEach(c => {
         if (!exerciseGuideLibrary[c.guideKey]) {
@@ -3589,10 +3591,8 @@
       return null;
     }
 
-    // 자세 설명에 쓸 운동: 캐릭터가 있는 운동은 이름대로 (런지에 스쿼트 설명이 나오던 것 방지)
+    // 고른 자세 (이름을 모르는 운동의 그림과 설명에 씀)
     function guideKeyForItem(item) {
-      const pk = photoKeyForName(item.name);
-      if (CHARACTER_SETUP[pk] && exerciseGuideLibrary[pk]) return pk;
       return item.guideKey || inferGuideKeyFromName(item.name, item.cat);
     }
 
@@ -4918,14 +4918,140 @@
     // =====================================================
     // ★ 운동 자세 일러스트 아코디언 & 크게 보기 모달 (커스텀 하는법 연동 지원)
     // =====================================================
+    // 도감에 없는 이름의 설명: 두 운동을 함께 하는 항목, 스트레칭, 산책, 인터벌이 아닌 러닝
+    const NAME_GUIDES = [
+      [/레그\s*익스텐션.*레그\s*컬/, {
+        target: '대퇴사두근(허벅지 앞) · 햄스트링(허벅지 뒤)',
+        summary: '레그 익스텐션으로 허벅지 앞, 레그 컬로 허벅지 뒤를 따로 자극 · 정점에서 1초 수축',
+        steps: [
+          '레그 익스텐션: 머신에 앉아 무릎을 기구의 회전축에 맞추고 패드를 발목 위에 둡니다.',
+          '엉덩이를 시트에 붙인 채 다리를 앞으로 쭉 펴고, 1초 조인 뒤 천천히 버티며 내립니다.',
+          '레그 컬: 머신에 엎드려(앉는 머신은 앉아서) 발목 뒤에 롤 패드를 맞추고 몸을 패드에 붙입니다.',
+          '허벅지 뒤쪽 힘으로 뒤꿈치를 엉덩이 쪽으로 감고, 1초 조인 뒤 천천히 다리를 폅니다.'
+        ],
+        tip: '⚠️ 주의: 반동을 쓰거나 엉덩이가 패드에서 뜨면 무게를 낮추세요. 💨 호흡: 힘을 줄 때 내쉬고, 돌아올 때 들이마십니다.'
+      }],
+      [/암\s*풀\s*다운.*랫\s*풀\s*다운/, {
+        target: '광배근(등 너비) · 대원근',
+        summary: '암풀다운은 팔을 편 채, 랫풀다운은 팔꿈치를 내리며 · 둘 다 겨드랑이 아래(광배근) 힘으로 당기기',
+        steps: [
+          '암풀다운: 케이블 앞에 서서 상체를 30도쯤 숙이고 바를 어깨너비로 잡습니다.',
+          '팔꿈치를 살짝만 구부려 고정한 채 바를 허벅지까지 누르고, 1초 조인 뒤 눈높이까지 천천히 올립니다.',
+          '랫풀다운: 바를 어깨너비보다 1.5배 넓게 잡고 앉아 허벅지 패드에 다리를 고정합니다.',
+          '어깨를 먼저 내리고 팔꿈치를 옆구리로 끌어내려 바를 쇄골 아래까지 당긴 뒤, 천천히 팔을 폅니다.'
+        ],
+        tip: '💨 호흡: 바를 내릴 때 내쉬고, 올릴 때 들이마십니다. 어깨가 으쓱 올라가면 무게를 낮추세요.'
+      }],
+      [/데드\s*버그.*버드\s*독/, {
+        target: '복횡근(속근육) · 척추기립근 · 둔근',
+        summary: '허리를 고정한 채 반대쪽 팔과 다리를 번갈아 뻗는 코어 안정 운동 2가지',
+        steps: [
+          '데드버그: 바닥에 누워 양팔을 천장으로 뻗고 무릎을 90도로 들어 올립니다. 허리는 바닥에 밀착합니다.',
+          '숨을 내뱉으며 오른팔과 왼다리를 바닥 가까이 천천히 뻗었다가 돌아오고, 반대쪽도 번갈아 합니다.',
+          '버드독: 네발로 엎드려 손은 어깨 아래, 무릎은 골반 아래에 두고 허리를 평평하게 유지합니다.',
+          '오른팔과 왼다리를 몸통 높이까지만 뻗어 잠깐 멈췄다가 돌아오고, 반대쪽도 번갈아 합니다.'
+        ],
+        tip: '⚠️ 주의: 속도보다 허리 고정이 먼저예요. 누웠을 때 허리가 뜨거나 엎드렸을 때 허리가 꺾이면 팔다리를 덜 뻗으세요.'
+      }],
+      [/폼\s*롤러|스트레칭/, {
+        target: '전신 근육 이완 · 관절 가동성',
+        summary: '폼롤러로 뭉친 근육을 풀고, 이어서 가볍게 늘려 주기',
+        steps: [
+          '허벅지·종아리·엉덩이·등 위쪽을 차례로 폼롤러에 올리고 부위마다 1분쯤 천천히 굴립니다.',
+          '뭉친 곳에서는 잠깐 멈추고 숨을 길게 내쉬며 힘을 뺍니다.',
+          '이어서 가슴·허벅지 앞뒤·종아리를 늘리고, 당기는 느낌이 드는 곳에서 20~30초씩 멈춥니다.'
+        ],
+        tip: '⚠️ 주의: 허리와 관절은 폼롤러로 직접 굴리지 마세요. 아프면 힘을 줄이고, 숨을 참지 않습니다.'
+      }],
+      [/산책|회복\s*워킹/, {
+        target: '가벼운 유산소 · 회복',
+        summary: '30~40분 · 옆 사람과 편하게 이야기할 수 있는 속도로 걷기',
+        steps: [
+          '처음 5분은 천천히 걸으며 몸을 풉니다.',
+          '시선은 앞을 보고 어깨 힘을 뺀 채, 숨이 차지 않는 속도로 20~30분 걷습니다.',
+          '마지막 5분은 속도를 더 늦추고 호흡을 정리합니다.'
+        ],
+        tip: '💡 팁: 쉬는 날이니 땀이 날 만큼 빨리 걷지 않아도 돼요. 다리가 무거우면 시간을 줄이세요.'
+      }],
+      [/경사도\s*워킹.*조깅/, {
+        target: '심폐지구력 · 체지방 연소 · 둔근',
+        summary: '경사도 4~6% 빠른 걸음에 가벼운 조깅을 섞어 60분',
+        steps: [
+          '워밍업(5분): 경사 없이 속도 5.0~5.5로 가볍게 걷습니다.',
+          '본운동(50분): 경사도 4~6%, 속도 5.0~5.8로 빠르게 걷고, 중간중간 경사를 내려 속도 7.0~7.5로 가볍게 조깅합니다.',
+          '쿨다운(5분): 경사를 내리고 천천히 걸으며 호흡을 정리합니다.'
+        ],
+        tip: '💡 팁: 손잡이를 잡으면 효과가 줄어요. 팔을 앞뒤로 흔들며 걷고, 무릎이 불편하면 조깅 없이 걷기만 하세요.'
+      }],
+      [/지속주.*(걸음|걷기)/, {
+        target: '심폐지구력 · 체지방 연소',
+        summary: '무릎에 부담 없는 속도를 골라 같은 속도로 60분',
+        steps: [
+          '워밍업(5분): 속도 5.0~5.5로 가볍게 걷습니다.',
+          '본운동(50분): 빠른 걸음(속도 5.5~6.5)이나 가벼운 조깅(속도 7.0~7.5) 중 편한 쪽을 골라 같은 속도로 이어 갑니다.',
+          '쿨다운(5분): 속도 4.5~5.0으로 걸으며 마무리합니다.'
+        ],
+        tip: '💡 팁: 하체 운동을 한 날은 걷기를 고르면 무릎 부담이 적어요. 말을 못 할 만큼 숨이 차면 속도를 0.5 낮추세요.'
+      }],
+      [/지속주/, {
+        target: '심폐지구력 · 체지방 연소',
+        summary: '처음부터 끝까지 일정한 속도로 60분 (앞뒤 5분은 걷기)',
+        steps: [
+          '워밍업(5분): 속도 5.0~5.5로 가볍게 걷습니다.',
+          '본운동(50분): 속도 7.5~8.5로 숨이 조금 찬 정도를 일정하게 유지합니다.',
+          '쿨다운(5분): 속도 4.5~5.0으로 걸으며 마무리합니다.'
+        ],
+        tip: '💡 팁: 말을 못 할 만큼 숨이 차면 속도를 0.5 낮추세요.'
+      }]
+    ];
+    const guideOfCatalog = c => ({ target: c.target, summary: c.detail, steps: c.steps, tip: c.tip });
+    // 사진마다 대표 운동 하나 (도감에서 처음 나오는 것). 기본 자세 설명(BASIC_GUIDES)은 이 운동의 설명이에요
+    const PHOTO_EXERCISE = {};
+    EXERCISE_CATALOG.forEach(c => {
+      const key = photoKeyForName(c.name);
+      if (key && key !== 'svg' && !PHOTO_EXERCISE[key]) PHOTO_EXERCISE[key] = c;
+    });
+
+    // 운동 이름으로 그 운동의 설명 찾기 (모르는 이름 · 식단 · 몸무게는 null)
+    function guideByName(item) {
+      if (!['weight', 'abs', 'cardio', 'morning'].includes(item.cat)) return null;
+      const name = String(item.name || ''), key = photoKeyForName(name);
+      const special = NAME_GUIDES.find(([re]) => re.test(name));
+      if (special) return special[1];
+      const main = PHOTO_EXERCISE[key], c = catalogOf(name) || main;
+      if (!c) return null;
+      return c === main && BASIC_GUIDES[key] || guideOfCatalog(c);
+    }
+
+    // 앱이 채워 넣는 문구 모음. 저장된 문구가 여기 있으면 직접 쓴 게 아니므로 이름에 맞는 설명으로 보여줌
+    // (수정 창에서 무게만 고쳐도 설명이 함께 저장되기 때문)
+    const STOCK_GUIDE = { target: new Set(), summary: new Set(), steps: new Set(), tip: new Set() };
+    Object.values(exerciseGuideLibrary).concat(EXERCISE_CATALOG.map(guideOfCatalog), NAME_GUIDES.map(g => g[1]), [
+      // 예전 도감 문구
+      { target: '내측 대흉근 · 삼두근 · 코어' },
+      { target: '내·외복사근(러브핸들 제거) · 코어 회전력' },
+      { steps: ['케이블 옆에 서서 먼 쪽 손으로 손잡이를 잡습니다.', '팔꿈치를 살짝 굽힌 채 어깨 높이까지 옆으로 듭니다.', '천천히 버티며 내립니다. (한 팔 기준)'] },
+      { summary: '골반을 패드에 밀착하고 반동 없이 뒤꿈치를 엉덩이 쪽으로 감아 올리기', steps: ['머신에 엎드리거나 앉아 아킬레스건 위쪽에 롤 패드를 위치시킵니다.', '허리 반동을 쓰지 않고 허벅지 뒤쪽 힘으로만 패드를 엉덩이 쪽으로 감아 올립니다.', '최대 수축 지점에서 잠시 멈췄다가 천천히 저항을 느끼며 폅니다.'] },
+      { summary: '펙덱 머신을 반대로 앉거나 덤벨을 들고 상체를 숙여 팔을 옆으로 벌리기', steps: ['머신에 가슴을 패드에 대고 앉아(또는 덤벨을 들고 상체를 숙여) 팔꿈치를 살짝 구부린 채 손잡이를 잡습니다.', '날개뼈를 모으며 양팔을 옆·뒤로 벌려 뒤 어깨가 수축되는 것을 느낍니다.', '정점에서 1초 멈춘 뒤 팔 힘이 아닌 어깨의 힘으로 버티며 천천히 돌아옵니다.'] }
+    ]).forEach(g => ['target', 'summary', 'steps', 'tip'].forEach(f => { if (g[f]) STOCK_GUIDE[f].add([].concat(g[f]).join('\n')); }));
+    // 기본 루틴에 적힌 한 줄 메모와 빈칸 대신 넣는 말 (자세 창의 핵심 요약으로는 쓰지 않음)
+    const DEFAULT_MEMOS = new Set(Object.values(defaultData).flat().map(i => i.detail).concat('자유 세트', '정확한 자세와 호흡에 집중하여 수행'));
+
+    // 화면에 보여줄 설명: 직접 쓴 것 → 운동 이름에 맞는 설명 → 고른 자세의 설명
     function getResolvedGuideForItem(item) {
       const gKey = guideKeyForItem(item);
-      const baseGuide = exerciseGuideLibrary[gKey] || exerciseGuideLibrary.bench_press;
+      const own = guideByName(item);
+      const base = own || exerciseGuideLibrary[gKey] || exerciseGuideLibrary.bench_press;
+      const picked = item.guidePicked === item.name; // 이 운동에 다른 자세를 일부러 골랐으면 고른 설명 그대로
+      const pick = (field, saved) => {
+        const text = [].concat(saved || []).join('\n');
+        return text && (picked || !own || !STOCK_GUIDE[field].has(text)) ? saved : base[field];
+      };
       return {
-        target: item.customTarget || baseGuide.target,
-        summary: item.detail || baseGuide.summary,
-        steps: (item.customSteps && item.customSteps.length > 0) ? item.customSteps : baseGuide.steps,
-        tip: item.customTip || baseGuide.tip,
+        target: pick('target', item.customTarget),
+        summary: pick('summary', DEFAULT_MEMOS.has(item.detail) ? '' : item.detail),
+        steps: pick('steps', item.customSteps),
+        tip: pick('tip', item.customTip),
         svg: exerciseVisualHtml(item.name, gKey)
       };
     }
@@ -4935,34 +5061,17 @@
       renderRoutine();
     }
 
-    function openGuideModal(id) {
-      const list = workoutData[currentDay] || [];
-      const item = list.find(i => i.id === id);
-      if (!item) return;
-
-      const guide = getResolvedGuideForItem(item);
-
-      document.getElementById('guide-modal-target').innerText = `🎯 타겟: ${guide.target}`;
-      document.getElementById('guide-modal-title').innerText = item.name;
-      document.getElementById('guide-modal-svg').innerHTML = guide.svg;
-      document.getElementById('guide-modal-summary').innerText = `💡 핵심 요약: ${guide.summary}`;
-
-      document.getElementById('guide-modal-steps').innerHTML = guide.steps.map((step, idx) => `
-        <div class="flex items-start gap-2 bg-[#12151c] p-2.5 rounded-xl border border-gray-800">
-          <span class="w-5 h-5 rounded-full bg-[#29b6f6] text-black font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
-          <span class="leading-relaxed">${escapeHtml(step)}</span>
-        </div>
-      `).join('');
-
-      document.getElementById('guide-modal-tip').innerText = guide.tip;
-      const cleanQuery = encodeURIComponent(item.name.replace(/\[.*?\]/g, '').trim() + ' 올바른 자세 운동법');
-      document.getElementById('guide-modal-yt-link').href = `https://www.youtube.com/results?search_query=${cleanQuery}`;
-
-      document.getElementById('guide-modal').classList.remove('hidden');
+    // 수정 창 · 직접 입력 창에서 고른 자세. 처음 자세로 되돌리면 창을 열 때의 설명도 되돌아옴
+    let poseForm = null;
+    function openPoseForm(item, guide) {
+      poseForm = { cat: item.cat, key: guideKeyForItem(item), guide: { ...guide, summary: item.detail }, picked: false };
     }
-
-    function closeGuideModal() {
-      document.getElementById('guide-modal').classList.add('hidden');
+    // 자세를 고르면 채울 설명: 이 운동이 원래 속한 자세면 이 운동의 설명, 다른 자세면 그 자세의 설명
+    function guideForPose(key, name) {
+      const isHome = EXERCISE_CATALOG.concat(...Object.values(defaultData)).some(x => x.guideKey === key && liftKey(x.name) === liftKey(name));
+      const own = key === poseForm.key ? poseForm.guide : isHome ? guideByName({ cat: poseForm.cat, name }) : null;
+      poseForm.picked = !own;
+      return own || exerciseGuideLibrary[key];
     }
 
     // =====================================================
@@ -5049,6 +5158,7 @@
       // ✏️ 직접 입력하여 변경 탭일 때
       if (currentSwapFilter === 'CUSTOM') {
         const guide = getResolvedGuideForItem(currentItem);
+        openPoseForm(currentItem, guide);
         const curGKey = currentItem.guideKey || inferGuideKeyFromName(currentItem.name, currentItem.cat);
         container.innerHTML = `
           <div class="p-3.5 rounded-2xl bg-[#12161f] border border-amber-400/40 space-y-3">
@@ -5176,7 +5286,7 @@
     }
 
     function onChangeSwapCustomGuide(gKey) {
-      const g = exerciseGuideLibrary[gKey];
+      const g = guideForPose(gKey, document.getElementById('swap-custom-name').value);
       if (!g) return;
       document.getElementById('swap-custom-target').value = g.target;
       document.getElementById('swap-custom-detail').value = g.summary;
@@ -5253,6 +5363,7 @@
 
       item.name = newName;
       item.guideKey = gKey;
+      if (poseForm.picked) item.guidePicked = newName;
       item.detail = detail || '정확한 자세와 호흡에 집중하여 수행';
       item.customTarget = target;
       item.customSteps = stepsRaw ? stepsRaw.split('\n').map(s => s.trim()).filter(Boolean) : undefined;
@@ -5281,7 +5392,7 @@
       if (!item) return;
 
       const gKey = guideKeyForItem(item);
-      const guide = exerciseGuideLibrary[gKey] || exerciseGuideLibrary.bench_press;
+      const guide = getResolvedGuideForItem(item);
 
       document.getElementById('guide-modal-target').innerText = `🎯 타겟: ${guide.target}`;
       document.getElementById('guide-modal-title').innerText = item.name;
@@ -5952,7 +6063,7 @@
       const nameInput = document.getElementById('new-name');
       const detailInput = document.getElementById('new-detail');
       const name = nameInput.value.trim();
-      const baseG = exerciseGuideLibrary[guideKey] || exerciseGuideLibrary.bench_press;
+      const baseG = guideByName({ cat, name }) || exerciseGuideLibrary[guideKey] || exerciseGuideLibrary.bench_press;
       const detail = detailInput.value.trim() || baseG.summary || '정확한 자세와 호흡에 집중하여 수행';
 
       if (!name) {
@@ -6043,6 +6154,7 @@
       document.getElementById('edit-id').value = id;
       document.getElementById('edit-name').value = target.name;
       document.getElementById('edit-guide-key').value = curGKey;
+      openPoseForm(target, resolved);
       document.getElementById('edit-detail').value = target.detail;
       document.getElementById('edit-target').value = resolved.target;
       document.getElementById('edit-steps').value = (resolved.steps || []).join('\n');
@@ -6061,7 +6173,7 @@
     }
 
     function onChangeEditGuideKey(newKey) {
-      const g = exerciseGuideLibrary[newKey];
+      const g = guideForPose(newKey, document.getElementById('edit-name').value);
       if (!g) return;
       document.getElementById('edit-detail').value = g.summary;
       document.getElementById('edit-target').value = g.target;
@@ -6090,7 +6202,8 @@
       const target = workoutData[currentDay].find(i => i.id === id);
       if (target) {
         target.name = name;
-        target.guideKey = guideKey;
+        if (guideKey) target.guideKey = guideKey; // 자세 목록에 없는 운동은 원래 자세 유지
+        if (poseForm.picked) target.guidePicked = name;
         target.detail = detail;
         target.customTarget = customTarget;
         target.customSteps = stepsRaw ? stepsRaw.split('\n').map(s => s.trim()).filter(Boolean) : undefined;
