@@ -856,15 +856,7 @@
               추천 시작 무게 및 이전 기록 대비 현재 내가 설정한 무게가 얼마나 늘었는지 보여줍니다.
             </p>
           </div>
-          <select id="weight-filter-day" onchange="renderWeightProgressionTable()" class="bg-[#212631] border border-gray-700 text-xs font-bold text-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#29b6f6]">
-            <option value="ALL">전체 요일 종목 보기</option>
-            <option value="월">월요일 (가슴/삼두)</option>
-            <option value="화">화요일 (등/이두)</option>
-            <option value="수">수요일 (하체/어깨)</option>
-            <option value="목">목요일 (가슴/삼두)</option>
-            <option value="금">금요일 (등/이두)</option>
-            <option value="토">토요일 (하체/코어)</option>
-          </select>
+          <select id="weight-filter-part" aria-label="부위 고르기" onchange="renderWeightProgressionTable()" class="min-h-[44px] bg-[#212631] border border-gray-700 text-sm font-bold text-gray-200 rounded-xl px-3 focus:outline-none focus:border-[#29b6f6]"></select>
         </div>
 
         <div id="weight-progression-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
@@ -8401,17 +8393,34 @@
     function renderWeightProgressionTable() {
       const container = document.getElementById('weight-progression-list');
       container.innerHTML = '';
-      const filterDay = document.getElementById('weight-filter-day').value;
-
-      const daysToScan = filterDay === 'ALL' ? ['월', '화', '수', '목', '금', '토'] : [filterDay];
+      // 부위별로 모으기 (운동 변경 창과 같은 부위 기준, 도움 무게 운동은 증량 비교에서 제외)
+      const groups = {};
+      ['월', '화', '수', '목', '금', '토'].forEach(day => (workoutData[day] || []).forEach(item => {
+        if (item.cat !== 'weight' || isAssistedExercise(item.name)) return;
+        const part = slotOfItem(item) || '기타';
+        (groups[part] = groups[part] || []).push({ day, item });
+      }));
+      const parts = ['가슴', '등', '어깨', '이두', '삼두', '하체'].filter(k => groups[k]);
+      Object.keys(groups).forEach(k => { if (!parts.includes(k) && k !== '기타') parts.push(k); });
+      if (groups['기타']) parts.push('기타');
+      const select = document.getElementById('weight-filter-part');
+      const picked = parts.includes(select.value) ? select.value : 'ALL';
+      select.innerHTML = '<option value="ALL">전체 부위 보기</option>' + parts.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)} (${groups[k].length})</option>`).join('');
+      select.value = picked;
+      if (!parts.length) {
+        container.innerHTML = '<p class="py-6 text-center text-xs text-gray-400">루틴에 근력 운동이 없어요.</p>';
+        return;
+      }
       const sortedDates = Object.keys(workoutHistory).sort();
 
-      daysToScan.forEach(day => {
-        const list = workoutData[day] || [];
-        list.forEach(item => {
-          if (item.cat !== 'weight') return;
-          if (isAssistedExercise(item.name)) return; // 도움 무게는 증량 그래프에서 제외
-
+      (picked === 'ALL' ? parts : [picked]).forEach(part => {
+        if (picked === 'ALL') {
+          const head = document.createElement('h4');
+          head.className = 'pt-2 text-[13px] font-extrabold text-white';
+          head.textContent = part;
+          container.appendChild(head);
+        }
+        groups[part].forEach(({ day, item }) => {
           const currentW = Number(item.weight) || 0;
           const baseW = item.baseWeight !== undefined ? Number(item.baseWeight) : currentW;
           const reps = Number(item.reps) || 12;
@@ -8451,6 +8460,7 @@
 
           const row = document.createElement('div');
           row.className = 'p-3.5 rounded-xl bg-[#212631]/80 border border-[#2a303c]';
+          row.dataset.name = item.name;
           row.innerHTML = `
             <div class="flex flex-wrap justify-between items-start gap-2 mb-2">
               <div>
