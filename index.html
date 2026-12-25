@@ -792,8 +792,8 @@
           <span class="text-[11px] text-gray-500">무게×횟수×세트</span>
         </div>
         <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-3.5">
-          <span class="text-[11px] text-gray-400 font-bold">지금까지 운동한 날</span>
-          <div id="kpi-total-days" class="text-2xl font-black text-white mt-1 tabular-nums">0일</div>
+          <span class="text-[11px] text-gray-400 font-bold">이번 달 운동한 날</span>
+          <div id="kpi-month-days" class="text-2xl font-black text-white mt-1 tabular-nums">0일</div>
           <span class="text-[11px] text-gray-500">운동 절반 이상 한 날</span>
         </div>
       </div>
@@ -8050,8 +8050,12 @@
         recent14Grid.appendChild(badge);
       }
 
-      // 운동 50% 이상 한 날(완료 + 진행)을 운동한 날로 셈
-      const totalLoggedDays = Object.keys(workoutHistory).filter(k => getDayWorkoutStatus(k).level !== 'miss').length;
+      // 이번 달 1일부터 오늘까지, 운동 50% 이상 한 날(완료 + 진행)을 운동한 날로 셈
+      let monthDays = 0;
+      const mNow = new Date();
+      for (let d = 1; d <= mNow.getDate(); d++) {
+        if (getDayWorkoutStatus(formatIsoDate(new Date(mNow.getFullYear(), mNow.getMonth(), d))).level !== 'miss') monthDays++;
+      }
       const curW = Number(weightConfig.currentWeight || 80.0);
       const startW = Number(weightConfig.startWeight || 80.0);
       const diffW = Number((curW - startW).toFixed(1));
@@ -8065,7 +8069,7 @@
       document.getElementById('kpi-weight-change').innerText = `${diffW > 0 ? '+' + diffW : diffW} kg`;
       document.getElementById('kpi-weight-sub').innerText = `시작 ${startW}kg → 현재 ${curW}kg`;
       document.getElementById('kpi-weekly-volume').innerText = `${weeklyVolumeSum.toLocaleString()} kg`;
-      document.getElementById('kpi-total-days').innerText = `${totalLoggedDays}일`;
+      document.getElementById('kpi-month-days').innerText = `${monthDays}일`;
       document.getElementById('current-week-summary-badge').innerText = `운동 한 날 ${attendDaysThisWeek}일 / 안 한 날 ${missedDaysThisWeek}일`;
     }
 
