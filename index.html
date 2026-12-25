@@ -741,6 +741,9 @@
           <div id="recent-weight-mini-strip" class="flex gap-1.5 overflow-x-auto pb-1"></div>
         </div>
       </div>
+      <!-- 목표 기간 계획 -->
+      <div id="plan-card" class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4" style="word-break:keep-all"></div>
+
       <!-- 몸무게 변화 요약 -->
       <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4 shadow-lg">
         <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5 mb-3"><span>📉</span> 몸무게 변화 요약</h3>
@@ -1138,6 +1141,7 @@
           <button onclick="downloadWorkoutImage()" class="py-2.5 px-3 rounded-xl bg-[#212631] hover:bg-gray-700 border border-gray-700 text-gray-300 font-bold text-xs flex items-center justify-center gap-1.5 transition">
             <span>⬇️</span> 사진 저장
           </button>
+        </div>
       </div>
     </div>
   </div>
@@ -1183,6 +1187,75 @@
   <!-- ==========================================
        MODAL 4: 초기화 확인 모달
        ========================================== -->
+  <!-- 목표 기간 계획 창 -->
+  <div id="plan-modal" role="dialog" aria-modal="true" aria-labelledby="plan-title" class="fixed inset-0 bg-black/85 z-50 hidden flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-[#0d1117] border border-[#2a303c] rounded-2xl max-w-lg w-full h-[94vh] flex flex-col overflow-hidden" style="word-break:keep-all">
+      <div class="flex justify-between items-center gap-2 pl-4 pr-2 py-2 border-b border-[#2a303c] shrink-0">
+        <h3 id="plan-title" class="text-base font-extrabold text-white">목표 기간 계획</h3>
+        <button type="button" onclick="closePlanModal()" aria-label="닫기" class="w-11 h-11 rounded-xl text-gray-300 text-lg font-bold shrink-0">✕</button>
+      </div>
+      <div id="plan-scroll" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
+        <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4">
+          <h4 class="text-[15px] font-extrabold text-white mb-3">1. 내 목표</h4>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="block text-xs font-bold text-gray-400">지금 몸무게 (kg)<input id="plan-cur" type="number" inputmode="decimal" step="0.1" oninput="setPlanInput('cur', this.value)" class="mt-1 w-full h-12 rounded-xl border border-[#2a303c] bg-[#12161f] px-3 text-[17px] font-extrabold text-white tabular-nums"></label>
+            <label class="block text-xs font-bold text-gray-400">목표 몸무게 (kg)<input id="plan-tgt" type="number" inputmode="decimal" step="0.1" oninput="setPlanInput('tgt', this.value)" class="mt-1 w-full h-12 rounded-xl border border-[#2a303c] bg-[#12161f] px-3 text-[17px] font-extrabold text-white tabular-nums"></label>
+            <label class="block text-xs font-bold text-gray-400">키 (cm)<input id="plan-h" type="number" inputmode="decimal" oninput="setPlanInput('h', this.value)" class="mt-1 w-full h-12 rounded-xl border border-[#2a303c] bg-[#12161f] px-3 text-[17px] font-extrabold text-white tabular-nums"></label>
+            <label class="block text-xs font-bold text-gray-400">나이<input id="plan-age" type="number" inputmode="numeric" oninput="setPlanInput('age', this.value)" class="mt-1 w-full h-12 rounded-xl border border-[#2a303c] bg-[#12161f] px-3 text-[17px] font-extrabold text-white tabular-nums"></label>
+          </div>
+          <div class="text-xs font-bold text-gray-400 mt-3 mb-1">목표 기간</div>
+          <div class="grid grid-cols-[52px_1fr_52px] gap-2 items-center text-center">
+            <button type="button" aria-label="1주 줄이기" onclick="setPlanWeeks(planDraft.weeks - 1)" class="h-[52px] rounded-xl border border-[#2a303c] bg-[#212631] text-white text-2xl font-bold">−</button>
+            <div aria-live="polite"><b id="plan-weeks" class="block text-2xl font-black text-white leading-tight tabular-nums"></b><span id="plan-date" class="text-xs text-gray-400"></span></div>
+            <button type="button" aria-label="1주 늘리기" onclick="setPlanWeeks(planDraft.weeks + 1)" class="h-[52px] rounded-xl border border-[#2a303c] bg-[#212631] text-white text-2xl font-bold">+</button>
+          </div>
+          <div class="text-xs font-bold text-gray-400 mt-3 mb-1">성별 (칼로리 계산용)</div><div id="plan-sex" class="flex gap-1.5"></div>
+          <div class="text-xs font-bold text-gray-400 mt-3 mb-1">일할 때 활동량</div><div id="plan-act" class="flex gap-1.5"></div>
+          <div class="text-xs font-bold text-gray-400 mt-3 mb-1">근력 운동 가능한 날</div><div id="plan-days" class="flex gap-1.5"></div>
+        </section>
+        <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4">
+          <h4 class="text-[15px] font-extrabold text-white mb-3">2. 이 기간이면 가능할까?</h4>
+          <div id="plan-status" aria-live="polite"></div>
+        </section>
+        <div id="plan-result" class="space-y-3 hidden">
+          <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4">
+            <h4 class="text-[15px] font-extrabold text-white mb-2">3. 몸무게 계획</h4>
+            <div id="plan-new-tip" class="text-[13px] font-bold text-white mb-1 tabular-nums"></div>
+            <div id="plan-chart"></div>
+            <p class="text-xs text-gray-400 mt-2">그래프를 누르면 그 주의 계획 몸무게가 보여요.</p>
+          </section>
+          <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4">
+            <h4 class="text-[15px] font-extrabold text-white mb-3">4. 식단</h4>
+            <div id="plan-food"></div>
+            <p class="text-xs text-gray-400 mt-2">음식 양은 어림값이에요. 체크리스트의 점심과 저녁도 이 식단으로 바뀌어요.</p>
+          </section>
+          <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4">
+            <h4 class="text-[15px] font-extrabold text-white mb-1">5. 일주일 운동</h4>
+            <div id="plan-week"></div>
+            <p class="text-xs text-gray-400 mt-2">아침 줄넘기와 복근 운동은 지금 루틴 그대로 있어요.</p>
+          </section>
+          <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4">
+            <h4 class="text-[15px] font-extrabold text-white mb-1">6. 기간별 운동 강도</h4>
+            <div id="plan-phase"></div>
+          </section>
+          <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4">
+            <h4 class="text-[15px] font-extrabold text-white mb-1">7. 2주마다 조정</h4>
+            <p class="text-[13px] text-gray-300 mb-1">최근 7일에 기록한 몸무게 평균을 계획과 비교해서 몸무게 탭에 알려드려요.</p>
+            <div class="flex gap-3 py-2.5 text-[13px] text-gray-300"><b class="w-14 shrink-0 text-white">계획대로</b><div class="flex-1 min-w-0">그대로 진행</div></div>
+            <div class="flex gap-3 py-2.5 border-t border-[#2a303c] text-[13px] text-gray-300"><b class="w-14 shrink-0 text-white">덜 빠짐</b><div class="flex-1 min-w-0">밥을 하루 반 공기 줄이거나, 러닝을 10분씩 늘리기</div></div>
+            <div class="flex gap-3 py-2.5 border-t border-[#2a303c] text-[13px] text-gray-300"><b class="w-14 shrink-0 text-white">너무 빠짐</b><div class="flex-1 min-w-0">밥을 하루 반 공기 늘리기</div></div>
+          </section>
+        </div>
+        <p class="text-xs text-gray-400 px-1">칼로리는 공식으로 계산한 추정값이라 사람마다 차이가 나요. 임신 중이거나 지병, 복용 중인 약이 있으면 의사와 먼저 상의하세요.</p>
+        <button type="button" id="plan-stop" onclick="stopPlan()" class="hidden w-full min-h-[44px] text-[13px] font-bold text-gray-300 underline">계획 그만하기</button>
+      </div>
+      <div id="plan-footer" class="hidden shrink-0 border-t border-[#2a303c] bg-[#181c24] px-3 pb-3">
+        <label class="flex items-center gap-2.5 min-h-[48px] text-[13px] font-bold text-white cursor-pointer"><input type="checkbox" id="plan-apply" class="custom-checkbox shrink-0" checked><span>운동 요일과 러닝도 이대로 바꾸기 <span class="block text-xs font-normal text-gray-400">무게는 그대로예요. 빠지는 운동이 있어도 되돌릴 수 있어요</span></span></label>
+        <button type="button" id="plan-start" onclick="startPlan()" class="w-full min-h-[48px] rounded-xl bg-[#00e676] text-black text-sm font-extrabold active:scale-[0.98] transition mt-1"></button>
+      </div>
+    </div>
+  </div>
+
   <div id="reset-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-[#181c24] border border-[#2a303c] rounded-2xl max-w-sm w-full p-5 shadow-2xl text-center">
       <div class="text-3xl mb-2">⚠️</div>
@@ -4839,15 +4912,21 @@
         ? day1ChecklistData
         : day1ChecklistData.filter(item => item.category === day1FilterCat);
 
+      const planDiet = planDietLabels();
       filtered.forEach(item => {
+        const plan = !item.isCustom && planDiet && planDiet[item.syncType];
+        const sublines = plan ? plan.sublines : item.sublines;
+        const label = item.isCustom ? item.label : plan ? plan.label
+          : item.syncType === 'weight' ? weightChecklistLabel()
+          : item.syncType === 'cardio' && !dayHasCardio(currentDay) ? '러닝 쉬는 날 (자동 완료)' : item.label;
         const catColor = item.category === '아침 루틴'
           ? 'text-amber-300 bg-amber-500/15 border-amber-500/30'
           : (item.category === '식단 관리'
             ? 'text-teal-300 bg-teal-500/15 border-teal-500/30'
             : 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30');
 
-        const sublinesHtml = (item.sublines && item.sublines.length > 0)
-          ? item.sublines.map(sub => `<div class="text-[11px] text-sky-300 font-medium mt-0.5 flex items-center gap-1"><span>💡</span><span>${escapeHtml(sub)}</span></div>`).join('')
+        const sublinesHtml = (sublines && sublines.length > 0 && label !== '러닝 쉬는 날 (자동 완료)')
+          ? sublines.map(sub => `<div class="text-[11px] text-sky-300 font-medium mt-0.5 flex items-center gap-1"><span>💡</span><span>${escapeHtml(sub)}</span></div>`).join('')
           : '';
 
         const row = document.createElement('div');
@@ -4863,7 +4942,7 @@
             <div class="flex-1">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="px-1.5 py-0.2 rounded border text-[10px] font-extrabold ${catColor}">${escapeHtml(item.category)}</span>
-                <span class="text-xs sm:text-sm font-extrabold ${item.checked ? 'line-through text-gray-500' : 'text-white'}">${escapeHtml(item.syncType === 'weight' && !item.isCustom ? weightChecklistLabel() : item.label)}</span>
+                <span class="text-xs sm:text-sm font-extrabold ${item.checked ? 'line-through text-gray-500' : 'text-white'}">${escapeHtml(label)}</span>
               </div>
               ${sublinesHtml}
             </div>
@@ -4933,7 +5012,7 @@
       if (dAbs) dAbs.checked = checkCatAllDone('abs');
 
       const dCardio = day1ChecklistData.find(d => d.syncType === 'cardio');
-      if (dCardio) dCardio.checked = checkCatAllDone('cardio');
+      if (dCardio) dCardio.checked = list.some(i => i.cat === 'cardio') ? checkCatAllDone('cardio') : true; // 러닝 없는 날은 자동 완료
     }
 
     function addCustomDay1ChecklistItem() {
@@ -5291,7 +5370,7 @@
         }
       }
       renderWeightChangeSummary();
-      if (typeof currentView !== "undefined" && currentView === "weight") renderBedtimeWeightTrendChart();
+      if (typeof currentView !== "undefined" && currentView === "weight") { renderBedtimeWeightTrendChart(); renderPlanCard(); }
     }
 
     // =====================================================
@@ -5968,7 +6047,7 @@
         }
       });
       document.getElementById('current-day-badge').innerText = `${day}요일`;
-      document.getElementById('current-day-target').innerText = (dayTargetTitles[day] || '').replace(/러닝 1시간/, `러닝 ${fmtRunMin(getRunProfile().minutes)}`);
+      document.getElementById('current-day-target').innerText = dayTitleText(day);
       syncMainRoutineToDay1Checklist();
       renderDay1ChecklistWidget();
       renderBedtimeWeightCard();
@@ -6715,7 +6794,11 @@
     function confirmResetToDefault() {
       workoutData = JSON.parse(JSON.stringify(defaultData));
       day1ChecklistData = JSON.parse(JSON.stringify(defaultDay1Checklist));
+      try { localStorage.removeItem(PLAN_RUN_STASH); } catch (e) {}
+      if (SPLIT_PLANS[getCurrentSplit()].hidden) { lsSet(SPLIT_STORAGE, '3'); applySplitTitles('3'); renderSplitCard(); }
       saveData();
+      renderSplitDayLabels();
+      selectDay(currentDay);
       closeResetConfirmModal();
       showToast('🔄 초기 추천 다이어트 루틴, Day 1 체크리스트, 시작 무게로 복구되었습니다.');
     }
@@ -8846,7 +8929,7 @@
     // 모든 요일의 근력/복근 운동을 같은 부위 추천운동으로 랜덤 교체 (반환: 교체한 개수)
     function doRandomizeAllExercises() {
       try { localStorage.setItem(ROUTINE_BACKUP_STORAGE, JSON.stringify(workoutData)); } catch (e) {}
-      try { localStorage.removeItem('myDietSplitBackup_v1'); } catch (e) {}
+      try { localStorage.removeItem('myDietSplitBackup_v1'); localStorage.removeItem(PLAN_ROUTINE_BACKUP); } catch (e) {}
       let count = 0;
       ALL_DAYS.forEach(day => {
         const list = workoutData[day] || [];
@@ -8879,11 +8962,12 @@
       let raw = null;
       try { raw = localStorage.getItem(ROUTINE_BACKUP_STORAGE); } catch (e) {}
       if (!raw) { showToast('⚠️ 복구할 직전 루틴이 없어요.'); return; }
-      if (!confirm('랜덤 교체 직전의 루틴으로 되돌릴까요?')) return;
+      if (!confirm('바꾸기 직전의 루틴으로 되돌릴까요?')) return;
       try { workoutData = JSON.parse(raw); } catch (e) { showToast('⚠️ 복구에 실패했어요.'); return; }
       // 분할을 바꾼 직후라면 분할 설정도 함께 되돌림
       let prevSplit = null;
       try { prevSplit = localStorage.getItem('myDietSplitBackup_v1'); localStorage.removeItem('myDietSplitBackup_v1'); } catch (e) {}
+      undoPlanRunSettings();
       if (prevSplit && SPLIT_PLANS[prevSplit]) {
         try { localStorage.setItem(SPLIT_STORAGE, prevSplit); } catch (e) {}
         applySplitTitles(prevSplit);
@@ -8894,7 +8978,7 @@
       }
       syncMainRoutineToDay1Checklist();
       saveData();
-      showToast('↩️ 랜덤 교체 직전 루틴으로 복구했어요.');
+      showToast('↩️ 직전 루틴으로 복구했어요.');
     }
 
     // 딥스 머신을 '삼두 메인'으로 바꾼 뒤, 예전 이름으로 저장된 항목이 있으면 새 정보로 갱신
@@ -9284,6 +9368,32 @@
           '토': { short: '유산소', title: REST_TITLE, slots: [] },
           '일': { short: '휴식', title: '적극적 휴식 & 폼롤러 스트레칭', slots: [] }
         }
+      },
+      'p2': {
+        hidden: true, label: '주 2일', sub: '상체 / 하체',
+        desc: '목표 기간 계획에 맞춘 주 2일 근력이에요.',
+        days: {
+          '월': { short: '상체', title: '상체 (가슴·등·어깨·팔) + 러닝 1시간', slots: ['가슴', '등', '어깨', '이두', '이두', '삼두', '삼두'] },
+          '화': { short: '유산소', title: REST_TITLE, slots: [] },
+          '수': { short: '유산소', title: REST_TITLE, slots: [] },
+          '목': { short: '하체', title: '하체 집중 + 러닝 1시간', slots: ['하체', '하체', '하체', '하체'] },
+          '금': { short: '유산소', title: REST_TITLE, slots: [] },
+          '토': { short: '유산소', title: REST_TITLE, slots: [] },
+          '일': { short: '휴식', title: '적극적 휴식 & 폼롤러 스트레칭', slots: [] }
+        }
+      },
+      'p3': {
+        hidden: true, label: '주 3일', sub: '가슴 / 등 / 하체',
+        desc: '목표 기간 계획에 맞춘 주 3일 근력이에요.',
+        days: {
+          '월': { short: '가슴', title: '가슴 & 삼두 집중 + 러닝 1시간', slots: ['가슴', '가슴', '가슴', '삼두', '삼두'] },
+          '화': { short: '유산소', title: REST_TITLE, slots: [] },
+          '수': { short: '등', title: '등 & 이두 집중 + 러닝 1시간', slots: ['등', '등', '등', '이두', '이두'] },
+          '목': { short: '유산소', title: REST_TITLE, slots: [] },
+          '금': { short: '하체', title: '하체 & 어깨 집중 + 러닝 1시간', slots: ['하체', '하체', '어깨', '어깨'] },
+          '토': { short: '유산소', title: REST_TITLE, slots: [] },
+          '일': { short: '휴식', title: '적극적 휴식 & 폼롤러 스트레칭', slots: [] }
+        }
       }
     };
     let splitPreviewKey = null;
@@ -9303,7 +9413,7 @@
       document.querySelectorAll('.day-btn').forEach(btn => {
         const d = btn.getAttribute('data-day');
         const info = plan.days[d];
-        btn.innerHTML = `<div class="leading-none">${d}</div><div class="text-[10px] font-bold opacity-75 leading-none mt-1 truncate">${info ? info.short : ''}</div>`;
+        btn.innerHTML = `<div class="leading-none">${d}</div><div class="text-[10px] font-bold opacity-75 leading-none mt-1 truncate">${info ? (info.short === '유산소' && !dayHasCardio(d) ? '휴식' : info.short) : ''}</div>`;
       });
     }
 
@@ -9400,10 +9510,8 @@
       if (key === getCurrentSplit()) { showToast(`이미 ${plan.label}로 운동 중이에요.`); return; }
       if (!confirm(`운동을 ${plan.label} (${plan.sub})로 바꿀까요?\n\n· 지금 하던 운동은 최대한 그대로 옮기고, 모자라는 자리만 같은 부위 추천운동으로 채워요.\n· 무게·횟수는 지난번 기록이 그대로 이어져요.\n· [↩️ 직전 루틴으로 복구]로 되돌릴 수 있어요.`)) return;
       freezeWeekStatus(workoutData);
-      try { localStorage.setItem(ROUTINE_BACKUP_STORAGE, JSON.stringify(workoutData)); } catch (e) {}
-      try { localStorage.setItem('myDietRoutineBackupAt_v1', getTodayIsoString()); } catch (e) {}
-      const prevSplit = getCurrentSplit();
-      try { localStorage.setItem('myDietSplitBackup_v1', prevSplit); } catch (e) {}
+      backupRoutineForUndo();
+      putBackPlanRuns(); // 계획 때문에 뺀 러닝이 있으면 먼저 원래 요일로
       const { data, newTimers } = buildSplitRoutine(key);
       workoutData = data;
       newTimers.forEach(([it, cand]) => applyCatalogToItemSilently(it, cand));
@@ -9486,7 +9594,7 @@
       if (!setsChanged && !added) return;
       lsSet(ROUTINE_BACKUP_STORAGE, before);
       lsSet('myDietRoutineBackupAt_v1', getTodayIsoString());
-      try { localStorage.removeItem('myDietSplitBackup_v1'); } catch (e) {}
+      try { localStorage.removeItem('myDietSplitBackup_v1'); localStorage.removeItem(PLAN_ROUTINE_BACKUP); } catch (e) {}
       lsSet('myDietRoutine_v6', JSON.stringify(workoutData));
       const msg = added ? '💪 팔 운동을 2종류로 늘리고 3세트로 맞췄어요' : '💪 이제 팔 운동은 3세트가 기본이에요';
       setTimeout(() => showToast(msg), 900);
@@ -9503,7 +9611,7 @@
       const cur = getCurrentSplit();
       const show = splitPreviewKey || cur;
       const plan = SPLIT_PLANS[show];
-      const btns = Object.keys(SPLIT_PLANS).map(k => {
+      const btns = Object.keys(SPLIT_PLANS).filter(k => !SPLIT_PLANS[k].hidden).map(k => {
         const p = SPLIT_PLANS[k];
         const isCur = k === cur, isShow = k === show;
         const cls = isShow
@@ -9517,7 +9625,7 @@
       const rows = ALL_DAYS.map(d => {
         const info = plan.days[d];
         const rest = info.slots.length === 0;
-        const parts = rest ? (d === '일' ? '휴식' : '유산소 · 복근만') : info.title.replace(/\s*\+\s*러닝 1시간$/, '');
+        const parts = rest ? (d === '일' ? '휴식' : show === cur && !dayHasCardio(d) ? '복근만' : '유산소 · 복근만') : info.title.replace(/\s*\+\s*러닝 1시간$/, '');
         return `<div class="flex items-center gap-2 py-1 ${d === today ? 'text-white' : ''}">
             <span class="w-6 h-6 shrink-0 rounded-md flex items-center justify-center text-[11px] font-black ${rest ? 'bg-gray-800 text-gray-500' : 'bg-[#00e676]/15 text-[#00e676]'}">${d}</span>
             <span class="text-xs font-bold ${rest ? 'text-gray-500' : 'text-gray-200'} min-w-0 truncate">${parts}</span>
@@ -9543,6 +9651,446 @@
     }
 
     applySplitTitles(getCurrentSplit());
+
+    // =====================================================
+    // ★ 목표 기간 계획 (몸무게 탭)
+    // 목표 몸무게와 기간으로 하루 칼로리·단백질·식단·운동 요일을 계산하고, 2주마다 몸무게를 보고 조정해요.
+    // 계획(myDietPlan_v1)이 없으면 앱은 예전과 똑같이 동작해요.
+    // =====================================================
+    const PLAN_STORAGE = 'myDietPlan_v1';
+    const PLAN_RUN_STASH = 'myDietPlanRun_v1';      // 계획 때문에 빼 둔 요일별 러닝
+    const PLAN_ROUTINE_BACKUP = 'myDietPlanBackup_v1'; // 직전 루틴 복구 때 같이 되돌릴 러닝 설정
+    const PLAN_LIFT = { 2: { '월': '상체', '목': '하체' }, 3: { '월': '가슴', '수': '등', '금': '하체' }, 4: { '월': '가슴', '화': '등', '목': '하체', '금': '어깨' }, 5: { '월': '가슴', '화': '등', '수': '하체', '목': '어깨', '금': '팔' } };
+    const PLAN_ACTS = { '1.35': '주로 앉아서', '1.5': '서거나 걸음', '1.7': '몸 쓰는 일' };
+    const PLAN_CHECK_DAYS = 14, PLAN_MIN_RECORDS = 3, PLAN_RICE = 150, PLAN_MAX_WEEKS = 104;
+    const planF1 = n => (Math.round(n * 10) / 10).toFixed(1);
+    const planR10 = n => Math.round(n / 10) * 10;
+    const planNum = n => Math.round(n).toLocaleString('ko-KR');
+    const planDayMs = 86400000;
+    const planTs = iso => Date.parse(iso + 'T00:00:00Z');
+    const planAddDays = (iso, n) => new Date(planTs(iso) + Math.round(n) * planDayMs).toISOString().slice(0, 10);
+    const planDaysBetween = (a, b) => Math.round((planTs(b) - planTs(a)) / planDayMs);
+    const planDateText = iso => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8, 10))}일`;
+    const planSplitKey = days => ({ 2: 'p2', 3: 'p3', 4: '4', 5: '5' })[days];
+    const planFloor = sex => sex === 'm' ? 1500 : 1200;
+    const planProtein = w => Math.min(180, Math.round(w * 1.8 / 5) * 5); // 몸무게가 많이 나가도 하루 180g이면 충분
+    // 하루에 쓰는 칼로리 (기초대사 + 활동 + 근력·러닝)
+    function planBurn(o, w, cardio) {
+      const bmr = 10 * w + 6.25 * o.h - 5 * o.age + (o.sex === 'm' ? 5 : -161);
+      return bmr * o.act + (o.days * 45 * 4 + cardio * 5) * w / 60 / 7;
+    }
+    // 러닝 3번: 토요일 + 하체가 아닌 요일의 처음과 마지막
+    function planRunDays(days) {
+      const free = ['월', '화', '수', '목', '금'].filter(d => PLAN_LIFT[days][d] !== '하체');
+      return [free[0], free[free.length - 1], '토'];
+    }
+    function planCalc(o) {
+      const { cur, tgt, h, age, sex, act, days, weeks } = o;
+      if (!cur || !tgt || !h || !age) return { ask: true, err: '몸무게, 키, 나이를 모두 적으면 계획이 나와요.' };
+      if (sex !== 'm' && sex !== 'f') return { ask: true, err: '성별을 고르면 계획이 나와요.' };
+      if (!(cur >= 35 && cur <= 250 && h >= 130 && h <= 220 && tgt > 0)) return { err: '몸무게와 키를 확인해 주세요.' };
+      if (!(age >= 19 && age <= 80)) return { err: '이 계산은 19~80세 성인용이에요.' };
+      if (tgt >= cur) return { err: '목표 몸무게를 지금보다 낮게 적어 주세요.' };
+      const low = 18.5 * (h / 100) ** 2;
+      if (tgt < low) return { err: `목표가 너무 낮아요. 이 키의 정상 체중은 ${planF1(Math.ceil(low * 10) / 10)}kg부터예요.` };
+      const need = cur - tgt;
+      const at = W => {
+        const ask = need / W, pct = ask / cur * 100;
+        const cardio = pct > 1 ? 180 : pct > 0.7 ? 150 : 120;
+        const burn = planBurn(o, cur, cardio);
+        const byFood = Math.max(0, (burn - planFloor(sex)) * 7 / 7700);
+        return { ask, pct, cardio, burn, byFood, max: Math.min(cur * 0.01, byFood), easy: Math.min(cur * 0.007, byFood) };
+      };
+      const c = at(weeks);
+      if (c.byFood < 0.1) return { err: '지금 조건에서는 먹는 양을 더 줄이면 몸에 무리가 가요. 운동하는 날을 늘리거나 의사와 먼저 상의해 주세요.' };
+      const first = key => { let W = weeks + 1; while (W < 2000 && at(W).ask > at(W)[key] + 1e-6) W++; return W; };
+      const over = c.ask > c.max + 1e-6, tight = !over && c.ask > c.easy + 1e-6;
+      const rate = Math.min(c.ask, c.max);
+      return {
+        cur, tgt, W: weeks, days, ask: c.ask, pct: c.pct, cardio: c.cardio, rate, over, tight,
+        kcal: planR10(c.burn - rate * 1100), pro: planProtein(cur), end: cur - rate * weeks,
+        minW: over ? first('max') : weeks, recW: over || tight ? first('easy') : weeks
+      };
+    }
+    // 단백질 음식을 먼저 정하고, 남는 칼로리를 밥·고구마·오트밀로 채움 (아침 25% · 점심 40% · 간식과 저녁 35%)
+    function planMeals(kcal, pro) {
+      const snack = pro >= 110;
+      const meat = Math.max(100, Math.round(pro * 0.33 / 0.24 / 50) * 50);
+      const hen = Math.max(100, Math.round((pro - 37 - meat * 0.24 - (snack ? 15 : 0) - 4) / 0.23 / 50) * 50);
+      const oat = Math.max(0, Math.round((kcal * 0.25 - 270) / 38) * 10);
+      const half = Math.max(0, Math.round((kcal * 0.40 - meat * 1.8 - 120) / 155));
+      const pot = Math.max(0, Math.round((kcal * 0.35 - hen * 1.2 - 130 - (snack ? 120 : 0)) / 1.3 / 50) * 50);
+      const rice = !half ? '' : half === 1 ? '밥 반 공기, ' : half % 2 ? `밥 ${(half - 1) / 2}공기 반, ` : `밥 ${half / 2}공기, `;
+      const list = [
+        { name: '아침', text: `삶은 계란 2개, 단백질 쉐이크 1잔${oat ? `, 오트밀 ${oat}g` : ''}`, pro: 37, kcal: 270 + oat * 3.8 },
+        { name: '점심', text: `구내식당 ${rice}고기·생선·두부 반찬 ${meat}g, 채소 반찬`, pro: meat * 0.24, kcal: half * 155 + meat * 1.8 + 120 }
+      ];
+      if (snack) list.push({ name: '간식', text: '그릭요거트 1개 (150g쯤)', pro: 15, kcal: 120 });
+      list.push({ name: '저녁', text: `닭가슴살 ${hen}g${pot ? `, 고구마 ${pot}g` : ''}, 샐러드 한 접시`, pro: hen * 0.23 + 4, kcal: hen * 1.2 + 130 + pot * 1.3 });
+      return list;
+    }
+
+    function getPlan() {
+      let p = null;
+      try { p = JSON.parse(lsGet(PLAN_STORAGE)); } catch (e) {}
+      if (!p || typeof p !== 'object') return null;
+      const nums = ['tgt', 'h', 'age', 'act', 'days', 'cardio', 'rate', 'startW', 'w'];
+      if (!nums.every(k => typeof p[k] === 'number' && isFinite(p[k]) && p[k] > 0)) return null;
+      const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(planTs(s));
+      if (!PLAN_LIFT[p.days] || !['m', 'f'].includes(p.sex) || !isDate(p.start) || !isDate(p.last)) return null;
+      p.adj = Number(p.adj) || 0;
+      if (!Array.isArray(p.log)) p.log = [];
+      if (!isDate(p.wAt)) p.wAt = p.last;
+      return p;
+    }
+    function savePlan(p) { lsSet(PLAN_STORAGE, JSON.stringify(p)); }
+    // 최근 7일에 잰 몸무게의 평균 (계획을 시작한 뒤 것만)
+    function planRecent(p) {
+      const today = getTodayIsoString(), from = planAddDays(today, -6);
+      const list = Object.keys(workoutHistory).filter(k => k >= from && k >= p.start && k <= today && workoutHistory[k] && Number(workoutHistory[k].bodyWeightNum) > 0);
+      if (!list.length) return { n: 0, avg: null, at: today };
+      const avg = list.reduce((s, k) => s + Number(workoutHistory[k].bodyWeightNum), 0) / list.length;
+      const mid = list.reduce((s, k) => s + planDaysBetween(from, k), 0) / list.length;
+      return { n: list.length, avg, at: planAddDays(from, mid) };
+    }
+    const planWeightAt = (p, iso) => Math.max(p.tgt, p.startW - p.rate * Math.max(0, planDaysBetween(p.start, iso)) / 7);
+    // 지금 이 계획의 하루 칼로리·단백질·예상 날짜
+    function planNow(p) {
+      const today = getTodayIsoString(), rec = planRecent(p);
+      const reached = rec.n >= PLAN_MIN_RECORDS && rec.avg <= p.tgt + 0.05;
+      const w = reached ? rec.avg : p.w, rate = Math.min(p.rate, w * 0.01);
+      const kcal = Math.max(planFloor(p.sex), planR10(planBurn(p, w, p.cardio) - (reached ? 0 : rate * 1100) + p.adj));
+      const total = Math.max(1, Math.round((p.startW - p.tgt) / p.rate));
+      const passed = Math.max(0, planDaysBetween(p.start, today));
+      let endIso = planAddDays(p.wAt, Math.max(0, p.w - p.tgt) / rate * 7);
+      if (endIso < today) endIso = today;
+      return { today, rec, reached, rate, kcal, pro: planProtein(w), total, week: Math.floor(passed / 7) + 1, passed, endIso, next: planAddDays(p.last, PLAN_CHECK_DAYS), planned: planWeightAt(p, today) };
+    }
+    // 2주마다: 계획대로인지, 덜 빠졌는지, 너무 빨리 빠졌는지
+    function planCheck(p, now) {
+      if (now.reached) return { state: 'reached' };
+      if (now.today < now.next) return { state: 'wait' };
+      if (now.rec.n < PLAN_MIN_RECORDS) return { state: 'records', need: PLAN_MIN_RECORDS - now.rec.n };
+      const weeks = Math.max(1, planDaysBetween(p.wAt, now.rec.at)) / 7;
+      const lost = p.w - now.rec.avg, expected = now.rate * weeks;
+      // 처음 2주는 물이 빠져서 몸무게가 더 줄 수 있어 넉넉하게 봄
+      if (lost > p.w * 0.01 * weeks + (p.log.length <= 1 ? 1 : 0.3)) return { state: 'fast', lost };
+      if (lost < expected - Math.max(0.3, expected * 0.4)) {
+        return { state: 'slow', lost, rice: now.kcal - PLAN_RICE >= planFloor(p.sex), run: getRunProfile().minutes + 10 <= 60 };
+      }
+      return { state: 'ok', lost };
+    }
+    function planAdjust(kind) {
+      const p = getPlan();
+      if (!p) return;
+      const now = planNow(p);
+      if (now.rec.n < PLAN_MIN_RECORDS || now.today < now.next) return;
+      if (kind === 'less') p.adj -= PLAN_RICE;
+      if (kind === 'more') p.adj += PLAN_RICE;
+      p.w = Math.round(now.rec.avg * 10) / 10;
+      p.wAt = now.rec.at;
+      p.last = now.today;
+      p.log = p.log.concat({ iso: now.today, w: p.w, did: kind }).slice(-60);
+      savePlan(p);
+      if (kind === 'run') { const r = getRunProfile(); applyRunSettings(r.level, r.minutes + 10, true); }
+      saveData();
+      showToast({ less: '🍚 밥을 하루 반 공기 줄인 식단으로 바꿨어요.', more: '🍚 밥을 하루 반 공기 늘린 식단으로 바꿨어요.', run: '🏃 러닝을 10분 늘렸어요.' }[kind] || '👍 지금 몸무게에 맞춰 다시 계산했어요.');
+    }
+
+    // ── 운동 요일과 러닝을 계획대로 ──
+    const PLAN_WEEK = ['월', '화', '수', '목', '금', '토'];
+    const dayHasCardio = d => (workoutData[d] || []).some(i => i.cat === 'cardio');
+    function planRoutineMatches(p) {
+      const runs = planRunDays(p.days);
+      return getCurrentSplit() === planSplitKey(p.days) && PLAN_WEEK.every(d => dayHasCardio(d) === runs.includes(d));
+    }
+    // 이 요일의 제목 (러닝을 뺀 날은 러닝을 말하지 않음)
+    function dayTitleText(day) {
+      const t = dayTargetTitles[day] || '';
+      if (!dayHasCardio(day)) return t.replace(/\s*\+\s*러닝 1시간/, '').replace('유산소 & 복근', '복근');
+      return t.replace(/러닝 1시간/, `러닝 ${fmtRunMin(getRunProfile().minutes)}`);
+    }
+    function nextItemId() {
+      let m = 0;
+      ALL_DAYS.forEach(d => (workoutData[d] || []).forEach(it => { if (typeof it.id === 'number' && it.id > m) m = it.id; }));
+      return m + 1;
+    }
+    function putCardio(day, item) {
+      const list = workoutData[day] || (workoutData[day] = []);
+      if (ALL_DAYS.some(d => (workoutData[d] || []).some(i => i.id === item.id))) item.id = nextItemId();
+      item.done = false;
+      const at = list.findIndex(i => i.cat === 'night');
+      list.splice(at < 0 ? list.length : at, 0, item);
+      applyRunProfileToItem(item, getRunProfile());
+    }
+    // 계획 때문에 빼 둔 러닝을 원래 요일로
+    function putBackPlanRuns() {
+      let stash = null;
+      try { stash = JSON.parse(lsGet(PLAN_RUN_STASH)); } catch (e) {}
+      if (!stash) return;
+      PLAN_WEEK.forEach(d => { if (!dayHasCardio(d)) (stash[d] || []).forEach(it => putCardio(d, it)); });
+      try { localStorage.removeItem(PLAN_RUN_STASH); } catch (e) {}
+    }
+    function backupRoutineForUndo() {
+      lsSet(ROUTINE_BACKUP_STORAGE, JSON.stringify(workoutData));
+      lsSet('myDietRoutineBackupAt_v1', getTodayIsoString());
+      lsSet('myDietSplitBackup_v1', getCurrentSplit());
+      lsSet(PLAN_ROUTINE_BACKUP, JSON.stringify({ run: getRunProfile(), stash: lsGet(PLAN_RUN_STASH) }));
+    }
+    function undoPlanRunSettings() {
+      let b = null;
+      try { b = JSON.parse(lsGet(PLAN_ROUTINE_BACKUP)); localStorage.removeItem(PLAN_ROUTINE_BACKUP); } catch (e) {}
+      if (!b || !b.run) return;
+      if (b.stash) lsSet(PLAN_RUN_STASH, b.stash); else { try { localStorage.removeItem(PLAN_RUN_STASH); } catch (e) {} }
+      saveRunProfile(b.run);
+      const sec = getRunProfile().minutes * 60;
+      ALL_DAYS.forEach(d => (workoutData[d] || []).forEach(it => {
+        const st = cardTimers[it.id];
+        if (runKind(it) && !(st && st.running)) cardTimers[it.id] = { remainingSec: sec, totalSec: sec, running: false, intervalId: null, cat: 'cardio' };
+      }));
+      updateRunChecklistItem(getRunProfile());
+      renderRunCard();
+    }
+    function applyPlanRoutine(days, minutes) {
+      const key = planSplitKey(days), runs = planRunDays(days);
+      freezeWeekStatus(workoutData);
+      backupRoutineForUndo();
+      putBackPlanRuns();
+      if (key !== getCurrentSplit()) {
+        const { data, newTimers } = buildSplitRoutine(key);
+        workoutData = data;
+        newTimers.forEach(([it, cand]) => applyCatalogToItemSilently(it, cand));
+        lsSet(SPLIT_STORAGE, key);
+      }
+      const stash = {};
+      PLAN_WEEK.forEach(d => {
+        if (runs.includes(d)) {
+          if (!dayHasCardio(d)) putCardio(d, { id: nextItemId(), cat: 'cardio', guideKey: 'treadmill', name: '러닝머신 인터벌 러닝' });
+          return;
+        }
+        stash[d] = workoutData[d].filter(i => i.cat === 'cardio');
+        workoutData[d] = workoutData[d].filter(i => i.cat !== 'cardio');
+      });
+      lsSet(PLAN_RUN_STASH, JSON.stringify(stash));
+      applyRunSettings(getRunProfile().level, minutes, true);
+      applySplitTitles(key);
+      splitPreviewKey = null;
+      saveData();
+      renderSplitDayLabels();
+      selectDay(currentDay);
+      renderSplitCard();
+      renderRunCard();
+    }
+    function applyPlanRoutineFromCard() {
+      const p = getPlan();
+      if (!p || !confirm('요일별 근력 운동과 러닝을 계획대로 바꿀까요?\n\n하던 운동과 무게는 최대한 그대로 옮기고, [루틴 설정]의 직전 루틴 복구로 되돌릴 수 있어요.')) return;
+      applyPlanRoutine(p.days, p.cardio / 3);
+      showToast('🗂️ 운동 요일과 러닝을 계획대로 바꿨어요.');
+    }
+
+    // 체크리스트의 점심·저녁 글 (계획이 있을 때만. 저장된 글은 바꾸지 않음)
+    function planDietLabels() {
+      const p = getPlan();
+      if (!p) return null;
+      const now = planNow(p), m = {};
+      planMeals(now.kcal, now.pro).forEach(x => { m[x.name] = x.text; });
+      return {
+        diet_lunch: { label: `점심: ${m['점심']}`, sublines: [`아침은 ${m['아침']}`] },
+        diet: { label: `저녁: ${m['저녁']}`, sublines: m['간식'] ? [`간식은 ${m['간식']}`] : [] }
+      };
+    }
+
+    // ── 화면 ──
+    const planRow = (a, b, c) => `<div class="flex gap-3 py-2.5 border-t border-[#2a303c] first:border-t-0"><b class="w-14 shrink-0 text-[13px] font-extrabold text-white">${a}</b><div class="flex-1 min-w-0 text-[13px] text-gray-300">${b}${c ? `<div class="text-xs text-gray-400 mt-0.5">${c}</div>` : ''}</div></div>`;
+    const planTiles = (kcal, pro, keep) => `<div class="grid grid-cols-2 gap-2">
+        <div class="bg-[#212631] rounded-xl px-3 py-2.5"><div class="text-xs text-gray-400">${keep ? '유지 칼로리' : '하루 칼로리'}</div><div class="text-xl font-black text-white tabular-nums whitespace-nowrap">${planNum(kcal)} <span class="text-xs font-bold text-gray-400">kcal</span></div></div>
+        <div class="bg-[#212631] rounded-xl px-3 py-2.5"><div class="text-xs text-gray-400">하루 단백질</div><div class="text-xl font-black text-white tabular-nums whitespace-nowrap">${pro} <span class="text-xs font-bold text-gray-400">g</span></div></div>
+      </div>`;
+    const planMealRows = (kcal, pro) => planMeals(kcal, pro).map(m => planRow(m.name, m.text, `약 ${planR10(m.kcal)}kcal, 단백질 ${Math.round(m.pro)}g`)).join('');
+    function planPhaseRows(W) {
+      const a = W - 2;
+      return planRow('1~2주', '지금 드는 무게 그대로, 자세와 식단에 적응', '힘이 2~3회 남을 때 멈추기')
+        + planRow(a > 3 ? `3~${a}주` : '3주', '횟수를 다 채우면 무게 올리기, 러닝은 단계 올리기', W >= 10 ? '6주마다 한 주는 세트를 절반으로 줄여 회복' : '')
+        + planRow(`${Math.max(a, 3) + 1}~${W}주`, '무게는 지키고 세트만 조금 줄이기', '목표에 닿으면 먹는 양을 천천히 늘려 유지');
+    }
+    function planPhaseNow(week, W) {
+      if (week <= 2) return '지금 드는 무게 그대로, 힘이 2~3회 남을 때 멈추기';
+      if (week > W - 2) return '무게는 지키고 세트만 조금 줄이기';
+      if (W >= 10 && week % 6 === 0) return '회복하는 주예요. 무게는 그대로, 세트는 절반만';
+      return '횟수를 다 채우면 무게 올리기, 러닝은 단계 올리기';
+    }
+    function planWeekRows(days, each) {
+      const runs = planRunDays(days);
+      return ALL_DAYS.map(d => {
+        const lift = PLAN_LIFT[days][d], run = runs.includes(d);
+        return planRow(d + '요일', lift ? `${lift} 근력${run ? ` + 러닝 ${each}분` : ''}` : run ? `러닝 ${each}분` : '휴식', lift ? '45분쯤, 복근 2가지 포함' : '');
+      }).join('');
+    }
+    // o: { from, to, tgt, W, over, dots:[{x(주), w}] }
+    let planCharts = {};
+    function planChartHtml(id, o) {
+      const w = 330, h = 170, L = 30, R = 58, T = 14, B = 24;
+      const dots = o.dots || [], all = [o.from, o.to, o.tgt].concat(dots.map(d => d.w));
+      const lo = Math.floor(Math.min(...all) - 1), hi = Math.ceil(Math.max(...all) + 0.5);
+      const X = Math.max(o.W, ...dots.map(d => d.x));
+      const x = i => L + (w - L - R) * i / X, y = v => T + (h - T - B) * (hi - v) / (hi - lo);
+      const step = Math.max(1, Math.ceil((hi - lo) / 4));
+      let grid = '';
+      for (let v = lo; v <= hi; v += step) grid += `<line x1="${L}" x2="${w - R}" y1="${y(v)}" y2="${y(v)}" stroke="#2a303c"/><text x="${L - 5}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+      planCharts[id] = { o, w, h, L, R, X, x };
+      return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-auto select-none touch-pan-y" font-size="11" fill="#9ca3af" role="img" aria-label="${planF1(o.from)}kg에서 ${o.W}주 뒤 ${planF1(o.to)}kg까지의 계획" onpointermove="onPlanChart(event, '${id}')" onpointerdown="onPlanChart(event, '${id}')">
+          ${grid}
+          ${o.over ? `<line x1="${x(0)}" y1="${y(o.from)}" x2="${x(o.W)}" y2="${y(o.tgt)}" stroke="#ff8a80" stroke-width="2" stroke-dasharray="4 5"/><text x="${x(o.W) + 7}" y="${Math.max(y(o.tgt), y(o.to) + 14) + 4}">목표 ${planF1(o.tgt)}</text>` : ''}
+          <line x1="${x(0)}" y1="${y(o.from)}" x2="${x(o.W)}" y2="${y(o.to)}" stroke="#29b6f6" stroke-width="2.5" stroke-linecap="round"/>
+          ${dots.map(d => `<circle cx="${x(d.x).toFixed(1)}" cy="${y(d.w).toFixed(1)}" r="3.5" fill="#ffd54f" stroke="#181c24" stroke-width="1.5"/>`).join('')}
+          <circle cx="${x(o.W)}" cy="${y(o.to)}" r="4.5" fill="#29b6f6" stroke="#181c24" stroke-width="1.5"/><text x="${x(o.W) + 7}" y="${y(o.to) + 4}" fill="#fff" font-weight="700">${planF1(o.to)}</text>
+          <text x="${L}" y="${h - 6}">시작</text><text x="${x(X / 2)}" y="${h - 6}" text-anchor="middle">${Math.round(X / 2)}주</text><text x="${w - R}" y="${h - 6}" text-anchor="end">${Math.round(X)}주</text>
+          <line id="${id}-cross" y1="${T}" y2="${h - B}" stroke="#9ca3af" visibility="hidden"/>
+        </svg>`;
+    }
+    function planChartText(o, i) { return i ? `${i}주 뒤 계획 ${planF1(Math.max(o.to, o.from - (o.from - o.to) * i / o.W))}kg` : `시작 ${planF1(o.from)}kg`; }
+    function onPlanChart(e, id) {
+      const c = planCharts[id], tip = document.getElementById(id + '-tip'), cross = document.getElementById(id + '-cross');
+      if (!c || !tip || !cross) return;
+      const b = e.currentTarget.getBoundingClientRect();
+      const i = Math.max(0, Math.min(Math.round(c.X), Math.round(((e.clientX - b.left) / b.width * c.w - c.L) / (c.w - c.L - c.R) * c.X)));
+      tip.textContent = planChartText(c.o, i);
+      cross.setAttribute('x1', c.x(i)); cross.setAttribute('x2', c.x(i)); cross.setAttribute('visibility', 'visible');
+    }
+
+    const planBtn = (fn, text, main) => `<button type="button" onclick="${fn}" class="w-full min-h-[48px] px-3 rounded-xl text-sm font-extrabold active:scale-[0.98] transition ${main ? 'bg-[#00e676] text-black' : 'bg-[#212631] border border-[#2a303c] text-white'}">${text}</button>`;
+    const planBox = (tone, title, body, extra) => `<div class="rounded-xl border p-3 bg-[#12161f] ${{ ok: 'border-[#1d5b3c]', mid: 'border-[#66572a]', no: 'border-[#6b3633]', ask: 'border-[#2a303c]' }[tone]}">
+        <div class="text-[15px] font-extrabold ${{ ok: 'text-[#00e676]', mid: 'text-[#ffd54f]', no: 'text-[#ff8a80]', ask: 'text-white' }[tone]}">${title}</div>
+        <p class="text-[13px] text-gray-300 mt-1">${body}</p>${extra ? `<div class="grid gap-2 mt-3">${extra}</div>` : ''}</div>`;
+    let planMealsOpen = false;
+    function planCheckHtml(p, now) {
+      const c = planCheck(p, now);
+      const lost = c.lost === undefined ? '' : c.lost >= 0.05 ? `지난번보다 ${planF1(c.lost)}kg 빠졌어요.` : c.lost <= -0.05 ? `지난번보다 ${planF1(-c.lost)}kg 늘었어요.` : '지난번과 같아요.';
+      const keep = planBtn("planAdjust('keep')", '이번에는 그대로 하기');
+      if (c.state === 'reached') return planBox('ok', '목표에 도착했어요', '이제 아래 유지 칼로리로 먹으면서 몸무게를 지켜 보세요. 먹는 양은 1~2주에 걸쳐 천천히 늘려요.');
+      if (c.state === 'records') return planBox('ask', '2주가 지났어요', `최근 7일 안에 몸무게를 ${c.need}번 더 기록하면 계획대로인지 알려드려요.`);
+      if (c.state === 'ok') return planBox('ok', '지난 2주는 계획대로예요', lost, planBtn("planAdjust('keep')", '다음 2주 이어가기'));
+      if (c.state === 'fast') return planBox('mid', '계획보다 빨리 빠졌어요', `${lost} 근육을 지키려면 조금 더 먹는 게 좋아요.`, planBtn("planAdjust('more')", '밥 반 공기 늘리기') + keep);
+      if (c.state === 'slow') {
+        if (!c.rice && !c.run) return planBox('mid', '계획보다 덜 빠졌어요', `${lost} 먹는 양과 러닝은 지금이 알맞아서, 기간을 늘리는 게 좋아요.`, planBtn('openPlanModal(true)', '기간 다시 정하기') + keep);
+        return planBox('mid', '계획보다 덜 빠졌어요', `${lost} ${c.rice && c.run ? '둘 중 하나만 골라요.' : c.rice ? '러닝은 이미 충분해요.' : '먹는 양은 더 줄이지 않는 게 좋아요.'}`,
+          (c.rice ? planBtn("planAdjust('less')", '밥 반 공기 줄이기') : '') + (c.run ? planBtn("planAdjust('run')", '러닝 10분 늘리기') : '') + keep);
+      }
+      return '';
+    }
+    function renderPlanCard() {
+      const el = document.getElementById('plan-card');
+      if (!el) return;
+      const p = getPlan();
+      if (!p) {
+        el.innerHTML = `<h3 class="text-sm font-extrabold text-white">목표 기간 계획</h3>
+          <p class="text-[13px] text-gray-300 mt-1 mb-3">언제까지 몇 kg이 되고 싶은지 정하면 식단과 운동 요일을 짜 드려요.</p>${planBtn('openPlanModal()', '계획 만들기')}`;
+        return;
+      }
+      const now = planNow(p), diff = now.rec.avg === null ? null : Math.round((now.rec.avg - planWeightAt(p, now.rec.at)) * 10) / 10; // 평균은 며칠 전 몸무게에 가까우니 그 날짜의 계획과 비교
+      const dots = Object.keys(workoutHistory).sort().filter(k => k >= p.start && k <= now.today && workoutHistory[k] && Number(workoutHistory[k].bodyWeightNum) > 0).map(k => ({ x: planDaysBetween(p.start, k) / 7, w: Number(workoutHistory[k].bodyWeightNum) }));
+      const check = planCheckHtml(p, now);
+      const targetMoved = Math.abs(Number(weightConfig.targetWeight) - p.tgt) > 0.04;
+      el.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-white">목표 기간 계획</h3>
+          <button type="button" onclick="openPlanModal()" class="min-h-[44px] -my-2 px-2 -mr-2 text-[13px] font-bold text-[#29b6f6]">전체 보기 · 바꾸기</button>
+        </div>
+        <p class="text-[13px] text-gray-300 mt-1">${now.reached ? '이제 지금 몸무게를 유지하는 기간이에요.' : `<b class="text-white">${now.week}주째</b> · ${planDateText(now.endIso)}쯤 목표에 닿는 계획이에요.`}</p>
+        ${targetMoved ? `<div class="mt-3">${planBox('mid', '목표 체중이 바뀌었어요', '새 목표에 맞춰 기간과 식단을 다시 정해 주세요.', planBtn('openPlanModal(true)', '계획 다시 맞추기'))}</div>` : check ? `<div class="mt-3">${check}</div>` : ''}
+        <div id="plan-now-tip" class="text-[13px] font-bold text-white mt-3 tabular-nums">오늘 계획 ${planF1(now.planned)}kg${diff === null ? '' : diff === 0 ? ' · 최근 평균은 계획과 같아요' : ` · 최근 평균은 계획보다 ${planF1(Math.abs(diff))}kg ${diff > 0 ? '많아요' : '적어요'}`}</div>
+        <div class="flex items-center gap-3 text-xs text-gray-400 mt-1"><span class="flex items-center gap-1.5"><span class="inline-block w-4 h-[3px] rounded-full bg-[#29b6f6]"></span>계획</span><span class="flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full bg-[#ffd54f]"></span>내 몸무게</span></div>
+        <div class="mt-1">${planChartHtml('plan-now', { from: p.startW, to: p.tgt, tgt: p.tgt, W: now.total, dots })}</div>
+        <div class="mt-3">${planTiles(now.kcal, now.pro, now.reached)}</div>
+        <details class="mt-2" ${planMealsOpen ? 'open' : ''} ontoggle="planMealsOpen = this.open"><summary class="min-h-[44px] flex items-center text-[13px] font-bold text-[#29b6f6] cursor-pointer">오늘 먹을 것 보기</summary><div>${planMealRows(now.kcal, now.pro)}</div></details>
+        ${now.reached ? '' : `<div class="mt-1 pt-3 border-t border-[#2a303c] text-[13px] text-gray-300"><b class="text-white">이번 주 운동</b> ${planPhaseNow(now.week, now.total)}</div>`}
+        ${now.reached || now.today >= now.next ? '' : `<div class="mt-2 text-xs text-gray-400">다음 확인 ${planDateText(now.next)}. 그때까지 몸무게를 자주 기록해 주세요.</div>`}
+        ${planRoutineMatches(p) ? '' : `<div class="mt-3">${planBtn('applyPlanRoutineFromCard()', '운동도 계획대로 바꾸기')}</div>`}`;
+    }
+
+    // ── 계획 만들기 창 ──
+    let planDraft = null;
+    function openPlanModal(edit) {
+      const p = getPlan();
+      const now = p && planNow(p);
+      const cur = now && now.rec.avg !== null ? Math.round(now.rec.avg * 10) / 10 : Number(weightConfig.currentWeight) || '';
+      planDraft = p
+        ? { cur, tgt: Number(weightConfig.targetWeight) || p.tgt, h: p.h, age: p.age, sex: p.sex, act: p.act, days: p.days, weeks: Math.min(PLAN_MAX_WEEKS, Math.max(4, Math.ceil(planDaysBetween(now.today, now.endIso) / 7))), edited: !!edit }
+        : { cur, tgt: Number(weightConfig.targetWeight) || '', h: '', age: '', sex: '', act: 1.35, days: { '4': 4, '5': 5, p2: 2, p3: 3 }[getCurrentSplit()] || 4, weeks: 16, edited: true };
+      [['plan-cur', 'cur'], ['plan-tgt', 'tgt'], ['plan-h', 'h'], ['plan-age', 'age']].forEach(([id, k]) => { document.getElementById(id).value = planDraft[k]; });
+      document.getElementById('plan-apply').checked = true;
+      drawPlanModal();
+      const m = document.getElementById('plan-modal');
+      m.classList.remove('hidden');
+      document.getElementById('plan-scroll').scrollTop = 0;
+    }
+    function closePlanModal() { document.getElementById('plan-modal').classList.add('hidden'); }
+    function setPlanInput(k, v) { planDraft[k] = Number(String(v).replace(',', '.')) || 0; planDraft.edited = true; drawPlanModal(); }
+    function setPlanField(k, v) { planDraft[k] = k === 'sex' ? v : Number(v); planDraft.edited = true; drawPlanModal(); }
+    function setPlanWeeks(n) { planDraft.weeks = Math.max(4, Math.min(PLAN_MAX_WEEKS, n)); planDraft.edited = true; drawPlanModal(); }
+    function drawPlanModal() {
+      const d = planDraft, $p = id => document.getElementById(id), saved = getPlan();
+      const end = planAddDays(getTodayIsoString(), d.weeks * 7);
+      $p('plan-weeks').textContent = d.weeks + '주';
+      $p('plan-date').textContent = `${end.slice(0, 4)}년 ${planDateText(end)}까지`;
+      const seg = (id, k, list) => {
+        $p(id).innerHTML = list.map(([v, t]) => { const on = String(d[k]) === String(v); return `<button type="button" aria-pressed="${on}" onclick="setPlanField('${k}', '${v}')" class="flex-1 min-h-[44px] px-1 rounded-xl border text-[13px] font-bold ${on ? 'border-[#29b6f6] bg-[#17303f] text-white' : 'border-[#2a303c] bg-[#212631] text-gray-300'}">${t}</button>`; }).join('');
+      };
+      seg('plan-sex', 'sex', [['m', '남'], ['f', '여']]);
+      seg('plan-act', 'act', Object.entries(PLAN_ACTS));
+      seg('plan-days', 'days', [[2, '주 2일'], [3, '3일'], [4, '4일'], [5, '5일']]);
+      const viewing = saved && !d.edited, c = viewing ? null : planCalc(d);
+      $p('plan-stop').classList.toggle('hidden', !saved);
+      $p('plan-result').classList.toggle('hidden', !viewing && !!c.err);
+      $p('plan-footer').classList.toggle('hidden', viewing || !!c.err || c.over);
+      $p('plan-start').textContent = saved ? '이 계획으로 바꾸기' : '이 계획으로 시작하기';
+      const st = $p('plan-status');
+      let kcal, pro, each, W, chart;
+      if (viewing) {
+        const now = planNow(saved);
+        ({ kcal, pro } = now); W = now.total; each = saved.cardio / 3;
+        if (planRoutineMatches(saved)) each = getRunProfile().minutes;
+        chart = { from: saved.startW, to: saved.tgt, tgt: saved.tgt, W };
+        st.innerHTML = planBox('ok', '지금 하고 있는 계획이에요', `${planDateText(saved.start)}에 시작해서 ${now.week}주째예요. 위 값을 바꾸면 새로 계산해요.`);
+      } else if (c.err) {
+        st.innerHTML = c.ask ? planBox('ask', '내 값을 먼저 적어 주세요', c.err) : planBox('no', '계획을 만들 수 없어요', c.err);
+        return;
+      } else {
+        ({ kcal, pro, W } = c); each = c.cardio / 3;
+        chart = { from: c.cur, to: c.end, tgt: c.tgt, W, over: c.over };
+        const speed = `일주일에 ${Math.round(c.ask * 100) / 100}kg씩 (몸무게의 ${planF1(c.pct)}%)`;
+        if (c.over) {
+          const can = c.recW <= PLAN_MAX_WEEKS;
+          st.innerHTML = planBox('no', '너무 빨라요', `${speed} 빼야 해요. 근육까지 빠지기 쉬워서 ${W}주에는 ${planF1(c.end)}kg까지만 계획했어요. ${can ? `${planF1(c.tgt)}kg까지는 최소 ${c.minW}주, 여유 있게는 ${c.recW}주예요.` : '목표 몸무게를 조금 높여서 나눠 빼 보세요.'}`, can ? planBtn(`setPlanWeeks(${c.recW})`, `${c.recW}주로 바꾸기`, true) : '');
+        } else if (c.tight) st.innerHTML = planBox('mid', '가능하지만 빠듯해요', `${speed} 빼면 돼요. 식단을 꾸준히 지켜야 해요. ${c.recW}주로 늘리면 근육을 지키기 더 쉬워요.`);
+        else st.innerHTML = planBox('ok', '좋은 속도예요', `${speed} 빼면 돼요. 근육을 지키면서 빼기 좋은 속도예요.`);
+      }
+      $p('plan-new-tip').textContent = planChartText(chart, W);
+      $p('plan-chart').innerHTML = planChartHtml('plan-new', chart);
+      $p('plan-food').innerHTML = planTiles(kcal, pro) + `<div class="mt-2">${planMealRows(kcal, pro)}</div>`;
+      $p('plan-week').innerHTML = planWeekRows(d.days, each);
+      $p('plan-phase').innerHTML = planPhaseRows(W);
+    }
+    function startPlan() {
+      const d = planDraft, c = planCalc(d);
+      if (c.err || c.over) return;
+      const today = getTodayIsoString();
+      savePlan({ v: 1, tgt: d.tgt, h: d.h, age: d.age, sex: d.sex, act: d.act, days: d.days, cardio: c.cardio, rate: c.rate, start: today, startW: d.cur, w: d.cur, wAt: today, adj: 0, last: today, log: [{ iso: today, w: d.cur }] });
+      weightConfig.targetWeight = d.tgt;
+      saveWeightConfig();
+      closePlanModal();
+      if (document.getElementById('plan-apply').checked) applyPlanRoutine(d.days, c.cardio / 3);
+      else saveData();
+      showToast(`🎯 ${d.weeks}주 계획을 시작했어요!`);
+    }
+    function stopPlan() {
+      if (!confirm('목표 기간 계획을 그만할까요?\n\n몸무게 기록과 지금 운동 루틴은 그대로 남아요.')) return;
+      try { localStorage.removeItem(PLAN_STORAGE); } catch (e) {}
+      closePlanModal();
+      saveData();
+      showToast('목표 기간 계획을 그만뒀어요.');
+    }
+
 
     // =====================================================
     // ★ 쉬는 날에 못 한 운동 하기 (모든 분할 공통)
@@ -9758,7 +10306,7 @@
           </button>`;
       }).join('');
       const rec = LEVELS[st.level].split;
-      document.getElementById('ob-splits').innerHTML = Object.keys(SPLIT_PLANS).map(k => {
+      document.getElementById('ob-splits').innerHTML = Object.keys(SPLIT_PLANS).filter(k => !SPLIT_PLANS[k].hidden).map(k => {
         const pl = SPLIT_PLANS[k], on = st.split === k;
         return `<button type="button" onclick="obSetSplit('${k}')" class="relative py-2 rounded-xl border text-xs font-extrabold transition active:scale-95 ${on ? 'bg-[#00e676] text-black border-[#00e676]' : 'bg-[#212631] text-gray-300 border-gray-700'}">
             ${pl.label}<span class="block text-[10px] font-bold leading-none mt-0.5 ${k === rec ? (on ? 'text-black/70' : 'text-[#00e676]') : 'opacity-0'}">추천</span>
