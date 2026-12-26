@@ -214,7 +214,7 @@
     exercise-character { display: block; width: 100%; height: 100%; border-radius: 10px; overflow: hidden; background: #253149; }
     exercise-character canvas { display: block; width: 100%; height: 100%; }
     @media (prefers-reduced-motion: reduce) {
-      .exph .exph-b { animation: none; opacity: 0; }
+      html:not(.motion-on) .exph .exph-b { animation: none; opacity: 0; }
     }
 
     /* SVG Exercise Animation */
@@ -420,6 +420,11 @@
       <!-- ============================================================
            ★ 3 & 4. 요일별 운동 루틴 (운동 자세 SVG 그림 + 하는 법 가이드 + 추천 무게/횟수 조절)
            ============================================================ -->
+      <!-- 휴대폰의 '애니메이션 줄이기'가 켜져 있을 때만 보임 -->
+      <div id="motion-row" class="hidden mb-3 pl-3 pr-2 py-2 flex items-center justify-between gap-3 rounded-2xl bg-[#181c24] border border-[#2a303c]" style="word-break:keep-all">
+        <p id="motion-text" class="text-xs text-gray-300"></p>
+        <button type="button" onclick="toggleMotion()" class="shrink-0 min-h-[44px] px-4 rounded-xl bg-[#212631] border border-gray-700 text-white font-bold text-xs"></button>
+      </div>
       <div id="routine-container" class="space-y-3 mb-4"></div>
 
       <!-- ⚙️ 루틴 설정 (분할 · 랜덤 교체 · 운동 추가 · 백업) : 평소엔 접어둠 -->
@@ -3773,10 +3778,31 @@
     }
 
     // <exercise-character data-key="squat">: 화면에 보일 때만 움직이고, 안 보이거나 열린 창 뒤에 가려지면 멈춤 (배터리 절약)
-    // 휴대폰에서 '애니메이션 줄이기'를 켰으면 마무리 자세로 멈춘 그림
+    // 휴대폰에서 '애니메이션 줄이기'를 켰으면 마무리 자세로 멈춘 그림. 단, 앱에서 [움직이기]를 누르면 그 선택을 따름
+    const MOTION_STORAGE = 'myDietMotion_v1';
+    // 그림을 그릴 때마다 matches 를 읽으면 change 신호가 안 오므로, 신호용(stillWatch)을 따로 두고 값은 변수로 기억
+    const stillWatch = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let deviceStill = stillWatch.matches;
+    let motionOn = false;
+    try { motionOn = localStorage.getItem(MOTION_STORAGE) === '1'; } catch (e) {}
+    const picturesStill = () => deviceStill && !motionOn;
+    function renderMotionRow() {
+      document.documentElement.classList.toggle('motion-on', motionOn);
+      const row = document.getElementById('motion-row');
+      row.classList.toggle('hidden', !deviceStill);
+      document.getElementById('motion-text').textContent = motionOn ? '운동 그림을 움직이게 켜 두었어요.' : '휴대폰의 애니메이션 줄이기 설정 때문에 운동 그림이 멈춰 있어요.';
+      row.querySelector('button').textContent = motionOn ? '멈추기' : '움직이기';
+    }
+    function toggleMotion() {
+      motionOn = !motionOn;
+      try { localStorage.setItem(MOTION_STORAGE, motionOn ? '1' : '0'); } catch (e) {}
+      renderMotionRow();
+      window.dispatchEvent(new Event('picturemotion'));
+    }
+    renderMotionRow();
+    stillWatch.addEventListener('change', e => { deviceStill = e.matches; renderMotionRow(); window.dispatchEvent(new Event('picturemotion')); });
     (() => {
       const visible = new Set(), fresh = new Set(), drawn = new WeakMap();
-      const still = window.matchMedia('(prefers-reduced-motion: reduce)');
       let frame = 0, last = 0, gap = 0, queue = [];
       // 한 번 왕복 3.3초: 힘주기 → 잠깐 멈춤 → 천천히 돌아오기 → 잠깐 멈춤 (계속 도는 유산소는 loop 시간마다 한 바퀴)
       const beat = ms => {
@@ -3784,16 +3810,16 @@
         return q < 1100 ? ease(q / 1100) : q < 1450 ? 1 : q < 2950 ? 1 - ease((q - 1450) / 1500) : 0;
       };
       const paint = (el, now, first) => {
-        const key = el.dataset.key, loop = CHARACTER_SETUP[key].loop, t = still.matches ? 1 : loop ? now % loop / loop : beat(now);
+        const key = el.dataset.key, loop = CHARACTER_SETUP[key].loop, t = picturesStill() ? 1 : loop ? now % loop / loop : beat(now);
         if (!first && drawn.get(el) === t) return;                          // 잠깐 멈춘 순간에는 다시 그리지 않음
         drawn.set(el, t);
         drawCharacter(el.firstElementChild, key, t);
       };
       const moving = () => {
         const open = document.querySelector('[id$="-modal"]:not(.hidden)');
-        return still.matches ? [] : [...visible].filter(el => !open || open.contains(el));
+        return picturesStill() ? [] : [...visible].filter(el => !open || open.contains(el));
       };
-      const next = () => { if (!frame && (fresh.size || (visible.size && !still.matches))) frame = requestAnimationFrame(tick); };
+      const next = () => { if (!frame && (fresh.size || (visible.size && !picturesStill()))) frame = requestAnimationFrame(tick); };
       // 목록의 작은 그림은 초당 20장, 크게 하나만 볼 때는 30장
       // 한 화면에 8ms 까지만 그리고 나머지는 다음 화면에 이어서 (느린 휴대폰에서도 스크롤이 끊기지 않게)
       function tick(now) {
@@ -3810,6 +3836,7 @@
         list.forEach(e => { if (e.isIntersecting) { visible.add(e.target); fresh.add(e.target); } else visible.delete(e.target); });
         next();
       });
+      window.addEventListener('picturemotion', () => { visible.forEach(el => fresh.add(el)); next(); }); // 켜고 끌 때 바로 반영
       customElements.define('exercise-character', class extends HTMLElement {
         connectedCallback() {
           if (!this.firstElementChild) this.appendChild(document.createElement('canvas'));
