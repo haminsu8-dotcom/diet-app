@@ -4199,7 +4199,7 @@
     function catalogRoutineItem(id, code, extra = {}) {
       const c = EXERCISE_CATALOG.find(x => x.code === code);
       if (!c) return [];
-      return [{ id, cat: 'weight', guideKey: c.guideKey, name: c.name, bodyPart: c.bodyPart, detail: c.detail, customTarget: c.target, customSteps: [...(c.steps || [])], customTip: c.tip, weight: c.recWeight, baseWeight: c.recWeight, reps: c.recReps, sets: c.recSets, done: false, ...extra }];
+      return [{ id, cat: c.cat, guideKey: c.guideKey, name: c.name, bodyPart: c.bodyPart, detail: c.detail, customTarget: c.target, customSteps: [...(c.steps || [])], customTip: c.tip, weight: c.recWeight, baseWeight: c.recWeight, reps: c.recReps, sets: c.recSets, done: false, ...extra }];
     }
 
     // =====================================================
@@ -4212,7 +4212,6 @@
         { id: 2, cat: 'diet', guideKey: 'diet_guide', name: '점심 회사식당 & 저녁 간단식', detail: '점심 밥 2/3공기+단백질 반찬 / 저녁 닭가슴살+고구마+샐러드', done: false },
         { id: 3, cat: 'weight', guideKey: 'bench_press', name: '바벨 벤치프레스 (가슴 메인)', detail: '손목 보호대 착용 필수 · 견갑 고정 후 가슴 중앙으로 바벨 내리기', weight: 50, baseWeight: 50, reps: 12, sets: 4, done: false },
         { id: 4, cat: 'weight', guideKey: 'incline_db', name: '인클라인 덤벨프레스 (윗가슴)', detail: '덤벨 1개 기준 중량 · 벤치 30도 세팅 후 쇄골 라인 수직 프레스', weight: 14, baseWeight: 14, reps: 12, sets: 4, done: false },
-        { id: 5, cat: 'weight', guideKey: 'chest_machine', name: '체스트 프레스 머신', detail: '등받이에 견갑 밀착 · 가슴 근육 이완과 수축 텐션에 집중', weight: 40, baseWeight: 40, reps: 15, sets: 3, done: false },
         { id: 6, cat: 'weight', guideKey: 'cable_pushdown', name: '케이블 푸쉬다운 (삼두)', detail: '팔꿈치를 옆구리에 완전 고정 · 아래팔만 움직여 끝까지 수축', weight: 20, baseWeight: 20, reps: 15, sets: 3, done: false },
         ...catalogRoutineItem(11, 'ex_overhead_tri_ext'),
         { id: 7, cat: 'abs', guideKey: 'hanging_leg_raise', name: '[복근 1] 행잉 레그레이즈', detail: '하복부 집중 · 다리 반동 없이 골반을 가슴 쪽으로 말아 올리기', weight: 0, baseWeight: 0, reps: 15, sets: 3, done: false },
@@ -4229,7 +4228,7 @@
         { id: 106, cat: 'weight', guideKey: 'barbell_curl', name: '바벨 컬 (이두 메인)', detail: '팔꿈치 몸통 고정 · 반동 없이 이두근 힘으로만 말아 올리기', weight: 20, baseWeight: 20, reps: 12, sets: 3, done: false },
         ...catalogRoutineItem(111, 'ex_incline_curl'),
         { id: 107, cat: 'abs', guideKey: 'hanging_leg_raise', name: '[복근 1] 리버스 크런치', detail: '바닥에 누워 골반을 말아 올리며 아랫배 집중 수축', weight: 0, baseWeight: 0, reps: 15, sets: 3, done: false },
-        { id: 108, cat: 'abs', guideKey: 'plank', name: '[복근 2] 엘보우 플랭크 (초)', detail: '1세트당 60초 버티기 · 배꼽을 등 쪽으로 당겨 코어 일직선 유지', weight: 0, baseWeight: 0, reps: 60, sets: 3, done: false },
+        ...catalogRoutineItem(108, 'ex_bird_dog', { keep: 'back' }),
         { id: 109, cat: 'cardio', guideKey: 'treadmill', name: '러닝머신 경사도 워킹 & 조깅 (60분)', detail: '60분 (인클라인 경사도 4~6% 빠른 걸음 + 가벼운 조깅 병행)', done: false },
         { id: 110, cat: 'night', guideKey: 'bedtime_weight', name: '기상 후 오늘의 몸무게 체크', detail: '아침 체중을 재고 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
       ],
@@ -4239,8 +4238,10 @@
         { id: 203, cat: 'weight', guideKey: 'squat', name: '바벨 스쿼트 (하체 메인)', detail: '복압 단단히 유지 · 무릎과 발끝 방향을 일치시켜 수평까지 앉기', weight: 60, baseWeight: 60, reps: 12, sets: 4, done: false },
         { id: 204, cat: 'weight', guideKey: 'leg_press', name: '레그 익스텐션 & 레그 컬', detail: '허벅지 앞/뒤 고립 · 정점에서 1초 수축 후 천천히 내리기', weight: 40, baseWeight: 40, reps: 15, sets: 4, done: false },
         ...catalogRoutineItem(211, 'ex_calf_raise', { sets: 3, keep: 'calf' }),
+        ...catalogRoutineItem(212, 'ex_db_rdl', { sets: 3, keep: 'ham' }),
         { id: 205, cat: 'weight', guideKey: 'shoulder_press', name: '숄더 프레스 머신 (어깨)', detail: '손목 보호대 착용 권장 · 귀 옆에서 머리 위로 수직 프레스', weight: 30, baseWeight: 30, reps: 12, sets: 4, done: false },
         { id: 206, cat: 'weight', guideKey: 'lateral_raise', name: '사이드 레터럴 레이즈 (측면어깨)', detail: '덤벨 1개 기준 · 승모근을 누르고 팔꿈치를 옆으로 멀리 들어 올리기', weight: 6, baseWeight: 6, reps: 20, sets: 4, done: false },
+        ...catalogRoutineItem(213, 'ex_reverse_pec_deck', { sets: 3, keep: 'rear' }),
         { id: 207, cat: 'abs', guideKey: 'crunch', name: '[복근 1] 바이시클 크런치', detail: '외복사근(옆구리) 자극 · 반대쪽 팔꿈치와 무릎 교차 터치', weight: 0, baseWeight: 0, reps: 20, sets: 3, done: false },
         { id: 208, cat: 'abs', guideKey: 'hanging_leg_raise', name: '[복근 2] 플로어 레그레이즈', detail: '허리가 바닥에서 뜨지 않게 복압을 유지하며 다리 내리기', weight: 0, baseWeight: 0, reps: 15, sets: 3, done: false },
         { id: 209, cat: 'cardio', guideKey: 'treadmill', name: '러닝머신 지속주/빠른 걸음 (60분)', detail: '60분 (하체 운동 날이므로 무릎 부담 없는 속도로 진행)', done: false },
@@ -7652,12 +7653,12 @@
       if (part === '팔') part = armTypeOf(item.name, guideKey) || '삼두';
       if (isAbs) {
         // 복근 운동에서 다리·어깨는 거드는 근육으로
-        const core = PART_MUSCLES['복근'];
+        const core = [...PART_MUSCLES['복근'], 'lower_back']; // 버드독은 복근 부위지만 허리 근육을 주로 씀
         sub = sub.concat(main.filter(m => !core.includes(m)));
         main = main.filter(m => core.includes(m));
       }
       // 직접 추가한 운동: 이름의 부위와 고른 자세의 근육이 다르면 부위를 따름
-      if ((!byName || !main.length) && PART_MUSCLES[part] && !main.some(m => PART_MUSCLES[part].includes(m))) { main = [PART_MUSCLES[part][0]]; sub = []; }
+      if ((!byName || !main.length) && !(isAbs && main.length) && PART_MUSCLES[part] && !main.some(m => PART_MUSCLES[part].includes(m))) { main = [PART_MUSCLES[part][0]]; sub = []; }
       if (!PART_MUSCLES[part]) part = Object.keys(PART_MUSCLES).find(p => PART_MUSCLES[p].includes(main[0])) || null;
       return { part, main, sub };
     }
@@ -7759,15 +7760,32 @@
       return out;
     }
 
-    // 균형도: { sets: {부위: 최근 7일 세트}, pct }
+    // 근육별로 부족할 때 권하는 운동
+    const MUSCLE_TIPS = {
+      chest: '벤치프레스', shoulders: '사이드 레터럴 레이즈', rear_delts: '리버스 펙덱 머신', lats: '랫풀다운', traps: '케이블 페이스 풀', lower_back: '버드독',
+      biceps: '바벨 컬', triceps: '케이블 푸쉬다운', forearms: '해머 컬', abs: '크런치', obliques: '러시안 트위스트',
+      quads: '레그 익스텐션', hamstrings: '덤벨 루마니안 데드리프트', glutes: '힙 쓰러스트', calves: '카프 레이즈'
+    };
+    // 균형도: { sets: {부위: 최근 7일 세트}, pct, muscles: {근육: 세트}, short: 부족한 부위, weak: 부위는 채웠는데 그 안에서 부족한 근육 }
+    // 근육별 세트는 주로 쓰면 1, 같이 쓰면 0.5. 10세트가 안 되거나 주로 쓴 운동이 하나도 없으면 부족 (전완은 당기는 운동마다 쓰여서 세트만 봄)
     function muscleBalance() {
-      const sets = {};
+      const sets = {}, muscles = {}, direct = {};
       Object.keys(PART_MUSCLES).forEach(p => { sets[p] = 0; });
+      Object.keys(MUSCLE_NAMES).forEach(m => { muscles[m] = 0; direct[m] = 0; });
       lastSevenDays().forEach(iso => {
-        strengthDoneOn(iso).forEach(item => { const { part } = muscleInfoOf(item); if (part) sets[part] += item.sets; });
+        strengthDoneOn(iso).forEach(item => {
+          const { part, main, sub } = muscleInfoOf(item);
+          if (part) sets[part] += item.sets;
+          main.forEach(m => { muscles[m] += item.sets; direct[m] += item.sets; });
+          sub.forEach(m => { muscles[m] += item.sets * 0.5; });
+        });
       });
+      const low = Math.min(...Object.values(sets));
+      const short = Object.keys(sets).filter(p => sets[p] < WEEK_TARGET_SETS && sets[p] <= Math.max(low, WEEK_TARGET_SETS * 0.6)).sort((a, b) => sets[a] - sets[b]);
+      const weak = Object.keys(PART_MUSCLES).filter(p => !short.includes(p)).flatMap(p => PART_MUSCLES[p])
+        .filter(m => muscles[m] < WEEK_TARGET_SETS || (!direct[m] && m !== 'forearms')).sort((a, b) => muscles[a] - muscles[b]).slice(0, 4); // 많이 부족한 것부터 4개
       const filled = Object.values(sets).map(n => Math.min(1, n / WEEK_TARGET_SETS)), top = Math.max(...filled);
-      return { sets, pct: top ? Math.round(filled.reduce((a, b) => a + b, 0) / filled.length / top * 100) : null };
+      return { sets, pct: top ? Math.round(filled.reduce((a, b) => a + b, 0) / filled.length / top * 100) : null, muscles, short, weak: top ? weak : [] };
     }
 
     // "내일 점심쯤" 처럼 언제 회복되는지
@@ -7885,18 +7903,24 @@
           <p class="text-[13px] text-gray-300 leading-snug ${tired.length ? 'mt-2.5 pt-2.5 border-t border-gray-800' : ''}">${tired.length ? `<b class="text-white">회복됨</b> ${muscleNamesText(ready)}` : '모두 회복됐어요. 어느 부위든 운동해도 좋아요.'}</p>
           <p class="text-[11px] text-gray-500 mt-2.5">운동 기록으로 계산한 예상이에요. 많이 한 근육은 72시간쯤, 적게 한 근육은 더 빨리 회복돼요. 통증이 있으면 쉬세요.</p>`;
       } else {
-        const bal = muscleBalance(), parts = Object.keys(bal.sets), low = Math.min(...Object.values(bal.sets));
-        const short = parts.filter(p => bal.sets[p] < WEEK_TARGET_SETS && bal.sets[p] <= Math.max(low, WEEK_TARGET_SETS * 0.6)).sort((a, b) => bal.sets[a] - bal.sets[b]);
-        parts.forEach(p => { const r = bal.sets[p] / WEEK_TARGET_SETS; PART_MUSCLES[p].forEach(m => { levels[m] = !r ? 'none' : r < 0.7 ? 'w1' : r < 1 ? 'w2' : 'w3'; }); });
+        const bal = muscleBalance(), parts = Object.keys(bal.sets), { short, weak } = bal;
+        Object.keys(MUSCLE_NAMES).forEach(m => { const r = bal.muscles[m] / WEEK_TARGET_SETS; levels[m] = !r ? 'none' : r < 0.7 ? 'w1' : r < 1 ? 'w2' : 'w3'; });
+        const lacking = short.length ? `<b class="text-white">${short.join(' · ')}</b> 운동이 부족해요.`
+          : weak.length ? '부위는 고르게 했지만, <b class="text-white">부족한 근육</b>이 있어요.' : '모든 부위를 고르게 하고 있어요.';
         label = bal.pct === null ? '최근 7일 운동 기록 없음' : `운동 균형도 ${bal.pct}%`;
         body = bal.pct === null
           ? '<p class="text-[13px] text-gray-300 text-center py-1">최근 7일 동안 한 근력 운동이 없어요.<br>세트를 체크하면 부위별로 쌓여요.</p>'
           : `<div class="flex items-center gap-3 mb-2.5">
               <span class="text-[32px] font-black text-white leading-none">${bal.pct}%</span>
-              <span class="min-w-0 text-[13px] text-gray-300 leading-snug">${short.length ? `<b class="text-white">${short.join(' · ')}</b> 운동이 부족해요.` : '모든 부위를 고르게 하고 있어요.'}</span>
+              <span class="min-w-0 text-[13px] text-gray-300 leading-snug">${lacking}</span>
             </div>
             ${parts.map(p => muscleRowHtml(p, p, bal.sets[p] / WEEK_TARGET_SETS, 'w3', `${bal.sets[p]}세트`)).join('')}
-            <p class="text-[11px] text-gray-500 mt-2.5">최근 7일 기록이에요. 부위마다 10세트면 막대가 꽉 차고, 고르게 할수록 100%에 가까워요.</p>`;
+            ${weak.length ? `<div id="weak-muscles" class="mt-3 pt-3 border-t border-gray-800">
+              <h4 class="text-[13px] font-extrabold text-white mb-1">부족한 근육</h4>
+              ${weak.map(m => muscleRowHtml(m, MUSCLE_NAMES[m], bal.muscles[m] / WEEK_TARGET_SETS, levels[m], `${Math.floor(bal.muscles[m])}세트`)).join('')}
+              <p class="text-[13px] text-gray-300 leading-snug mt-1.5"><span class="text-gray-400">추천 운동</span> ${weak.map(m => `<b class="text-white whitespace-nowrap">${MUSCLE_TIPS[m]}</b>`).join(' · ')}</p>
+            </div>` : ''}
+            <p class="text-[11px] text-gray-500 mt-2.5">최근 7일 기록이에요. 부위마다 10세트면 막대가 꽉 차고, 고르게 할수록 100%에 가까워요.${weak.length ? ' 부족한 근육은 다른 운동에서 같이 쓴 세트를 절반으로 셌어요.' : ''}</p>`;
       }
 
       card.innerHTML = `
@@ -8822,8 +8846,12 @@
       return null;
     }
 
-    // 종아리 · 엉덩이 자리(keep)는 매주 랜덤 교체에서도 같은 종류끼리만 바꿈. 직접 다른 운동으로 바꾸면 보통 하체 운동처럼 다룸
-    const KEEP_KINDS = { calf: /카프/, hip: /힙\s*쓰러스트|글루트|힙\s*킥\s*백/ };
+    // 부족하기 쉬운 근육의 자리(keep)는 매주 랜덤 교체에서도 같은 종류끼리만 바꿈. 직접 다른 운동으로 바꾸면 보통 운동처럼 다룸
+    const KEEP_KINDS = {
+      calf: /카프/, hip: /힙\s*쓰러스트|글루트|힙\s*킥\s*백/,
+      ham: /^(?!.*익스텐션).*(레그\s*컬|덤벨\s*루마니안)/, rear: /리버스\s*펙덱|리어\s*(델트|레이즈)|페이스\s*풀/,
+      back: /^(?!.*데드\s*버그).*버드\s*독/
+    };
     function keptKind(item) {
       const re = item && KEEP_KINDS[item.keep];
       return re && re.test(String(item.name || '')) ? re : null;
@@ -8842,7 +8870,7 @@
       }
       const kind = keptKind(item);
       if (kind) pool = pool.filter(c => kind.test(c.name));
-      else Object.values(KEEP_KINDS).forEach(re => { if ([...usedNames].some(n => re.test(n))) pool = pool.filter(c => !re.test(c.name)); }); // 그날 이미 있으면 겹치지 않게
+      else Object.values(KEEP_KINDS).forEach(re => { if ([...usedNames].some(n => n !== item.name && re.test(n))) pool = pool.filter(c => !re.test(c.name)); }); // 그날 이미 있으면 겹치지 않게
       let fresh = pool.filter(c => c.name !== item.name && !usedNames.has(c.name));
       if (fresh.length === 0) fresh = pool.filter(c => c.name !== item.name);
       if (fresh.length === 0) return null;
@@ -9079,6 +9107,7 @@
         const used = new Set(list.map(i => i.name));
         list.forEach(item => {
           if (item.cat !== 'weight' && item.cat !== 'abs') return;
+          if (item.keep && !keptKind(item)) delete item.keep; // 직접 다른 종류로 바꾼 자리는 더 지키지 않음
           const cand = pickRandomCandidate(item, used);
           if (!cand) return;
           used.add(cand.name);
@@ -9479,9 +9508,9 @@
         label: '3분할', sub: '가슴 / 등 / 하체',
         desc: '가슴·삼두 → 등·이두 → 하체·어깨를 주 2번씩. 팔 운동은 2종목씩 3세트. 지금 쓰고 있는 기본 루틴이에요.',
         days: {
-          '월': { short: '가슴', title: '가슴 & 삼두 집중 + 러닝 1시간', slots: ['가슴', '가슴', '가슴', '삼두', '삼두'] },
+          '월': { short: '가슴', title: '가슴 & 삼두 집중 + 러닝 1시간', slots: ['가슴', '가슴', '삼두', '삼두'] },
           '화': { short: '등', title: '등 & 이두 집중 + 러닝 1시간', slots: ['등', '등', '등', '이두', '이두'] },
-          '수': { short: '하체', title: '하체 & 어깨 집중 + 러닝 1시간', slots: ['하체', '하체', '하체', '어깨', '어깨'] },
+          '수': { short: '하체', title: '하체 & 어깨 집중 + 러닝 1시간', slots: ['하체', '하체', '하체', '하체', '어깨', '어깨', '어깨'] },
           '목': { short: '가슴', title: '가슴 & 삼두 볼륨 + 러닝 1시간', slots: ['가슴', '가슴', '가슴', '삼두', '삼두'] },
           '금': { short: '등', title: '등 & 후면사슬 + 러닝 1시간', slots: ['등', '등', '등', '이두', '이두'] },
           '토': { short: '하체', title: '하체 & 코어 강화 + 러닝 1시간', slots: ['하체', '하체', '하체', '어깨', '어깨'] },
@@ -9745,6 +9774,40 @@
       setTimeout(() => showToast(msg), 900);
     }
 
+    // 루틴에 부족한 운동 하나 넣기. 넣은 운동 이름을 돌려줌 (이미 있거나 넣을 게 없으면 '')
+    // slot: 넣을 부위, base: 넣기 전 그날 그 부위 종목 수, codes: 후보 (앞에서부터)
+    function addKeptItem(keep, day, slot, base, codes) {
+      const list = workoutData[day], own = list.filter(it => it.cat === 'weight' && !it.makeup && slotOfItem(it) === slot);
+      if (own.some(it => it.keep === keep && KEEP_KINDS[keep].test(it.name))) return '';
+      const same = own.find(it => !it.keep && KEEP_KINDS[keep].test(it.name));
+      // 이미 따로 넣어 둔 게 있으면 그대로 씀. 랜덤 교체로 들어온 것뿐이면 하나 더 넣음
+      if (same && (!isAutoRandomOn() || own.length > base)) { same.keep = keep; return ''; }
+      const cand = codes.map(code => EXERCISE_CATALOG.find(c => c.code === code)).find(c => c && !list.some(it => liftKey(it.name) === liftKey(c.name)));
+      if (!cand) return '';
+      let maxId = 0;
+      ALL_DAYS.forEach(d => (workoutData[d] || []).forEach(it => { if (typeof it.id === 'number' && it.id > maxId) maxId = it.id; }));
+      const it = { id: maxId + 1, cat: 'weight', done: false, keep };
+      applyCatalogToItemSilently(it, cand);
+      it.sets = 3;
+      let at = -1;
+      list.forEach((x, i) => { if (x.cat === 'weight' && slotOfItem(x) === slot) at = i; });
+      if (at < 0) list.forEach((x, i) => { if (x.cat === 'weight') at = i; });
+      if (at < 0) { const f = list.findIndex(x => ['abs', 'cardio', 'night'].includes(x.cat)); at = (f < 0 ? list.length : f) - 1; }
+      list.splice(at + 1, 0, it);
+      return shortExerciseName(cand.name);
+    }
+    const shortExerciseName = name => String(name).replace(/^\[[^\]]*\]\s*/, '').replace(/\s*\(.*$/, '');
+    // 앱을 열며 루틴을 고쳤을 때: 고치기 전 루틴을 [직전 루틴으로 복구]에 남기고 저장
+    // 한 번에 두 가지를 고치면 맨 처음 루틴을 남김
+    let routineBeforeUpdate = null;
+    function saveUpdatedRoutine(before) {
+      routineBeforeUpdate = routineBeforeUpdate || before;
+      lsSet(ROUTINE_BACKUP_STORAGE, routineBeforeUpdate);
+      lsSet('myDietRoutineBackupAt_v1', getTodayIsoString());
+      try { localStorage.removeItem('myDietSplitBackup_v1'); localStorage.removeItem(PLAN_ROUTINE_BACKUP); } catch (e) {}
+      lsSet('myDietRoutine_v6', JSON.stringify(workoutData));
+    }
+
     // 종아리 · 엉덩이 운동이 없던 루틴에 한 번만 넣어 줌: 첫 하체 날에 카프 레이즈, 마지막 하체 날에 힙 쓰러스트 (3분할이면 수 · 토)
     const LEG_ADD_FLAG = 'myDietLegAdd_v1';
     function migrateCalfAndHip() {
@@ -9755,32 +9818,44 @@
       if (!legDays.length) return;
       const before = JSON.stringify(workoutData), added = [];
       freezeWeekStatus(workoutData); // 넣기 전 이번 주 체크 기록 보관
-      const legsOf = d => workoutData[d].filter(it => it.cat === 'weight' && !it.makeup && slotOfItem(it) === '하체');
       const mainLegs = d => split === '3' ? 2 : plan.days[d].slots.filter(s => s === '하체').length; // 넣기 전 하체 종목 수
-      let maxId = 0;
-      ALL_DAYS.forEach(d => (workoutData[d] || []).forEach(it => { if (typeof it.id === 'number' && it.id > maxId) maxId = it.id; }));
       [['calf', legDays[0], ['ex_calf_raise', 'ex_seated_calf']], ['hip', legDays[legDays.length - 1], ['ex_hip_thrust', 'ex_glute_bridge', 'ex_cable_kickback']]].forEach(([keep, day, codes]) => {
-        const list = workoutData[day], same = legsOf(day).find(it => KEEP_KINDS[keep].test(it.name));
-        // 이미 따로 넣어 둔 게 있으면 그대로 씀. 랜덤 교체로 하체 자리에 들어온 것뿐이면 하나 더 넣음
-        if (same && (!isAutoRandomOn() || legsOf(day).length > mainLegs(day))) { same.keep = keep; return; }
-        const cand = codes.map(code => EXERCISE_CATALOG.find(c => c.code === code)).find(c => c && !list.some(it => liftKey(it.name) === liftKey(c.name)));
-        if (!cand) return;
-        const it = { id: ++maxId, cat: 'weight', done: false, keep };
-        applyCatalogToItemSilently(it, cand);
-        it.sets = 3;
-        let at = -1;
-        list.forEach((x, i) => { if (x.cat === 'weight' && slotOfItem(x) === '하체') at = i; });
-        if (at < 0) list.forEach((x, i) => { if (x.cat === 'weight') at = i; });
-        if (at < 0) { const f = list.findIndex(x => ['abs', 'cardio', 'night'].includes(x.cat)); at = (f < 0 ? list.length : f) - 1; }
-        list.splice(at + 1, 0, it);
-        added.push(`${day}요일에 ${cand.name.replace(/\s*\(.*$/, '')}`);
+        const name = addKeptItem(keep, day, '하체', mainLegs(day), codes);
+        if (name) added.push(`${day}요일에 ${name}`);
       });
       if (!added.length) return;
-      lsSet(ROUTINE_BACKUP_STORAGE, before);
-      lsSet('myDietRoutineBackupAt_v1', getTodayIsoString());
-      try { localStorage.removeItem('myDietSplitBackup_v1'); localStorage.removeItem(PLAN_ROUTINE_BACKUP); } catch (e) {}
-      lsSet('myDietRoutine_v6', JSON.stringify(workoutData));
+      saveUpdatedRoutine(before);
       setTimeout(() => showToast(`🦵 ${added.join(', ')}를 넣었어요`), 900);
+    }
+
+    // 3분할에서 부족하던 허벅지 뒤 · 뒤 어깨 · 허리를 한 번만 보강하고, 넉넉한 월요일 가슴은 한 종목 줄임
+    // 직접 고른 운동은 건드리지 않음: 랜덤 교체를 껐으면 이름이 같은 기본 운동만 바꾸거나 뺌
+    const WEAK_ADD_FLAG = 'myDietWeakAdd_v1';
+    function migrateWeakMuscles() {
+      if (lsGet(WEAK_ADD_FLAG)) return;
+      lsSet(WEAK_ADD_FLAG, '1');
+      if (getCurrentSplit() !== '3' || !['월', '화', '수'].every(d => Array.isArray(workoutData[d]))) return;
+      const before = JSON.stringify(workoutData), changes = [], random = isAutoRandomOn();
+      freezeWeekStatus(workoutData); // 바꾸기 전 이번 주 체크 기록 보관
+      const legs = addKeptItem('ham', '수', '하체', 3, ['ex_db_rdl', 'ex_seated_leg_curl', 'ex_leg_curl']);
+      const rear = addKeptItem('rear', '수', '어깨', 2, ['ex_reverse_pec_deck', 'ex_rear_delt_fly', 'ex_seated_rear_raise']);
+      if (legs || rear) changes.push(`수요일에 ${[legs, rear].filter(Boolean).join(' · ')}`);
+
+      const abs = workoutData['화'].filter(it => it.cat === 'abs'), bird = abs.find(it => KEEP_KINDS.back.test(it.name));
+      const swap = abs.find(it => /플랭크/.test(it.name)) || (random && abs.length > 1 ? abs[abs.length - 1] : null);
+      if (bird) bird.keep = 'back';
+      else if (swap) {
+        applyCatalogToItemSilently(swap, EXERCISE_CATALOG.find(c => c.code === 'ex_bird_dog'));
+        swap.keep = 'back';
+        changes.push('화요일에 버드독');
+      }
+
+      const chest = workoutData['월'].filter(it => it.cat === 'weight' && !it.makeup && slotOfItem(it) === '가슴');
+      const extra = chest.length >= 3 && (chest.find(it => /^체스트 프레스 머신/.test(it.name)) || (random ? chest[chest.length - 1] : null));
+      if (extra && rear) workoutData['월'] = workoutData['월'].filter(it => it !== extra);
+      if (!changes.length) return;
+      saveUpdatedRoutine(before);
+      setTimeout(() => showToast(`💪 ${changes.join(', ')}을 넣었어요${extra && rear ? `. 월요일 ${shortExerciseName(extra.name)}은 뺐어요` : ''}`), 900);
     }
 
     function previewSplit(key) {
@@ -10649,6 +10724,7 @@
       checkWeeklyRollover(false);
       migrateArmsToTwo();
       migrateCalfAndHip();
+      migrateWeakMuscles();
       renderSplitDayLabels();
       renderSplitCard();
       renderRunCard();
