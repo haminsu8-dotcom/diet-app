@@ -491,7 +491,7 @@
                 <select id="new-category" onchange="toggleNewExerciseWeightFields()" class="w-full p-2.5 rounded-xl bg-[#212631] border border-[#2a303c] text-white text-xs sm:text-sm focus:outline-none focus:border-[#29b6f6]">
                   <option value="weight" selected>🏋️ 저녁 메인 근력운동 (무게/횟수/세트)</option>
                   <option value="abs">🍫 매일 필수! 복근 운동 2가지</option>
-                  <option value="morning">☀️ 아침 공복 유산소 (무선줄넘기)</option>
+                  <option value="morning">☀️ 아침 공복 유산소</option>
                   <option value="cardio">🏃 저녁 마무리 유산소 (러닝머신)</option>
                   <option value="diet">🥗 오늘의 다이어트 식단 체크</option>
                   <option value="night">☀️ 기상 후 몸무게 체크</option>
@@ -1229,7 +1229,7 @@
           <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4">
             <h4 class="text-[15px] font-extrabold text-white mb-1">5. 일주일 운동</h4>
             <div id="plan-week"></div>
-            <p class="text-xs text-gray-400 mt-2">아침 줄넘기와 복근 운동은 지금 루틴 그대로 있어요.</p>
+            <p class="text-xs text-gray-400 mt-2">아침 유산소와 복근 운동은 지금 루틴 그대로 있어요.</p>
           </section>
           <section class="bg-[#181c24] border border-[#2a303c] rounded-2xl p-4">
             <h4 class="text-[15px] font-extrabold text-white mb-1">6. 기간별 운동 강도</h4>
@@ -1539,7 +1539,7 @@
       },
       {
         id: 'd1_2',
-        label: '무선줄넘기 10~20분 완료',
+        label: '아침 공복 유산소 10~20분 완료',
         sublines: ['첫날은 무릎과 발목 예열 위주로 가볍게 진행'],
         category: '아침 루틴',
         checked: false,
@@ -2843,6 +2843,18 @@
         recWeight: 0, recReps: 1, recSets: 1, timerSec: 900
       },
       {
+        code: 'ex_walking_run', name: '워킹런 스텝퍼 (좌우 유산소 15분)', bodyPart: '유산소', cat: 'morning', guideKey: 'walking_run',
+        target: '전신 유산소 · 엉덩이 · 허벅지 · 균형 잡는 코어',
+        detail: '15분 · 발판 위에 서서 체중을 좌우로 옮기며 리듬 있게 움직이기 (뛰지 않아 조용함)',
+        steps: [
+          '평평한 바닥에 기구를 놓고, 한 발씩 올라서 양쪽 발판 가운데를 발바닥 전체로 밟습니다.',
+          '무릎을 살짝 굽히고 허리를 세운 뒤, 체중을 좌우로 옮기며 판을 부드럽게 흔듭니다. 처음 3분은 천천히 합니다.',
+          '팔을 달리듯 앞뒤로 흔들며 [2분 보통 + 1분 빠르게]를 반복하고, 마지막 2분은 천천히 마무리합니다.'
+        ],
+        tip: '⚠️ 주의: 처음에는 벽이나 의자 옆에서 5분만 하며 균형부터 익히세요. 무릎을 완전히 펴거나 안쪽으로 모으지 말고, 어지러우면 바로 내려오세요.',
+        recWeight: 0, recReps: 1, recSets: 1, timerSec: 900
+      },
+      {
         code: 'ex_hip_thrust_machine', name: '힙 쓰러스트 머신 (엉덩이 · 벨트 고정)', bodyPart: '하체', cat: 'weight', guideKey: 'hip_thrust_machine',
         target: '대둔근(엉덩이 볼륨) · 햄스트링 · 코어',
         detail: '원판 무게 기준 · 등받이에 기대고 골반에 벨트를 건 뒤 발판을 밀어 엉덩이 들어 올리기',
@@ -2855,6 +2867,7 @@
         recWeight: 40, recReps: 12, recSets: 4, timerSec: 90
       }
     );
+    EXTRA_GUIDE_LABELS.walking_run = '↔️ 워킹런 스텝퍼 (좌우 유산소)';
     EXTRA_GUIDE_LABELS.hip_thrust_machine = '🍑 힙 쓰러스트 머신 (엉덩이 · 벨트)';
     EXTRA_GUIDE_LABELS.kettlebell_swing = '🔔 케틀벨 스윙 (엉덩이 · 전신)';
     EXTRA_GUIDE_LABELS.db_rdl = '🏋️ 덤벨 루마니안 데드리프트 (허벅지 뒤)';
@@ -3836,6 +3849,10 @@
           g: (k, j) => { k.slab([-0.5, 1.7], [0, 1.7], 0.17, 0.1, INK.iron, -0.05); k.rod([-0.26, 1.64, 0], [-0.16, 0.4, 0], 0.11, INK.frame, -0.3); k.plate([0.62, 0.62, 0], [0, 0, 1], 0.44, 0.2, -0.3, INK.iron, '#4a5670'); k.rod([-0.2, 0.42, 0], [0.62, 0.5, 0], 0.15, INK.frame, -0.28); k.rod([0.62, 0.6, 0], [0.78, 2.12, 0], 0.12, INK.frame, -0.3); k.rod([-0.62, 0.07, 0], [1.1, 0.07, 0], 0.1, INK.dark, -0.4); [-0.55, 1.02].forEach(x => k.rod([x, 0.07, -0.34], [x, 0.07, 0.34], 0.1, INK.dark, -0.38));
             k.rod([0.74, 2.26, -0.34], [0.74, 2.26, 0.34], 0.07, INK.steel, -0.02); k.rod([0.74, 2.26, 0], [0.78, 2.1, 0], 0.08, INK.frame, -0.2); k.slab([0.86, 2.24], [0.98, 2.56], 0.2, 0.08, INK.iron, -0.2); k.plate([0.2, 0.55, 0], [0, 0, 1], 0.17, 0.12, -0.1, INK.dark, INK.steel);
             BOTH.forEach((S, i) => { const s = SIDES[i], a = [j['a' + S][0] + 0.06, j['a' + S][1] - 0.12, 0.17 * s]; k.rod([0.2, 0.55, 0.1 * s], a, 0.06, INK.steel, 0.05 * s); k.rod(k.add(a, [0, 0, -0.1]), k.add(a, [0, 0, 0.1]), 0.08, INK.dark, 0.06 * s); }); } },
+        walking_run: { name: '워킹런 스텝퍼', photo: '', loop: 1500, shadow: [-0.3, 0.3], v: [72, 9], p: t => { const s = wave(t), foot = d => ({ p: [0, 0.66 - 0.13 * s * d, 0.4 + 0.2 * s * d], e: [1, 0, 0.35], t: 90, o: 8 }), arm = q => [6 + 34 * q, 12, 92 + 26 * q, -4]; return { h: [-0.06, 2.06 - 0.03 * s * s, -0.08 * s], l: 9, n: -4, w: 9 * s, G: foot(1), H: foot(-1), R: arm(-s), L: arm(s) }; },
+          g: (k, j) => { const s = wave(k.t), at = (d, up = 0) => [0, 0.5 - 0.325 * s * d + up, 0.2 * s + d];
+            SIDES.forEach(z => { k.rod([-0.26, 0.07, 0.8 * z], [0.26, 0.07, 0.8 * z], 0.1, INK.frame, -0.4); [-0.14, 0.14].forEach(x => { k.rod([x, 0.1, 0.78 * z], [x, 0.2, 0], 0.07, INK.frame, -0.42); }); k.rod([0.1, 0.16, 0.42 * z], k.add(at(0.2 * z, -0.06), [0.1, 0, 0]), 0.06, INK.steel, -0.38); });
+            k.rod(at(-0.5), at(0.5), 0.2, '#b9c2d0', -0.3); SIDES.forEach(z => k.plate(at(0.4 * z, 0.08), [0, 1, 0.325 * s], 0.22, 0.05, -0.2, INK.iron, '#4a5670')); } },
         air_bike: { name: '에어바이크', photo: '', loop: 700, shadow: [-0.7, 1.4], v: [22, 9], p: t => { const f = q => ({ p: [0.24 + 0.2 * wave(q), 0.66 + 0.2 * Math.cos(2 * Math.PI * q), 0.17], t: 84 }), h = q => ({ p: [0.66 + 0.2 * wave(q), 2.42, 0.42], e: [-0.5, -1, 0.3] }); return { h: [-0.24, 1.9, 0], l: 12, n: -4, G: f(t), H: f(t + 0.5), R: h(t + 0.5), L: h(t) }; },
           g: (k, j) => { k.slab([-0.52, 1.68], [0, 1.68], 0.19, 0.11, INK.iron, -0.05); k.rod([-0.28, 1.62, 0], [-0.18, 0.3, 0], 0.12, INK.frame, -0.3); k.rod([-0.6, 0.07, 0], [1.5, 0.07, 0], 0.1, INK.dark, -0.45); [-0.55, 1.45].forEach(x => k.rod([x, 0.07, -0.36], [x, 0.07, 0.36], 0.1, INK.dark, -0.42));
             k.plate([1.16, 0.86, 0], [0, 0, 1], 0.7, 0.2, -0.35, INK.iron, '#4a5670'); for (let i = 0; i < 4; i++) { const a = Math.PI * (i / 4 + k.t / 2), x = 0.52 * Math.cos(a), y = 0.52 * Math.sin(a); k.cord([1.16 - x, 0.86 - y, 0.11], [1.16 + x, 0.86 + y, 0.11], -0.2, 0.04, INK.dark); }
@@ -4020,6 +4037,7 @@
       cable_ext_rotation:{p:['rear_delts'],s:['traps']},
       bird_dog:{p:['lower_back','glutes'],s:['abs','shoulders']},
       hip_thrust_machine:{p:['glutes'],s:['hamstrings','abs']},
+      walking_run:{p:['glutes','quads'],s:['obliques','abs','calves']},
       air_bike:{p:['quads','glutes'],s:['hamstrings','calves','shoulders','triceps']}
     });
 
@@ -4033,7 +4051,7 @@
       [/아큐스터/, 'acuster_twist'],
       [/폼\s*롤러|스트레칭/, 'foam_roll'],
       [/데드\s*버그/, 'dead_bug'],
-      [/버드\s*독|케틀벨\s*스윙|에어\s*바이크|쓰러스트\s*머신/, 'svg'],
+      [/버드\s*독|케틀벨\s*스윙|에어\s*바이크|쓰러스트\s*머신|워킹\s*런/, 'svg'],
       [/덤벨\s*(루마니안|데드)/, 'db_rdl'],
       [/외회전/, 'cable_ext_rotation'],
       [/마운틴\s*클라이머/, 'mountain_climber'],
@@ -4177,6 +4195,7 @@
       [/무선\s*줄넘기/, 'jump_rope_cordless'],
       [/산책|회복\s*워킹/, 'walk_outdoor'],
       [/쓰러스트\s*머신/, 'hip_thrust_machine'],
+      [/워킹\s*런/, 'walking_run'],
       [/케틀벨\s*스윙/, 'kettlebell_swing'],
       [/^(?!.*데드\s*버그).*버드\s*독/, 'bird_dog'],
       [/에어\s*바이크/, 'air_bike']
@@ -4241,7 +4260,7 @@
         { id: 10, cat: 'night', guideKey: 'bedtime_weight', name: '기상 후 오늘의 몸무게 체크', detail: '아침 체중을 재고 상단 카드에서 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
       ],
       '화': [
-        { id: 101, cat: 'morning', guideKey: 'jump_rope', name: '아침 공복 무선줄넘기', detail: '15분 (일정한 호흡과 페달링 유지)', done: false },
+        { id: 101, cat: 'morning', guideKey: 'walking_run', name: '워킹런 스텝퍼 (좌우 유산소 15분)', detail: '15분 · 발판 위에 서서 체중을 좌우로 옮기며 리듬 있게 움직이기 (뛰지 않아 조용함)', done: false },
         { id: 102, cat: 'diet', guideKey: 'diet_guide', name: '점심 회사식당 & 저녁 간단식', detail: '국물 염분 최소화 / 저녁 단백질 쉐이크+삶은계란 3개', done: false },
         { id: 103, cat: 'weight', guideKey: 'lat_pulldown', name: '랫풀다운 (등 너비 메인)', detail: '어깨를 먼저 내린 뒤(견갑 하강) 쇄골 아랫부분으로 바 당기기', weight: 45, baseWeight: 45, reps: 12, sets: 4, done: false },
         { id: 104, cat: 'weight', guideKey: 'seated_row', name: '시티드 케이블 로우 (등 두께)', detail: '허리 중립 유지 · 배꼽 위쪽으로 당기며 등 중앙 조이기', weight: 45, baseWeight: 45, reps: 12, sets: 4, done: false },
@@ -4269,7 +4288,7 @@
         { id: 210, cat: 'night', guideKey: 'bedtime_weight', name: '기상 후 오늘의 몸무게 체크', detail: '아침 체중을 재고 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
       ],
       '목': [
-        { id: 301, cat: 'morning', guideKey: 'jump_rope', name: '아침 공복 무선줄넘기', detail: '20분 (목요일부터 5분 증량하여 유산소 강화)', done: false },
+        { id: 301, cat: 'morning', guideKey: 'walking_run', name: '워킹런 스텝퍼 (좌우 유산소 15분)', detail: '15분 · 발판 위에 서서 체중을 좌우로 옮기며 리듬 있게 움직이기 (뛰지 않아 조용함)', done: false },
         { id: 302, cat: 'diet', guideKey: 'diet_guide', name: '점심 회사식당 & 저녁 간단식', detail: '점심 밥 2/3공기 / 저녁 삶은계란+단백질 쉐이크', done: false },
         { id: 303, cat: 'weight', guideKey: 'bench_press', name: '덤벨 벤치프레스 (가슴)', detail: '덤벨 1개 기준 · 바벨보다 깊은 가동범위로 가슴 이완 후 수축', weight: 18, baseWeight: 18, reps: 12, sets: 4, done: false },
         { id: 304, cat: 'weight', guideKey: 'pec_deck', name: '펙덱 플라이 (가슴 안쪽)', detail: '팔꿈치 살짝 구부린 채 가슴 중앙을 모아 1초간 정지 수축', weight: 35, baseWeight: 35, reps: 15, sets: 4, done: false },
@@ -4295,7 +4314,7 @@
         { id: 410, cat: 'night', guideKey: 'bedtime_weight', name: '기상 후 오늘의 몸무게 체크', detail: '아침 체중을 재고 오늘의 몸무게 기록', isBedtimeWeight: true, done: false }
       ],
       '토': [
-        { id: 501, cat: 'morning', guideKey: 'jump_rope', name: '아침 공복 무선줄넘기', detail: '20분 (주말 상쾌한 공복 유산소)', done: false },
+        { id: 501, cat: 'morning', guideKey: 'walking_run', name: '워킹런 스텝퍼 (좌우 유산소 15분)', detail: '15분 · 발판 위에 서서 체중을 좌우로 옮기며 리듬 있게 움직이기 (뛰지 않아 조용함)', done: false },
         { id: 502, cat: 'diet', guideKey: 'diet_guide', name: '주말 클린 고단백 식단', detail: '수분 2L 이상 섭취 & 나트륨 줄이기', done: false },
         { id: 503, cat: 'weight', guideKey: 'leg_press', name: '레그프레스 (하체 볼륨)', detail: '허리와 엉덩이를 시트에 밀착하고 발뒤꿈치 힘으로 밀어내기', weight: 100, baseWeight: 100, reps: 15, sets: 4, done: false },
         { id: 504, cat: 'weight', guideKey: 'squat', name: '덤벨 런지 (하체 밸런스)', detail: '덤벨 1개 기준 · 앞발 뒤꿈치에 체중을 싣고 무릎 90도 앉기', weight: 12, baseWeight: 12, reps: 12, sets: 3, done: false },
@@ -4317,7 +4336,7 @@
     };
 
     const categoryMeta = {
-      morning: { title: '☀️ 아침 공복 무선줄넘기 유산소', color: '#ffd54f' },
+      morning: { title: '☀️ 아침 공복 유산소', color: '#ffd54f' },
       diet: { title: '🥗 오늘의 다이어트 식단 체크', color: '#4db6ac' },
       weight: { title: '🏋️ 저녁 메인 근력 운동 (자세 가이드 & 추천 무게/횟수)', color: '#00e676' },
       abs: { title: '🍫 매일 필수! 복근 운동 2가지', color: '#ba68c8' },
@@ -4402,6 +4421,8 @@
 
     let workoutData = JSON.parse(localStorage.getItem('myDietRoutine_v6')) || JSON.parse(JSON.stringify(defaultData));
     let day1ChecklistData = JSON.parse(localStorage.getItem('myDietDay1Checklist_v6')) || JSON.parse(JSON.stringify(defaultDay1Checklist));
+    // 아침 유산소가 여러 종류가 되어, 저장된 예전 문구도 바꿈 (직접 고친 문구는 그대로)
+    day1ChecklistData.forEach(d => { if (d.syncType === 'morning' && d.label === '무선줄넘기 10~20분 완료') d.label = '아침 공복 유산소 10~20분 완료'; });
     let workoutHistory = JSON.parse(localStorage.getItem('myDietHistory_v5')) || {};
     let weightConfig = JSON.parse(localStorage.getItem('myDietWeightConfig_v5')) || {
       startWeight: 80.0,
@@ -5706,7 +5727,7 @@
       [/팔굽혀펴기/g, '푸쉬업'], [/푸시/g, '푸쉬'], [/렛풀/g, '랫풀'], [/사레레/g, '사이드레터럴레이즈'], [/래터럴|레트럴/g, '레터럴'],
       [/머쉰/g, '머신'], [/런닝|달리기/g, '러닝'], [/트레드밀/g, '러닝머신'], [/걷기/g, '워킹'], [/자전거/g, '사이클'], [/어[설썰]트바이크/g, '에어바이크'], [/캐틀벨|캐틀밸|케틀밸/g, '케틀벨'], [/아령/g, '덤벨'],
       [/윗몸일으키기/g, '크런치'], [/스쿼드/g, '스쿼트'], [/핵스쿼트/g, '해크스쿼트'], [/스러스트|쓰러스터/g, '쓰러스트'], [/브리지/g, '브릿지'],
-      [/쉬러그|쉬럭/g, '슈러그'], [/엘립티컬/g, '일립티컬'], [/티바/g, 't바'], [/밀리터리|ohp/g, '오버헤드'], [/브이업|vup/g, '브이업']
+      [/쉬러그|쉬럭/g, '슈러그'], [/엘립티컬/g, '일립티컬'], [/스[테텝]퍼/g, '스텝퍼'], [/티바/g, 't바'], [/밀리터리|ohp/g, '오버헤드'], [/브이업|vup/g, '브이업']
     ];
     const searchText = t => SEARCH_SPELLING.reduce((s, [re, to]) => s.replace(re, to), String(t || '').toLowerCase().replace(/[^0-9a-zㄱ-ㅎ가-힣]/g, ''));
 
@@ -6444,7 +6465,7 @@
             let phaseBannerHtml = '';
 
             if (item.cat === 'morning') {
-              timerTitle = '⏱️ 아침 무선줄넘기 타이머';
+              timerTitle = '⏱️ 아침 유산소 타이머';
               presetsHtml = `
                 <button type="button" onclick="setCardTimerPreset(${item.id}, 600, false)" class="px-2.5 py-2 rounded-md bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold active:scale-95 transition">10분</button>
                 <button type="button" onclick="setCardTimerPreset(${item.id}, 900, false)" class="px-2.5 py-2 rounded-md bg-[#212631] hover:bg-gray-700 text-gray-200 text-[11px] font-bold active:scale-95 transition">15분</button>
@@ -9879,6 +9900,21 @@
       setTimeout(() => showToast(`💪 ${changes.join(', ')}을 넣었어요${extra && rear ? `. 월요일 ${shortExerciseName(extra.name)}은 뺐어요` : ''}`), 900);
     }
 
+    // 아침 공복 유산소를 번갈아: 화 · 목 · 토의 줄넘기를 워킹런으로 한 번만 바꿈 (직접 정한 아침 운동은 그대로)
+    const MORNING_MIX_FLAG = 'myDietMorningMix_v1';
+    function migrateMorningMix() {
+      if (lsGet(MORNING_MIX_FLAG)) return;
+      lsSet(MORNING_MIX_FLAG, '1');
+      const cand = EXERCISE_CATALOG.find(c => c.code === 'ex_walking_run');
+      const todo = ['화', '목', '토'].map(d => [d, (workoutData[d] || []).find(i => i.cat === 'morning' && /줄넘기/.test(i.name))]).filter(([, it]) => it);
+      if (!todo.length) return;
+      const before = JSON.stringify(workoutData);
+      freezeWeekStatus(workoutData); // 바꾸기 전 이번 주 체크 기록 보관
+      todo.forEach(([, it]) => applyCatalogToItemSilently(it, cand));
+      saveUpdatedRoutine(before);
+      setTimeout(() => showToast(`☀️ ${todo.map(([d]) => d).join(' · ')}요일 아침은 워킹런으로 바꿨어요`), 900);
+    }
+
     function previewSplit(key) {
       splitPreviewKey = key === getCurrentSplit() ? null : key;
       renderSplitCard();
@@ -10746,6 +10782,7 @@
       migrateArmsToTwo();
       migrateCalfAndHip();
       migrateWeakMuscles();
+      migrateMorningMix();
       renderSplitDayLabels();
       renderSplitCard();
       renderRunCard();
